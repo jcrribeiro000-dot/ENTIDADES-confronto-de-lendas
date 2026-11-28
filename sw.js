@@ -1,4 +1,4 @@
-const CACHE = 'entidades-v210';
+const CACHE = 'entidades-v215';
 const ASSETS = [
   './',
   './index.html',
@@ -27,7 +27,10 @@ const ASSETS = [
   './fx-identidade.js',
   './temas-catalogo.js',
   './calendario-tematico.js',
-  './auras-tematicas.js'
+  './auras-tematicas.js',
+  './raids-tematicas.js',
+  './encantos-tematicos.js',
+  './versao-jogo.js'
 ];
 
 self.addEventListener('install', (e) => {

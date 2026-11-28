@@ -6401,8 +6401,56 @@ console.log('💡 Zeradas:', STORY_PROGRESS.clearedDifficulties || []);
     // ==============================================================
     window._curupiraSelecting = false;
     window._curupiraSelectedTiles = [];
+    // ⭐ V212: sinaliza que o PA está esperando a purificação gratuita.
+    window._curupiraAguardandoPurificacao = false;
+
+    // ⭐ V212 — A animação de caminhada e o dano básico já aconteceram antes
+    // do triggerBravelyChain. Aqui só aguardamos o monitor de corrupção (300ms)
+    // e, se o dano básico corrompeu o tabuleiro, esperamos o clique de
+    // purificação gratuita. Os cliques de purificação são liberados pelo
+    // capture V212 em historia-sistemas.js.
+    async function aguardarPurificacaoAntesDoPA() {
+        window._curupiraAguardandoPurificacao = true;
+        try {
+            for (let i = 0; i < 8; i++) {
+                if (typeof window._corrupcaoPodeDispararAgora === 'function'
+                    && window._corrupcaoPodeDispararAgora()) break;
+                if (typeof window._purificacaoAtivaParaPA === 'function'
+                    && window._purificacaoAtivaParaPA()) break;
+                if (typeof gameActive !== 'undefined' && !gameActive) break;
+                if (typeof boss !== 'undefined' && boss && boss.dead) break;
+                await sleep(100);
+            }
+
+            const purificacaoAtiva = typeof window._purificacaoAtivaParaPA === 'function'
+                && window._purificacaoAtivaParaPA();
+            if (purificacaoAtiva) {
+                if (typeof addLog === 'function') {
+                    addLog('🌪️ Corrupção: purifique um tile para liberar a CHUVA DE FLECHAS!');
+                }
+                for (let i = 0; i < 300; i++) {
+                    if (!window._purificacaoAtivaParaPA || !window._purificacaoAtivaParaPA()) break;
+                    if (typeof gameActive !== 'undefined' && !gameActive) break;
+                    if (typeof boss !== 'undefined' && boss && boss.dead) break;
+                    await sleep(100);
+                }
+                await sleep(120);
+            }
+        } finally {
+            window._curupiraAguardandoPurificacao = false;
+        }
+    }
 
     function curupiraStartSelection() {
+        // Nunca abre a seleção enquanto ainda houver purificação pendente.
+        if (typeof window._purificacaoAtivaParaPA === 'function' && window._purificacaoAtivaParaPA()) {
+            if (typeof addLog === 'function') {
+                addLog('🌪️ Purifique o tile corrompido antes de usar a CHUVA DE FLECHAS!');
+            }
+            return;
+        }
+        window._curupiraAguardandoPurificacao = false;
+
         const arTiles = [];
         grid.forEach((el, idx) => {
             if (el === 'AR') arTiles.push({ x: idx % 8, y: Math.floor(idx / 8), idx });
@@ -6457,6 +6505,7 @@ console.log('💡 Zeradas:', STORY_PROGRESS.clearedDifficulties || []);
 
     window.curupiraConfirmSelection = function() {
         if (!window._curupiraSelecting) return;
+        window._curupiraAguardandoPurificacao = false;
 
         const selected = window._curupiraSelectedTiles;
         if (selected.length === 0) {
@@ -6509,6 +6558,7 @@ console.log('💡 Zeradas:', STORY_PROGRESS.clearedDifficulties || []);
         if (bar) bar.remove();
         window._curupiraSelecting = false;
         window._curupiraSelectedTiles = [];
+        window._curupiraAguardandoPurificacao = false;
         addLog(`🏹 Curupira: seleção cancelada.`);
     };
 
@@ -6628,6 +6678,47 @@ console.log('💡 Zeradas:', STORY_PROGRESS.clearedDifficulties || []);
     // ==============================================================
     // 3. HOOK NO handleSelect — interceptar seleção
     // ==============================================================
+    // ⭐ V212 — Capture registrado ANTES do raid.js (que também intercepta
+    // cliques no grid). Assim a purificação gratuita e a seleção do PA têm
+    // prioridade sobre o movimento/turno, sem precisar depender do
+    // handleSelect dentro da raid.
+    if (!window._tileClickCaptureV212) {
+        window._tileClickCaptureV212 = true;
+        document.addEventListener('click', function tileClickCaptureV212(ev) {
+            if (!ev || !ev.target || typeof ev.target.closest !== 'function') return;
+            const tile = ev.target.closest('#grid .tile');
+            if (!tile) return;
+
+            const tiles = document.querySelectorAll('#grid .tile');
+            const idx = Array.prototype.indexOf.call(tiles, tile);
+            if (idx < 0) return;
+
+            const purifAtiva = typeof window._purificacaoAtivaParaPA === 'function'
+                && window._purificacaoAtivaParaPA();
+
+            // 1) Purificação gratuita sempre resolve antes do clique do PA.
+            if (typeof window._purificarTilePorClique === 'function'
+                && (purifAtiva || window._curupiraAguardandoPurificacao)) {
+                if (window._purificarTilePorClique(idx)) {
+                    ev.stopPropagation();
+                    ev.preventDefault();
+                    return;
+                }
+            }
+
+            // 2) PA com seleção por clique (Curupira/Anhanga).
+            if (window._curupiraSelecting || window._anhangaSelecting) {
+                const tratado = window._curupiraSelecting
+                    ? curupiraHandleClick(idx)
+                    : anhangaHandleClick(idx);
+                if (tratado) {
+                    ev.stopPropagation();
+                    ev.preventDefault();
+                }
+            }
+        }, true);
+    }
+
     const _origHandleSelectV94 = window.handleSelect;
     if (typeof _origHandleSelectV94 === 'function') {
         window.handleSelect = function(idx) {
@@ -6647,13 +6738,24 @@ console.log('💡 Zeradas:', STORY_PROGRESS.clearedDifficulties || []);
     const _origBravelyV94 = window.triggerBravelyChain;
     if (typeof _origBravelyV94 === 'function') {
         window.triggerBravelyChain = async function(active, target, totalAtk) {
-            if (!window._storyMode) return _origBravelyV94.apply(this, arguments);
+            const modoPA = window._storyMode || window._eventoAtivo;
+            if (!modoPA) return _origBravelyV94.apply(this, arguments);
 
             const heroData = STORY_HERO_CLASSES[active.class];
             if (!heroData) return _origBravelyV94.apply(this, arguments);
 
-            // Curupira → ativa seleção em vez de PA direto
+            // Curupira → caminhada/dano básico já resolveram; agora espera
+            // qualquer corrupção provocada por esse dano e a purificação
+            // gratuita terminarem antes de liberar os cliques do PA.
             if (heroData.paKey === 'curupira_chuva_flechas') {
+                await aguardarPurificacaoAntesDoPA();
+                if (typeof window._purificacaoAtivaParaPA === 'function'
+                    && window._purificacaoAtivaParaPA()) {
+                    if (typeof addLog === 'function') {
+                        addLog('🌪️ CHUVA DE FLECHAS cancelada: purifique o tabuleiro primeiro.');
+                    }
+                    return;
+                }
                 if (typeof showPoderAncestralEffect === 'function') showPoderAncestralEffect();
                 await sleep(300);
                 try { playSfx('skill1'); } catch(e) {}
@@ -6661,8 +6763,9 @@ console.log('💡 Zeradas:', STORY_PROGRESS.clearedDifficulties || []);
                 return;
             }
 
-            // Anhanga-Mirim → ativa seleção
+            // Anhanga-Mirim → mesma sequência de purificação antes do PA.
             if (heroData.paKey === 'anhanga_mirim_raio') {
+                await aguardarPurificacaoAntesDoPA();
                 if (typeof showPoderAncestralEffect === 'function') showPoderAncestralEffect();
                 await sleep(300);
                 try { playSfx('skill1'); } catch(e) {}

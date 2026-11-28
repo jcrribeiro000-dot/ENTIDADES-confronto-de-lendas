@@ -16419,14 +16419,38 @@ console.log('✅ [V22.0-P2] Lógica de falas carregada.');
         if (!el) {
             el = document.createElement('div');
             el.id = 'purifyPrompt';
-            document.body.appendChild(el);
+
+            // ⭐ V212: o aviso fica ABAIXO do tabuleiro e ACIMA dos botões
+            // (nunca por cima das casas). Se a área do tabuleiro não existir,
+            // cai num aviso flutuante próximo ao rodapé.
+            let area = null;
+            try {
+                if (typeof document.querySelector === 'function') area = document.querySelector('.board-area');
+            } catch (e) {}
+            const bar = area && typeof area.querySelector === 'function'
+                ? area.querySelector('.action-buttons-bar') : null;
+            if (area && bar && typeof area.insertBefore === 'function') {
+                area.insertBefore(el, bar);
+            } else {
+                if (el.classList && typeof el.classList.add === 'function') el.classList.add('purify-prompt--flutuante');
+                document.body.appendChild(el);
+            }
         }
-        if (el.dataset.escModo === modo) return;
+        if (el.dataset.escModo === modo) {
+            el.style.display = '';
+            return;
+        }
         el.dataset.escModo = modo;
-        el.className = 'purify-prompt' + (modo === 'rescue' ? ' rescue' : '');
-        el.innerHTML = (modo === 'rescue')
+        const flutuante = !!(el.classList && typeof el.classList.contains === 'function'
+            && el.classList.contains('purify-prompt--flutuante'));
+        el.className = 'purify-prompt'
+            + (modo === 'rescue' ? ' rescue' : '')
+            + (flutuante ? ' purify-prompt--flutuante' : '');
+        el.style.display = '';
+        el.innerHTML = ((modo === 'rescue')
             ? `<b>SEM SAÍDA!</b><span>Clique em um tile corrompido ao seu lado para abrir caminho.</span>`
-            : `<b>O TABULEIRO FOI CORROMPIDO!</b><span>Clique em um tile negro para purificá-lo (grátis).</span>`;
+            : `<b>O TABULEIRO FOI CORROMPIDO!</b><span>Clique em um tile negro para purificá-lo (grátis).</span>`)
+            + `<button type="button" class="purify-prompt-close" onclick="this.parentElement.style.display='none'" title="Esconder aviso (os tiles continuam piscando)">×</button>`;
     }
 
     function _limparPurificacaoUI(limparPendente) {
@@ -16542,6 +16566,42 @@ console.log('✅ [V22.0-P2] Lógica de falas carregada.');
         }, 140);
         return true;
     }
+
+    // ⭐ V212 — API usada pelo sequenciamento do PA do Curupira.
+    // O PA só pode liberar os cliques depois que a purificação gratuita
+    // disparada pelo dano básico tiver sido resolvida.
+    window._purificacaoAtivaParaPA = function () {
+        return !!(window._corruptionPurificationPending
+            || (Array.isArray(window._purifyEligibleTiles) && window._purifyEligibleTiles.length > 0));
+    };
+
+    window._corrupcaoPodeDispararAgora = function () {
+        return !!(boss && !boss.dead && !boss._corruptedTriggered
+            && boss.maxHp > 0 && boss.hp <= boss.maxHp * 0.5 && _escapeAtivo());
+    };
+
+    window._purificarTilePorClique = function (idx) {
+        if (!_escapeAtivo()) return false;
+        const p = _heroiDaVez();
+        if (!p) return false;
+        if (!Array.isArray(window._corruptedTiles) || !window._corruptedTiles.includes(idx)) return false;
+
+        // Permite purificar mesmo durante a animação/ação: isso não é movimento.
+        if (!_raidAtivo()
+            && !(Array.isArray(window._purifyEligibleTiles) && window._purifyEligibleTiles.includes(idx))) {
+            _recalcularPurificacao(p);
+        }
+        if (_raidAtivo()
+            && !(Array.isArray(window._purifyEligibleTiles) && window._purifyEligibleTiles.includes(idx))) {
+            window._purifyEligibleTiles = window._corruptedTiles.slice();
+            _aplicarClassesPurificacao(window._purifyEligibleTiles);
+            _atualizarPromptPurificacao('forced');
+        }
+        if (Array.isArray(window._purifyEligibleTiles) && window._purifyEligibleTiles.includes(idx)) {
+            return _purificarTile(idx, p);
+        }
+        return false;
+    };
 
     function _empurrarBoss(p) {
         if (!boss || boss.dead || !p) return false;
@@ -16948,33 +17008,47 @@ console.log('✅ [V22.0-P2] Lógica de falas carregada.');
                 from { opacity: .2; }
                 to { opacity: 1; }
             }
+            /* ⭐ V212: aviso embutido abaixo do tabuleiro, acima de JOGAR TURNO.
+               Nada de position:fixed sobre as casas. */
             .purify-prompt {
-                position: fixed; top: 16px; left: 50%; transform: translateX(-50%);
-                z-index: 5000; pointer-events: none;
-                display: flex; flex-direction: column; align-items: center; gap: 3px;
+                position: static; width: 100%; box-sizing: border-box;
+                max-width: calc((var(--tile-size, 64px) * 8) + (var(--gap, 4px) * 7) + 16px);
+                z-index: auto; pointer-events: auto;
+                display: flex; flex-direction: row; align-items: center; justify-content: center;
+                flex-wrap: wrap; gap: 4px 10px; margin: 0 auto;
                 background: linear-gradient(180deg, rgba(40,15,50,.96), rgba(20,5,20,.96));
                 border: 2px solid #8e44ad; border-radius: 8px;
-                padding: 10px 22px; text-align: center;
-                box-shadow: 0 8px 26px rgba(0,0,0,.8);
-                font-family: 'Cinzel Decorative', serif;
+                padding: 6px 12px; text-align: center;
+                box-shadow: 0 6px 20px rgba(0,0,0,.7);
+                font-family: 'Cinzel', serif; font-size: .85rem;
                 animation: purifyPromptIn .25s ease-out;
             }
+            .purify-prompt--flutuante {
+                position: fixed; bottom: 86px; left: 50%; transform: translateX(-50%);
+                width: auto; max-width: min(92vw, 560px); z-index: 5000;
+            }
             .purify-prompt b {
-                color: #c39bd3; font-size: 1rem; letter-spacing: .5px;
+                color: #c39bd3; font-size: .9rem; letter-spacing: .5px;
                 text-shadow: 0 0 12px #8e44ad;
             }
             .purify-prompt span {
                 color: #d9c89a; font-family: 'EB Garamond', serif;
-                font-size: .95rem; font-style: italic;
+                font-size: .85rem; font-style: italic;
             }
+            .purify-prompt-close {
+                background: rgba(0,0,0,.35); color: #d9c89a; cursor: pointer;
+                border: 1px solid rgba(195,155,211,.55); border-radius: 4px;
+                font-size: 1rem; line-height: 1; padding: 2px 7px; margin-left: 4px;
+            }
+            .purify-prompt-close:hover { color: #fff; border-color: #c39bd3; }
             .purify-prompt.rescue { border-color: #d4ac0d; }
             .purify-prompt.rescue b {
                 color: #f7dc6f;
                 text-shadow: 0 0 12px rgba(212,172,13,.85);
             }
             @keyframes purifyPromptIn {
-                from { opacity: 0; transform: translate(-50%, -10px); }
-                to { opacity: 1; transform: translate(-50%, 0); }
+                from { opacity: 0; }
+                to { opacity: 1; }
             }
             .boss-push-ring {
                 position: absolute; display: none; pointer-events: none; z-index: 250;

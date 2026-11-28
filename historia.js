@@ -672,6 +672,7 @@ function createEmptyStoryProgress(){
         selectedHeroes:['Tupa'],
         heroLevels:{Tupa:1,Sume:1,Caipora:1}, heroXP:{Tupa:0,Sume:0,Caipora:0},
         craftedWeapons:[], phasesEverCompleted:[],
+        itemEncantos:{}, encantosObtidos:[],
         tesourariaEquipSeen:{ weapons:[], amulets:[], weaponCounts:{}, amuletCounts:{} },
         starsByPhase:{},
         unlockedHeroesStory:['Tupa','Sume','Caipora'],

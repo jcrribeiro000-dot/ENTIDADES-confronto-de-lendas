@@ -6946,6 +6946,57 @@
     const _corrompido = (idx) =>
         Array.isArray(window._corruptedTiles) && window._corruptedTiles.includes(idx);
 
+    // ⭐ V214 — O dano básico já caminhou e resolveu antes do PA. Aqui só
+    // aguardamos o monitor de corrupção e a purificação gratuita terminarem.
+    const _purificacaoAtivaPA = () =>
+        typeof window._purificacaoAtivaParaPA === 'function' && window._purificacaoAtivaParaPA();
+
+    async function _aguardarPurificacaoAntesDoPA() {
+        window._curupiraAguardandoPurificacao = true;
+        try {
+            for (let i = 0; i < 8; i++) {
+                if (typeof window._corrupcaoPodeDispararAgora === 'function'
+                    && window._corrupcaoPodeDispararAgora()) break;
+                if (_purificacaoAtivaPA()) break;
+                if (typeof gameActive !== 'undefined' && !gameActive) break;
+                if (typeof boss !== 'undefined' && boss && boss.dead) break;
+                await _sleep(100);
+            }
+            if (_purificacaoAtivaPA()) {
+                if (typeof addLog === 'function') {
+                    addLog('🌪️ Corrupção: purifique um tile para liberar a CHUVA DE FLECHAS!');
+                }
+                for (let i = 0; i < 300; i++) {
+                    if (!_purificacaoAtivaPA()) break;
+                    if (typeof gameActive !== 'undefined' && !gameActive) break;
+                    if (typeof boss !== 'undefined' && boss && boss.dead) break;
+                    await _sleep(100);
+                }
+                await _sleep(120);
+            }
+        } finally {
+            window._curupiraAguardandoPurificacao = false;
+        }
+    }
+
+    // Clique em tile corrompido durante a espera: purifica (grátis) e não
+    // deixa o clique virar seleção do PA nem movimento de turno.
+    function _purificarCliqueSeAtivo(ev) {
+        if (!_purificacaoAtivaPA() && !window._curupiraAguardandoPurificacao) return false;
+        if (!ev || !ev.target || typeof ev.target.closest !== 'function') return false;
+        const tile = ev.target.closest('#grid .tile');
+        if (!tile) return false;
+        const tiles = document.querySelectorAll('#grid .tile');
+        const idx = Array.prototype.indexOf.call(tiles, tile);
+        if (idx < 0) return false;
+        if (typeof window._purificarTilePorClique !== 'function') return false;
+        if (!window._purificarTilePorClique(idx)) return false;
+        if (typeof ev.stopPropagation === 'function') ev.stopPropagation();
+        if (typeof ev.preventDefault === 'function') ev.preventDefault();
+        if (typeof ev.stopImmediatePropagation === 'function') ev.stopImmediatePropagation();
+        return true;
+    }
+
     // ─────────────────────────────────────────────────────────────
     // PRIORIDADE: overlays que NÃO devem ser bloqueados
     // ─────────────────────────────────────────────────────────────
@@ -7166,6 +7217,7 @@
             // ⭐ captureHandler RESPEITA prioridade (deixa passar, NÃO cancela PA)
             st.captureHandler = (ev) => {
                 if (!st.ativo) return;
+                if (_purificarCliqueSeAtivo(ev)) return;
 
                 // Se prioridade visível → deixa o clique passar
                 if (_temPrioridadeVisivel()) {
@@ -7301,9 +7353,13 @@
 
             if (st.preCapture) window.removeEventListener('click', st.preCapture, true);
             st.preCapture = (ev) => {
+                // ⭐ V214: purificação gratuita resolve antes de qualquer
+                // seleção/movimento, mesmo com o capture da raid ativo.
+                if (_purificarCliqueSeAtivo(ev)) return;
                 // Não bloqueia se prioridade visível
                 if (_temPrioridadeVisivel()) return;
-                const tile = ev.target.closest('#grid .tile');
+                const tile = ev.target && typeof ev.target.closest === 'function'
+                    ? ev.target.closest('#grid .tile') : null;
                 if (tile) {
                     ev.stopPropagation();
                     ev.preventDefault();
@@ -7313,6 +7369,14 @@
             window.addEventListener('click', st.preCapture, true);
 
             try {
+                // Caminhada e dano básico já aconteceram antes do triggerBravelyChain.
+                await _aguardarPurificacaoAntesDoPA();
+                if (_purificacaoAtivaPA()) {
+                    if (typeof addLog === 'function') {
+                        addLog('🌪️ CHUVA DE FLECHAS cancelada: purifique o tabuleiro primeiro.');
+                    }
+                    return;
+                }
                 if (typeof showPoderAncestralEffect === 'function') {
                     try { showPoderAncestralEffect(); } catch(e) {}
                 }

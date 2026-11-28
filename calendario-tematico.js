@@ -15,7 +15,13 @@
     if (window._calendarioTematicoV203) return;
     window._calendarioTematicoV203 = true;
 
-    const VERSAO = (typeof window.VERSAO_JOGO === 'string') ? window.VERSAO_JOGO : 'v206';
+    // Versão dinâmica: versao-jogo.js lê o valor real do sw.js.
+    function versao() {
+        if (typeof window.getVersaoJogo === 'function') return window.getVersaoJogo();
+        if (typeof window.VERSAO_JOGO === 'string') return window.VERSAO_JOGO;
+        return 'v211';
+    }
+    const VERSAO = versao(); // apenas para o log de boot
     const DIAS_PARA_BAU = 30;
     const DIAS_PARA_AURA = 7;
 
@@ -441,7 +447,7 @@
         const c = garantirMissaoDoDia();
         if (!c) return null;
         return {
-            versao: VERSAO,
+            versao: versao(),
           dia: c.diaAtual,
             missao: c.missao,
             recompensaTexto: c.recompensa ? c.recompensa.texto : '',
@@ -668,7 +674,7 @@
             html += '</div>';
         }
         html += '</div>';
-        html += '<div class="cal-versao">' + VERSAO + ' · Calendário de Anhangá · fundos configuráveis em temas-catalogo.js</div>';
+        html += '<div class="cal-versao">' + versao() + ' · Calendário de Anhangá · fundos configuráveis em temas-catalogo.js</div>';
         try {
             (window._calExtrasV206 || []).forEach(fn => { html += fn(c) || ''; });
         } catch (e) {}
@@ -781,7 +787,7 @@
             if (!el) continue;
             const badge = document.createElement('span');
             badge.className = 'perfil-versao-v206';
-            badge.textContent = VERSAO;
+            badge.textContent = versao();
             el.appendChild(badge);
             break;
         }
@@ -820,5 +826,18 @@
         garantirUI();
     }, 500);
 
-    console.log('✅ [V203/V204] Calendário de Anhangá ativo (' + VERSAO + ').');
+    // A versão chega de forma assíncrona (fetch do sw.js): atualiza o que
+    // já estiver na tela assim que ela for resolvida.
+    if (typeof window.addEventListener === 'function') {
+        window.addEventListener('versaojogo:ready', () => {
+            try {
+                document.querySelectorAll('.perfil-versao-v206').forEach(el => { el.textContent = versao(); });
+                document.querySelectorAll('.cal-versao').forEach(el => {
+                    el.textContent = versao() + ' · Calendário de Anhangá · fundos configuráveis em temas-catalogo.js';
+                });
+            } catch (e) {}
+        });
+    }
+
+    console.log('✅ [V203/V204] Calendário de Anhangá ativo (' + versao() + ').');
 })();

@@ -1,0 +1,380 @@
+/* =================================================================
+ * encantos-tematicos.js — V207 — Tier Encantado
+ * -----------------------------------------------------------------
+ * • Novo tier 3: Encantado (Acima de Ancestral). Nome evita colidir
+ *   com "Divino", que já é raridade de herói.
+ * • Item CONSUMÍVEL por tema: encanto_<tema>. Uma consagração = um
+ *   equipamento Ancestral reescrito de @2 para @3.
+ * • Bônus = stats existentes, sem nova lógica de combate:
+ *     arma: +4 ATK total no tier (só +2 sobre Ancestral) e +1 elementoBonus
+ *     amuleto: +4 nos stats que o tier já aumenta + sabor do tema
+ * • Economia intacta: getUpgradeCost continua retornando null em
+ *   tier >= 2 (window.TIER_MAX permanece 2).
+ * • Save: STORY_PROGRESS.itemEncantos[uid] e encantosObtidos[].
+ * ================================================================= */
+(function () {
+    'use strict';
+    if (window._encantosTematicosV207) return;
+    window._encantosTematicosV207 = true;
+
+    const RAIDES = (typeof window.RAIDS_TEMATICAS === 'object') ? window.RAIDS_TEMATICAS : [];
+    const TIER_ENCANTADO = 3;
+    const EXTRA_ATK_TOTAL = 4; // base + 4; Ancestral é base + 2 => +2 líquidos
+
+    const SABOR = {
+        cura:     ['mulher', 'namorados'],
+        protecao: ['pascoa', 'folclore', 'criancas', 'natal'],
+        elemento: ['carnaval', 'curupira', 'sao_joao', 'independencia', 'criancas', 'saci', 'consciencia'],
+    };
+    function saborDe(temaId) {
+        if (SABOR.cura.includes(temaId)) return 'cura';
+        if (SABOR.protecao.includes(temaId)) return 'protecao';
+        return 'elemento';
+    }
+    function itemId(temaId) { return 'encanto_' + temaId; }
+
+    function garantir() {
+        if (typeof STORY_PROGRESS === 'undefined') return null;
+        if (!STORY_PROGRESS.itemEncantos || typeof STORY_PROGRESS.itemEncantos !== 'object') {
+            STORY_PROGRESS.itemEncantos = {};
+        }
+        if (!Array.isArray(STORY_PROGRESS.encantosObtidos)) STORY_PROGRESS.encantosObtidos = [];
+        return STORY_PROGRESS;
+    }
+    function salvar() {
+        try { if (typeof saveStoryProgress === 'function') saveStoryProgress(); } catch (e) {}
+    }
+    function som(nome) {
+        try { if (typeof playSfx === 'function') playSfx(nome || 'forja'); } catch (e) {}
+    }
+    function aviso(titulo, texto, icone) {
+        try { if (typeof showToast === 'function') showToast(titulo, texto, icone || '✨'); } catch (e) {}
+    }
+    function nomeTema(temaId) {
+        const t = (typeof window.getTemaById === 'function') ? window.getTemaById(temaId) : null;
+        return t ? t.nome : temaId;
+    }
+    function iconeTema(temaId) {
+        const t = (typeof window.getTemaById === 'function') ? window.getTemaById(temaId) : null;
+        return t ? t.icone : '✨';
+    }
+
+    // ═════════════════════════════════════════════════════════════
+    // 1. REGISTRO DOS ITENS (aparecem sozinhos na Tesouraria)
+    // ═════════════════════════════════════════════════════════════
+    if (typeof STORY_MATERIALS !== 'undefined' && STORY_MATERIALS) {
+        RAIDES.forEach(entry => {
+            const id = itemId(entry.id);
+            STORY_MATERIALS[id] = {
+                id,
+                name: 'Encanto do ' + nomeTema(entry.id),
+                emoji: iconeTema(entry.id),
+                descricao: 'Consagra um equipamento Ancestral (sem estágio 3) ao tier Encantado. Consumível.',
+                preco: 0,
+            };
+        });
+    }
+
+    // ═════════════════════════════════════════════════════════════
+    // 2. LEITURA DO ENCANTO POR UID
+    // ═════════════════════════════════════════════════════════════
+    function encantoDoUid(uid) {
+        const p = garantir();
+        if (!p || !uid) return null;
+        const rec = p.itemEncantos[String(uid)];
+        return rec && rec.temaId ? rec : null;
+    }
+    window.getEncantoDoUid = encantoDoUid;
+
+    function uidEquipado(uid) {
+        const p = garantir();
+        if (!p || !p.heroEquipment) return false;
+        return Object.values(p.heroEquipment).some(eq => eq && (eq.arma === uid || eq.amuleto === uid));
+    }
+
+    // ═════════════════════════════════════════════════════════════
+    // 3. EXTENSÃO DO TIER — sem mexer no custo de upgrade
+    // ═════════════════════════════════════════════════════════════
+    const _getTierFromUid = window.getTierFromUid;
+    window.getTierFromUid = function (uid) {
+        if (!uid) return 0;
+        const s = String(uid);
+        const at = s.lastIndexOf('@');
+        if (at !== -1 && parseInt(s.slice(at + 1), 10) === TIER_ENCANTADO) return TIER_ENCANTADO;
+        return typeof _getTierFromUid === 'function' ? _getTierFromUid(uid) : 0;
+    };
+
+    const _getTierInfo = window.getTierInfo;
+    window.getTierInfo = function (tier) {
+        const t = (tier && typeof tier === 'object') ? tier.tier : tier;
+        if (t === TIER_ENCANTADO) {
+            return { tier: TIER_ENCANTADO, nome: 'Encantado', aura: 'encantado', cor: '#b14cff' };
+        }
+        return typeof _getTierInfo === 'function' ? _getTierInfo.apply(this, arguments) : { tier: 0, nome: 'Simples', aura: 'simples', cor: '#e8e8f0' };
+    };
+    if (Array.isArray(window.TIER_NOME) && !window.TIER_NOME[TIER_ENCANTADO]) {
+        window.TIER_NOME = window.TIER_NOME.concat(['Encantado']);
+    }
+
+    const _getWeaponById = window.getWeaponById;
+    window.getWeaponById = function (uid) {
+        const w = typeof _getWeaponById === 'function' ? _getWeaponById(uid) : null;
+        if (!w) return null;
+        const enc = encantoDoUid(uid);
+        if (!enc) return w;
+        return Object.assign({}, w, {
+            tier: TIER_ENCANTADO,
+            baseAtkBonus: w.baseAtkBonus || 0,
+            atkBonus: (w.baseAtkBonus || 0) + EXTRA_ATK_TOTAL,
+            elementoBonus: (w.elementoBonus || 0) + 1,
+            encanto: enc.temaId,
+        });
+    };
+
+    const _getAmuletById = window.getAmuletById;
+    window.getAmuletById = function (uid) {
+        const a = typeof _getAmuletById === 'function' ? _getAmuletById(uid) : null;
+        if (!a) return null;
+        const enc = encantoDoUid(uid);
+        if (!enc) return a;
+        const ef = Object.assign({}, a.efeito || {});
+        if (ef.atkBonus)    ef.atkBonus    += EXTRA_ATK_TOTAL;
+        if (ef.hpBonus)     ef.hpBonus     += EXTRA_ATK_TOTAL;
+        if (ef.healPerTurn) ef.healPerTurn += EXTRA_ATK_TOTAL;
+        ef.elementoBonus = (ef.elementoBonus || 0) + 1;
+        const sabor = saborDe(enc.temaId);
+        if (sabor === 'cura')     ef.healPerTurn = (ef.healPerTurn || 0) + 1;
+        if (sabor === 'protecao') ef.hpBonus     = (ef.hpBonus || 0) + 2;
+        if (sabor === 'elemento') ef.elementoBonus += 1;
+        return Object.assign({}, a, { tier: TIER_ENCANTADO, efeito: ef, encanto: enc.temaId });
+    };
+
+    // ═════════════════════════════════════════════════════════════
+    // 4. CONCESSÃO (drop único por tema) + CONSAGRAÇÃO
+    // ═════════════════════════════════════════════════════════════
+    window.encantosConceder = function (temaId) {
+        const p = garantir();
+        if (!p || p.encantosObtidos.includes(temaId)) return false;
+        p.encantosObtidos.push(temaId);
+        const id = itemId(temaId);
+        p.inventory[id] = (p.inventory[id] || 0) + 1;
+        salvar();
+        som(iconeTema(temaId) ? 'win' : 'forja');
+        aviso('✨ ENCANTO CONQUISTADO', 'Encanto do ' + nomeTema(temaId) + ' foi para a Tesouraria.', iconeTema(temaId));
+        return true;
+    };
+
+    function substituirUid(lista, antigo, novo) {
+        if (!Array.isArray(lista)) return;
+        for (let i = 0; i < lista.length; i++) {
+            if (lista[i] === antigo) lista[i] = novo;
+        }
+    }
+
+    window.encantosConsagrar = async function (uid, temaId) {
+        const p = garantir();
+        if (!p) return false;
+        const id = itemId(temaId);
+        if ((p.inventory[id] || 0) < 1) {
+            aviso('✨ ENCANTO', 'Você não possui este encanto.', '⚠️');
+            return false;
+        }
+        const item = window.getWeaponById(uid) || window.getAmuletById(uid);
+        if (!item || item.tier !== 2) {
+            aviso('✨ ENCANTO', 'Escolha um equipamento Ancestral.', '⚠️');
+            return false;
+        }
+        if (uidEquipado(uid)) {
+            aviso('✨ ENCANTO', 'Desequipe o item antes de consagrá-lo.', '⚠️');
+            return false;
+        }
+        const ok = (typeof uiConfirm === 'function')
+            ? await uiConfirm(
+                `Consagrar "${item.nome}" com o Encanto do ${nomeTema(temaId)}?\n\n` +
+                `Ancestral → Encantado (+2 ATK e +1 elemento).\nO item será consumido e não poderá ser desfeito.`,
+                { titulo: 'Consagrar equipamento', ok: 'Consagrar', cancelar: 'Cancelar' })
+            : true;
+        if (!ok) return false;
+
+        p.inventory[id] -= 1;
+        if (p.inventory[id] <= 0) delete p.inventory[id];
+
+        const novoUid = String(uid).replace(/@\d+$/, '') + '@3';
+        substituirUid(p.craftedWeapons, uid, novoUid);
+        substituirUid(p.craftedAmulets, uid, novoUid);
+        if (p.heroEquipment) {
+            Object.values(p.heroEquipment).forEach(eq => {
+                if (!eq) return;
+                if (eq.arma === uid) eq.arma = novoUid;
+                if (eq.amuleto === uid) eq.amuleto = novoUid;
+            });
+        }
+        p.itemEncantos[novoUid] = { temaId, aplicadoEm: Date.now() };
+        salvar();
+        som(window.getTemaById?.(temaId)?.som || 'forja');
+        aviso('✨ EQUIPAMENTO ENCANTADO', item.nome + ' → Encantado do ' + nomeTema(temaId), iconeTema(temaId));
+        reaplicarTudo();
+        return novoUid;
+    };
+
+    // ═════════════════════════════════════════════════════════════
+    // 5. EFEITO VISUAL — classe própria por tema na sprite do herói
+    //    (box-shadow, sem usar ::before/::after das auras temáticas)
+    // ═════════════════════════════════════════════════════════════
+    const CORES = {
+        carnaval:['#ff5fa2','#38e8d0'], mulher:['#7ad7f0','#ffc0d9'], pascoa:['#f7d6a0','#f8bbd0'],
+        curupira:['#2e7d32','#ff7043'], namorados:['#ff5e8a','#ffc1d9'], sao_joao:['#ff8c1a','#ffe066'],
+        folclore:['#8e5bd0','#69f0ae'], independencia:['#2e9e4f','#ffdf00'], criancas:['#ff7043','#40c4ff'],
+        saci:['#d32f2f','#ff5252'], consciencia:['#d4af37','#fff8e1'], natal:['#e53935','#43a047'],
+    };
+    const CSS_ENCANTOS = RAIDES.map(e => {
+        const c = CORES[e.id] || ['#b14cff', '#ffffff'];
+        return `.encanto--${e.id}{animation:encanto_${e.id} 900ms ease-in-out infinite alternate}
+                .encanto-item--${e.id}::before{content:'${iconeTema(e.id)}';position:absolute;right:2px;bottom:0;font-size:12px;animation:encantoItem 900ms ease-in-out infinite alternate}
+                @keyframes encanto_${e.id}{from{box-shadow:0 0 5px ${c[0]},2px -2px 0 ${c[1]}}to{box-shadow:0 0 18px ${c[1]},-3px 3px 0 ${c[0]}}}`;
+    }).join('\n');
+
+    const CSS = `
+    <style id="encantosTematicosCSS">
+        .encanto-tema{position:relative;border-radius:inherit}
+        .encanto-item{position:relative;display:inline-block}
+        @keyframes encantoItem{from{transform:translateY(2px);opacity:.4}to{transform:translateY(-3px);opacity:1}}
+        ${CSS_ENCANTOS}
+        .enc-linha{display:flex;gap:6px;align-items:center;justify-content:space-between;margin:6px 0;font-size:11px;flex-wrap:wrap}
+        .enc-select{max-width:100%;background:#151a2e;color:#fff;border:1px solid rgba(255,255,255,.25);border-radius:8px;padding:5px 7px;font-size:11px}
+        .enc-btn{border:0;border-radius:9px;padding:6px 9px;font-weight:800;font-size:10px;cursor:pointer;background:linear-gradient(135deg,#7c4dff,#00e5ff);color:#fff}
+        .enc-btn:disabled{opacity:.4;cursor:not-allowed}
+        @media(prefers-reduced-motion:reduce){.encanto-tema{animation-duration:.01ms!important;animation-iteration-count:1!important}}
+    </style>`;
+    function injetarCSS() {
+        if (!document.getElementById('encantosTematicosCSS')) document.head.insertAdjacentHTML('beforeend', CSS);
+    }
+    injetarCSS();
+
+    function encantoDoHeroi(heroClass) {
+        const p = garantir();
+        if (!p || !heroClass || !p.heroEquipment) return null;
+        const eq = p.heroEquipment[heroClass] || {};
+        for (const uid of [eq.arma, eq.amuleto]) {
+            const rec = encantoDoUid(uid);
+            if (rec) return rec.temaId;
+        }
+        return null;
+    }
+
+    function aplicarClasse(el, heroClass) {
+        if (!el) return;
+        RAIDES.forEach(e => el.classList.remove('encanto--' + e.id));
+        el.classList.remove('encanto-tema');
+        const temaId = encantoDoHeroi(heroClass);
+        if (temaId) el.classList.add('encanto-tema', 'encanto--' + temaId);
+    }
+
+    function aplicarOca() {
+        document.querySelectorAll('.story-hero-card').forEach(card => {
+            if (card.classList.contains('locked')) return;
+            const attr = card.getAttribute('onclick') || '';
+            const m = attr.match(/toggleHeroSelection\('((?:\\'|[^'])*)'\)/);
+            if (!m) return;
+            aplicarClasse(card.querySelector('.story-hero-sprite'), m[1].replace(/\\'/g, "'"));
+        });
+    }
+    function aplicarTabuleiro() {
+        if (typeof players === 'undefined' || !Array.isArray(players)) return;
+        players.forEach(p => {
+            if (!p || p.dead) return;
+            aplicarClasse(document.getElementById('imgP' + p.id), p.class);
+        });
+        document.querySelectorAll('.hero-status-sprite').forEach((img, i) => {
+            if (players[i]) aplicarClasse(img, players[i].class);
+        });
+    }
+    function reaplicarTudo() {
+        try { aplicarOca(); } catch (e) {}
+        try { aplicarTabuleiro(); } catch (e) {}
+        try {
+            const el = document.querySelector('.hero-details-sprite');
+            if (el && window._encantoHeroAtual) aplicarClasse(el, window._encantoHeroAtual);
+        } catch (e) {}
+    }
+    window.encantosReaplicar = reaplicarTudo;
+
+    function instalarHook(nome, fn) {
+        const orig = window[nome];
+        if (typeof orig !== 'function' || orig._encantosHookV207) return;
+        window[nome] = function () {
+            const r = orig.apply(this, arguments);
+            setTimeout(() => { try { fn.apply(null, arguments); } catch (e) {} }, 45);
+            return r;
+        };
+        window[nome]._encantosHookV207 = true;
+    }
+    instalarHook('renderOcaScreenFiltered', aplicarOca);
+    instalarHook('updateHeroCard', aplicarTabuleiro);
+    instalarHook('updateAllSpriteDirections', aplicarTabuleiro);
+    instalarHook('openHeroDetails', function (heroClass) {
+        window._encantoHeroAtual = heroClass;
+        setTimeout(aplicarClasse, 55, document.querySelector('.hero-details-sprite'), heroClass);
+    });
+    setTimeout(reaplicarTudo, 200);
+    setInterval(() => {
+        try {
+            instalarHook('renderOcaScreenFiltered', aplicarOca);
+            instalarHook('updateHeroCard', aplicarTabuleiro);
+            const p = garantir();
+            if (p && Object.keys(p.itemEncantos || {}).length) reaplicarTudo();
+        } catch (e) {}
+    }, 1200);
+
+    // ═════════════════════════════════════════════════════════════
+    // 6. PAINEL NO CALENDÁRIO (resgatar / consagrar)
+    // ═════════════════════════════════════════════════════════════
+    function painelExtra() {
+        injetarCSS();
+        const p = garantir();
+        const posse = RAIDES.filter(e => (p.inventory[itemId(e.id)] || 0) > 0);
+        const equipaveis = [];
+        [['arma', p.craftedWeapons, window.getWeaponById], ['amuleto', p.craftedAmulets, window.getAmuletById]]
+            .forEach(([tipo, lista, fn]) => {
+                (Array.isArray(lista) ? lista : []).forEach(uid => {
+                    const item = fn ? fn(uid) : null;
+                    if (item && item.tier === 2 && !uidEquipado(uid)) equipaveis.push({ uid, item, tipo });
+                });
+            });
+
+        let html = '<div class="cal-card"><b>✨ Encantos — tier Encantado</b>';
+        html += '<div class="cal-pequeno">Cada raid temática concede um encanto único e consumível. ' +
+                'Ele consagra 1 equipamento Ancestral desequipado (+2 ATK e +1 elemento).</div>';
+        if (!posse.length) {
+            html += '<div class="cal-pequeno">Você ainda não tem encantos. Vença uma raid temática na semana do tema.</div>';
+            return html + '</div>';
+        }
+        html += '<div class="enc-linha"><span>Encanto</span><select class="enc-select" id="encantoItemV207">';
+        posse.forEach(e => {
+            html += `<option value="${e.id}">${iconeTema(e.id)} Encanto do ${nomeTema(e.id)} ×${p.inventory[itemId(e.id)]}</option>`;
+        });
+        html += '</select></div>';
+        html += '<div class="enc-linha"><span>Ancestral</span><select class="enc-select" id="encantoEquipV207">';
+        if (!equipaveis.length) {
+            html += '<option value="">Nenhum item desequipado</option>';
+        } else {
+            equipaveis.forEach(x => {
+                html += `<option value="${x.uid}">${x.tipo === 'arma' ? '⚔️' : '🧿'} ${x.item.nome} (Ancestral)</option>`;
+            });
+        }
+        html += '</select></div>';
+        html += `<div class="enc-linha"><button class="enc-btn" ${equipaveis.length ? '' : 'disabled'}
+                    onclick="window.encantosConsagrar(document.getElementById('encantoEquipV207').value,document.getElementById('encantoItemV207').value)">✨ CONSAGRAR</button></div>`;
+        if (Object.keys(p.itemEncantos || {}).length) {
+            html += '<div class="cal-pequeno">Encantados: ' + Object.entries(p.itemEncantos)
+                .map(([uid, rec]) => `${iconeTema(rec.temaId)} ${nomeTema(rec.temaId)}`).join(' · ') + '</div>';
+        }
+        return html + '</div>';
+    }
+
+    if (typeof window.calendarioRegistrarExtra === 'function') {
+        window.calendarioRegistrarExtra(painelExtra);
+    }
+
+    console.log('✅ [V207] Tier Encantado + ' + RAIDES.length + ' encantos consumíveis instalados.');
+})();

@@ -130,7 +130,8 @@
     window.getTemaById = getTemaById;
     window.getJanelaTema = getJanelaTema;
     window.getFundoStyleTema = getFundoStyle;
-    window.VERSAO_JOGO = 'v206';
+    // A versão exibida NÃO é fixa aqui: versao-jogo.js lê do próprio sw.js.
 
-    console.log('✅ [V206] Catálogo local de ' + TEMAS.length + ' temas carregado.');
+    console.log('✅ [' + (typeof window.getVersaoJogo === 'function' ? window.getVersaoJogo() : 'v211')
+        + '] Catálogo local de ' + TEMAS.length + ' temas carregado.');
 })();
