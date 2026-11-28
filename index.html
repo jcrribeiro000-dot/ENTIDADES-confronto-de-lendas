@@ -3603,6 +3603,15 @@
             .turn-name {
                 font-size: 0.95rem;
             }
+            
+            /* ⭐ V219: o loop de movimento avança um tile a cada ~100ms.
+               O "transition: all .3s" fazia o token chegar sempre atrasado
+               e parecer travado no mobile. Aqui só a posição acompanha o
+               passo; largura/altura dos tokens 2x2 continuam suaves. */
+            .token {
+                transition: left 0.12s linear, top 0.12s linear,
+                            width 0.3s ease, height 0.3s ease;
+            }
         }
         
         /* Celular: ajustes finos */

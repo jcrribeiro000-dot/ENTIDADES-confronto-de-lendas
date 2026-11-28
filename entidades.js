@@ -2988,8 +2988,43 @@ function sleep(ms) {
 // ✅ CORREÇÃO CRÍTICA: getStep()
 // Mede o tile real renderizado via getBoundingClientRect()
 // Funciona com clamp(), vw, media queries, qualquer valor dinâmico.
+//
+// ⭐ V219: o resultado agora fica em cache por viewport. A versão anterior
+// media o tile a cada updateVisuals(), forçando layout síncrono em cada
+// tile do caminho do herói. No mobile (container/cqw + camadas do board)
+// isso travava a animação; no desktop o custo passava despercebido.
 // ================================================================
+let _stepCache = null;
+
+function _stepCacheKey() {
+    const vv = window.visualViewport;
+    return [
+        window.innerWidth || 0,
+        window.innerHeight || 0,
+        vv ? Math.round((vv.width || 0) * 100) : 0,
+        vv ? Math.round((vv.height || 0) * 100) : 0,
+        vv ? Math.round((vv.scale || 1) * 100) : 100,
+        document.querySelector('.evento-banner') ? 1 : 0
+    ].join('|');
+}
+
+function _invalidarGetStep() {
+    _stepCache = null;
+}
+
+if (typeof window !== 'undefined') {
+    window._invalidarGetStep = _invalidarGetStep;
+    window.addEventListener('resize', _invalidarGetStep, { passive: true });
+    window.addEventListener('orientationchange', _invalidarGetStep, { passive: true });
+    if (window.visualViewport && typeof window.visualViewport.addEventListener === 'function') {
+        window.visualViewport.addEventListener('resize', _invalidarGetStep, { passive: true });
+    }
+}
+
 function getStep() {
+    const key = _stepCacheKey();
+    if (_stepCache && _stepCache.key === key) return _stepCache.value;
+
     // Tenta medir o tile real do board principal
     const tile = document.querySelector('#grid .tile');
     if (tile) {
@@ -3002,18 +3037,24 @@ function getStep() {
                 const gapValue = parseFloat(gridStyle.gap || gridStyle.columnGap || '4');
                 if (!isNaN(gapValue)) gap = gapValue;
             }
-            return rect.width + gap;
+            const value = rect.width + gap;
+            _stepCache = { key, value };
+            return value;
         }
     }
-    
+
     // Fallback para o tutorial
     const tutTile = document.querySelector('#tutorialGrid .tile');
     if (tutTile) {
         const rect = tutTile.getBoundingClientRect();
-        if (rect.width > 0) return rect.width + 4;
+        if (rect.width > 0) {
+            const value = rect.width + 4;
+            _stepCache = { key, value };
+            return value;
+        }
     }
-    
-    // Fallback final
+
+    // Fallback final — não cacheado: a tela ainda pode estar oculta.
     return 59;
 }
 // =================================================================

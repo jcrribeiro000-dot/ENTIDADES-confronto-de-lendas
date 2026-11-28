@@ -13,7 +13,7 @@
  * • V217: filtro atmosférico próprio por raid temática (mesmas camadas dos
  *   atos: fundo, tint, bordas, vinheta e partículas), restaurado ao sair.
  * • Recompensa única: window.encantosConceder(temaId) (arquivo seguinte).
- * • sw.js bumpado para entidades-v218; versão exibida lida do sw.js por versao-jogo.js.
+ * • sw.js bumpado para entidades-v219; versão exibida lida do sw.js por versao-jogo.js.
  * ================================================================= */
 (function () {
     'use strict';
