@@ -1158,6 +1158,11 @@
     ];
 
     function isBossAtual() {
+        // ⭐ V218: na raid o inimigo é sempre o boss 2×2 e a fila de história
+        // fica vazia. Sem este atalho o guard barrava a corrupção mesmo com
+        // o boss abaixo de 50% de HP — era exatamente o caso das raids temáticas.
+        if (window._raidMode && typeof boss !== 'undefined' && boss && !boss.dead) return true;
+
         const enemyId = (typeof storyEnemiesRemaining !== 'undefined'
                          && storyEnemiesRemaining.length > 0)
             ? storyEnemiesRemaining[0] : null;
@@ -1231,7 +1236,7 @@
     console.log('✅ [V10.61] Corrupção — só bosses');
     console.log('═══════════════════════════════════════════════════');
     console.log('• Guard dentro de triggerTabuleiroCorrompido');
-    console.log('• Cobre: 13 bosses + 12 espectros + 8 do evento');
+    console.log('• Cobre: 13 bosses + 12 espectros + 8 do evento + raids (V218)');
     console.log('• Exclui: animais normais + mini-bosses');
     console.log('');
     console.log('💡 Debug: window._debugCorrupcaoBoss()');

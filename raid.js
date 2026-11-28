@@ -1891,6 +1891,10 @@ async function raidIniciarBatalha(raidId) {
                 const cfg = raidGetConfig(raidId);
                 if (!cfg) { uiAviso('Raid inválida.'); return; }
                 if (typeof window.validarRaidMensal === 'function' && !window.validarRaidMensal(raidId)) return;
+                if (raidEhTema(raidId, cfg) && raidTemaTentativasRestantes(raidId) <= 0) {
+                    uiAviso(`⏳ Você já usou as ${RAID_TEMA_LIMITE_DIARIO} tentativas de hoje nesta raid temática. Volte amanhã!`);
+                    return;
+                }
 
                 if (!raidTemOuroSuficiente(cfg.custoEntrada)) {
                     uiAviso('Ouro insuficiente.');
@@ -2079,6 +2083,12 @@ function raidAbrirModalEntrada(raidId, tipo) {
     const cfg = raidGetConfig(raidId);
     if (!cfg) return;
 
+    // ⭐ V216: tema = até 5 entradas por dia; raids base mantêm a regra antiga.
+    if (raidEhTema(raidId, cfg) && raidTemaTentativasRestantes(raidId) <= 0) {
+        uiAviso(`⏳ Você já usou as ${RAID_TEMA_LIMITE_DIARIO} tentativas de hoje nesta raid temática. Volte amanhã!`);
+        return;
+    }
+
     if (!raidTemOuroSuficiente(cfg.custoEntrada)) {
         uiAviso(`Ouro insuficiente!\n\nVocê tem ${STORY_PROGRESS.gold || 0}.\nPrecisa de ${cfg.custoEntrada}.`);
         return;
@@ -2204,6 +2214,9 @@ async function raidIniciarSoloViaCoop(raidId, options = {}) {
     const monday = new Date(today.getFullYear(), today.getMonth(), today.getDate());
     monday.setDate(monday.getDate() - ((monday.getDay() + 6) % 7));
     const weekKey = `${monday.getFullYear()}-${String(monday.getMonth() + 1).padStart(2, '0')}-${String(monday.getDate()).padStart(2, '0')}`;
+    const ehTema = raidEhTema(raidId, cfg);
+    const diaKey = raidTemaDayKey(today);
+    const usadasHoje = ehTema ? raidTemaTentativasUsadas(raidId, diaKey) : 0;
     const raidMensalConfig = cfg.raidMensal && typeof window.getRaidMensalConfig === 'function'
         ? window.getRaidMensalConfig() : null;
     const attemptKey = raidMensalConfig?.monthKey || weekKey;
@@ -2212,11 +2225,17 @@ async function raidIniciarSoloViaCoop(raidId, options = {}) {
         : attempt?.week === weekKey;
     // Só o anfitrião (ou o raid solo) consome/valida a tentativa.
     // O convidado pode entrar mesmo já tendo usado a própria tentativa.
-    if (tentativaConsumida && !isResume && isCoopHost) {
-        uiAviso(raidMensalConfig
-            ? 'Você já usou sua tentativa mensal contra o Lampião.'
-            : 'Esta Raid já teve sua tentativa semanal consumida, independentemente da dificuldade.');
-        return;
+    if (!isResume && isCoopHost) {
+        if (ehTema && usadasHoje >= RAID_TEMA_LIMITE_DIARIO) {
+            uiAviso(`⏳ Você já usou as ${RAID_TEMA_LIMITE_DIARIO} tentativas de hoje nesta raid temática. Volte amanhã!`);
+            return;
+        }
+        if (!ehTema && tentativaConsumida) {
+            uiAviso(raidMensalConfig
+                ? 'Você já usou sua tentativa mensal contra o Lampião.'
+                : 'Esta Raid já teve sua tentativa semanal consumida, independentemente da dificuldade.');
+            return;
+        }
     }
 
     const entryCost = Math.round(cfg.custoEntrada * difficultyScale.cost);
@@ -2227,7 +2246,8 @@ async function raidIniciarSoloViaCoop(raidId, options = {}) {
 
     const heroName = STORY_HERO_CLASSES[heroClass].displayName || heroClass;
     if (!multiplayer) {
-        const periodoTexto = raidMensalConfig ? 'mensal' : 'semanal';
+        const periodoTexto = raidMensalConfig ? 'mensal'
+            : ehTema ? `diária (${usadasHoje + 1}/${RAID_TEMA_LIMITE_DIARIO} hoje)` : 'semanal';
         const okEntradaRaid = await uiConfirm(
             `⚔️ ENTRAR NO RAID\n\n${cfg.nome} — ${cfg.titulo}\n` +
             `Dificuldade: ${difficulty === 'dificil' ? 'Difícil' : difficulty === 'pesadelo' ? 'Pesadelo' : 'Normal'}\n` +
@@ -2247,12 +2267,22 @@ async function raidIniciarSoloViaCoop(raidId, options = {}) {
         if (!STORY_PROGRESS.raidAttempts || typeof STORY_PROGRESS.raidAttempts !== 'object') {
             STORY_PROGRESS.raidAttempts = {};
         }
-        STORY_PROGRESS.raidAttempts[raidId] = {
-            ...(raidMensalConfig ? { month: attemptKey } : { week: weekKey }),
-            difficulty,
-            heroes: [heroClass],
-            startedAt: Date.now(),
-        };
+        if (ehTema) {
+            STORY_PROGRESS.raidAttempts[raidId] = {
+                day: diaKey,
+                count: usadasHoje + 1,
+                difficulty,
+                heroes: [heroClass],
+                startedAt: Date.now(),
+            };
+        } else {
+            STORY_PROGRESS.raidAttempts[raidId] = {
+                ...(raidMensalConfig ? { month: attemptKey } : { week: weekKey }),
+                difficulty,
+                heroes: [heroClass],
+                startedAt: Date.now(),
+            };
+        }
     }
 
     const originalConfig = {
@@ -3442,6 +3472,38 @@ window.raidAbrirTelaSelecao = raidAbrirTelaSelecao;
 window.raidAbrirModalEntrada = raidAbrirModalEntrada;
 window.raidAbrirTelaForja = raidAbrirTelaForja;
 window.raidForjarArma = raidForjarArma;
+// =================================================================
+// V216 — RAIDS TEMÁTICAS: 5 TENTATIVAS POR DIA
+// -----------------------------------------------------------------
+// As raids base continuam com 1 tentativa semanal/mensal. Aqui só
+// vale para configs temáticas (`tema_*` / `cfg.temaId`).
+// =================================================================
+const RAID_TEMA_LIMITE_DIARIO = 5;
+
+function raidTemaDayKey(data) {
+    const d = data instanceof Date ? data : new Date();
+    return `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}-${String(d.getDate()).padStart(2, '0')}`;
+}
+
+function raidEhTema(raidId, cfg) {
+    return String(raidId || '').startsWith('tema_') || !!(cfg && cfg.temaId);
+}
+
+function raidTemaTentativasUsadas(raidId, dia) {
+    if (typeof STORY_PROGRESS === 'undefined') return 0;
+    const attempt = STORY_PROGRESS.raidAttempts?.[raidId];
+    if (!attempt || attempt.day !== (dia || raidTemaDayKey())) return 0;
+    const n = Number(attempt.count);
+    return Number.isFinite(n) && n > 0 ? Math.floor(n) : 1;
+}
+
+function raidTemaTentativasRestantes(raidId) {
+    return Math.max(0, RAID_TEMA_LIMITE_DIARIO - raidTemaTentativasUsadas(raidId));
+}
+
+window.RAID_TEMA_LIMITE_DIARIO = RAID_TEMA_LIMITE_DIARIO;
+window.raidTemaTentativasRestantes = raidTemaTentativasRestantes;
+
 // =================================================================
 // SISTEMA DE RAID MENSAL (LAMPIÃO)
 // =================================================================

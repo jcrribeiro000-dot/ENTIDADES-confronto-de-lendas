@@ -16793,7 +16793,11 @@ console.log('✅ [V22.0-P2] Lógica de falas carregada.');
 
         const enemyId = (typeof storyEnemiesRemaining !== 'undefined' && storyEnemiesRemaining.length > 0) 
             ? storyEnemiesRemaining[0] : null;
-        const isBoss = enemyId && (BOSS_IDS.includes(enemyId) || (typeof STORY_ENEMIES !== 'undefined' && STORY_ENEMIES[enemyId]?.isBoss));
+        // ⭐ V218: na raid não há fila de história — o boss 2×2 é sempre o alvo.
+        // O guard V10.61 continua validando o ponto de entrada; aqui só alinhamos
+        // o monitor ao comportamento já documentado no comentário V10.55.
+        const isBoss = (window._raidMode && boss && !boss.dead)
+            || (enemyId && (BOSS_IDS.includes(enemyId) || (typeof STORY_ENEMIES !== 'undefined' && STORY_ENEMIES[enemyId]?.isBoss)));
 
         if (isBoss && boss.hp > 0 && boss.hp <= boss.maxHp * 0.5) {
             window.triggerTabuleiroCorrompido();
