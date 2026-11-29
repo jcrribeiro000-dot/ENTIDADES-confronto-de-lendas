@@ -1,9 +1,10 @@
 /* =================================================================
- * modo-leve.js — V222
+ * modo-leve.js — V225
  * -----------------------------------------------------------------
  * Opção manual nas Configurações do Modo História: "Modo leve".
- * Desligado por padrão. Ligado: remove só custo visual (partículas,
- * animações infinitas, sombras/brilhos e blend do tabuleiro).
+ * Desligado por padrão. Ligado: desliga somente os hooks/watchdogs
+ * repetidos dos encantos temáticos (encantos-tematicos.js).
+ * Não remove partículas, brilhos, animações ou nenhum outro efeito.
  * Não altera regras, drops, corrupção, dificuldade, calendário nem raids.
  * ================================================================= */
 (function () {
@@ -48,45 +49,10 @@
         } catch (e) {}
     }
 
-    // ---- 2. CSS de redução (só atua com a classe no <html>) ----------
-    const CSS = `<style id="modoLeveCSS">
-        html.modo-leve #board > .board-particles,
-        html.modo-leve .atm-particle { display: none !important; }
-
-        html.modo-leve #board > .board-tint { mix-blend-mode: normal !important; }
-
-        html.modo-leve .aura-tema,
-        html.modo-leve .aura-tema::before,
-        html.modo-leve .aura-tema::after,
-        html.modo-leve [class*="aura--"],
-        html.modo-leve [class*="aura--"]::before,
-        html.modo-leve [class*="aura--"]::after,
-        html.modo-leve .lv11-glow,
-        html.modo-leve .token.lv11-rays::before,
-        html.modo-leve .lv11-bolt,
-        html.modo-leve .lv11-bolt-glow,
-        html.modo-leve [class*="encanto--"],
-        html.modo-leve [class*="encanto--"]::before,
-        html.modo-leve .encanto-tema,
-        html.modo-leve .encanto-item,
-        html.modo-leve .encanto-item::before,
-        html.modo-leve [class*="encanto-item--"]::before,
-        html.modo-leve #board .fx-id::before,
-        html.modo-leve #board .fx-id::after,
-        html.modo-leve #board .raid-boss-token::after,
-        html.modo-leve .token img {
-            animation: none !important;
-            filter: none !important;
-            box-shadow: none !important;
-        }
-
-        html.modo-leve .token { transition: none !important; }
-    </style>`;
-
-    if (!document.getElementById('modoLeveCSS')) {
-        document.head.insertAdjacentHTML('beforeend', CSS);
-    }
-
+    // ---- 2. Sem CSS de redução --------------------------------------
+    // V225: o modo leve não mexe mais em partículas, brilhos, animações
+    // nem transitions. A classe abaixo fica apenas como marcador de estado
+    // (nenhum CSS do jogo a utiliza para esconder efeitos).
     function aplicar() {
         const on = ativo();
         document.documentElement.classList.toggle('modo-leve', on);
@@ -130,8 +96,8 @@
                     </label>
                 </div>
                 <div class="story-settings-hint">
-                    Remove partículas, brilhos animados, sombras e o blend do tabuleiro.
-                    Também desliga as reaplicações constantes dos encantos temáticos.
+                    Desliga apenas as reaplicações constantes dos encantos temáticos.
+                    Não remove partículas, brilhos, animações nem nenhum outro efeito.
                     Útil em celulares mais simples. Não muda regras, recompensas nem dificuldade.
                     A mudança vale na hora; se o ato estiver aberto, entre nele de novo.
                 </div>
@@ -150,5 +116,5 @@
         };
     }
 
-    console.log('✅ [V222] Modo leve instalado (padrão: desligado).');
+    console.log('✅ [V225] Modo leve instalado (só encantos; padrão: desligado).');
 })();
