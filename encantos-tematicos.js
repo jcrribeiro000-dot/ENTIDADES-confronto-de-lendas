@@ -17,6 +17,13 @@
     if (window._encantosTematicosV207) return;
     window._encantosTematicosV207 = true;
 
+    // V224 — Modo leve: quando ligado, este arquivo não agenda os callbacks
+    // repetidos nem reaplica classes. Recompensas, save e painel continuam
+    // funcionando normalmente; ao desligar, os hooks voltam na hora.
+    function modoLeveAtivo() {
+        return typeof window.modoLeveAtivo === 'function' && window.modoLeveAtivo();
+    }
+
     const RAIDES = (typeof window.RAIDS_TEMATICAS === 'object') ? window.RAIDS_TEMATICAS : [];
     const TIER_ENCANTADO = 3;
     const EXTRA_ATK_TOTAL = 4; // base + 4; Ancestral é base + 2 => +2 líquidos
@@ -290,6 +297,7 @@
         });
     }
     function reaplicarTudo() {
+        if (modoLeveAtivo()) return;
         try { aplicarOca(); } catch (e) {}
         try { aplicarTabuleiro(); } catch (e) {}
         try {
@@ -304,6 +312,7 @@
         if (typeof orig !== 'function' || orig._encantosHookV207) return;
         window[nome] = function () {
             const r = orig.apply(this, arguments);
+            if (modoLeveAtivo()) return r;
             setTimeout(() => { try { fn.apply(null, arguments); } catch (e) {} }, 45);
             return r;
         };
@@ -313,11 +322,13 @@
     instalarHook('updateHeroCard', aplicarTabuleiro);
     instalarHook('updateAllSpriteDirections', aplicarTabuleiro);
     instalarHook('openHeroDetails', function (heroClass) {
+        if (modoLeveAtivo()) return;
         window._encantoHeroAtual = heroClass;
         setTimeout(aplicarClasse, 55, document.querySelector('.hero-details-sprite'), heroClass);
     });
     setTimeout(reaplicarTudo, 200);
     setInterval(() => {
+        if (modoLeveAtivo()) return;
         try {
             instalarHook('renderOcaScreenFiltered', aplicarOca);
             instalarHook('updateHeroCard', aplicarTabuleiro);

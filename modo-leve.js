@@ -131,6 +131,7 @@
                 </div>
                 <div class="story-settings-hint">
                     Remove partículas, brilhos animados, sombras e o blend do tabuleiro.
+                    Também desliga as reaplicações constantes dos encantos temáticos.
                     Útil em celulares mais simples. Não muda regras, recompensas nem dificuldade.
                     A mudança vale na hora; se o ato estiver aberto, entre nele de novo.
                 </div>
