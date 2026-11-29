@@ -11,6 +11,11 @@
  * • Economia intacta: getUpgradeCost continua retornando null em
  *   tier >= 2 (window.TIER_MAX permanece 2).
  * • Save: STORY_PROGRESS.itemEncantos[uid] e encantosObtidos[].
+ * • V226: efeito visual só é reaplicado quando existe item encantado
+ *   EQUIPADO; eventos do mesmo frame são agrupados; só o elemento
+ *   afetado é tocado; watchdog de 1200 ms removido. Os wrappers também
+ *   levam a marca das auras para não serem sobrescritos pelo watchdog
+ *   delas. Nada de regras, drop, save ou painel foi alterado.
  * ================================================================= */
 (function () {
     'use strict';
@@ -296,6 +301,51 @@
             if (players[i]) aplicarClasse(img, players[i].class);
         });
     }
+    // ═════════════════════════════════════════════════════════════
+    // 5b. REAPLICAÇÃO LEVE (V226)
+    // ═════════════════════════════════════════════════════════════
+    // Só há trabalho se algum item @3 estiver EQUIPADO. A checagem é
+    // pequena (poucos itens encantados) e acontece no momento do evento.
+    function temEncantoEquipado() {
+        const p = garantir();
+        if (!p || !p.heroEquipment || !p.itemEncantos) return false;
+        return Object.values(p.heroEquipment).some(eq => {
+            if (!eq) return false;
+            return !!(eq.arma && p.itemEncantos[String(eq.arma)]) ||
+                   !!(eq.amuleto && p.itemEncantos[String(eq.amuleto)]);
+        });
+    }
+
+    // Vários eventos no mesmo frame viram UMA reaplicação.
+    const pendentesV226 = new Set();
+    let rafV226 = 0;
+    function pedirFrameV226(fn) {
+        if (typeof window.requestAnimationFrame === 'function') {
+            return window.requestAnimationFrame(fn);
+        }
+        return setTimeout(fn, 0);
+    }
+    function agendarV226(fn) {
+        if (modoLeveAtivo() || !temEncantoEquipado()) return;
+        pendentesV226.add(fn);
+        if (rafV226) return;
+        rafV226 = pedirFrameV226(function () {
+            rafV226 = 0;
+            const lista = Array.from(pendentesV226);
+            pendentesV226.clear();
+            for (const f of lista) { try { f(); } catch (e) {} }
+        });
+    }
+
+    // updateHeroCard() reconstrói só a lista de status.
+    function aplicarStatus() {
+        try {
+            document.querySelectorAll('.hero-status-sprite').forEach((img, i) => {
+                if (players[i]) aplicarClasse(img, players[i].class);
+            });
+        } catch (e) {}
+    }
+
     function reaplicarTudo() {
         if (modoLeveAtivo()) return;
         try { aplicarOca(); } catch (e) {}
@@ -307,35 +357,52 @@
     }
     window.encantosReaplicar = reaplicarTudo;
 
+    // Hooks sem setTimeout: agendam no máximo uma vez por frame.
     function instalarHook(nome, fn) {
         const orig = window[nome];
         if (typeof orig !== 'function' || orig._encantosHookV207) return;
         window[nome] = function () {
             const r = orig.apply(this, arguments);
-            if (modoLeveAtivo()) return r;
-            setTimeout(() => { try { fn.apply(null, arguments); } catch (e) {} }, 45);
+            agendarV226(fn);
             return r;
         };
         window[nome]._encantosHookV207 = true;
+        // O watchdog das auras (900 ms) re-embrulha funções sem esta marca.
+        // O wrapper das auras fica embaixo do nosso; marcar também aqui
+        // evita que ele nos sobrescreva quando o watchdog dele dispara.
+        window[nome]._aurasHookV206 = true;
     }
     instalarHook('renderOcaScreenFiltered', aplicarOca);
-    instalarHook('updateHeroCard', aplicarTabuleiro);
+    instalarHook('updateHeroCard', aplicarStatus);
     instalarHook('updateAllSpriteDirections', aplicarTabuleiro);
-    instalarHook('openHeroDetails', function (heroClass) {
-        if (modoLeveAtivo()) return;
-        window._encantoHeroAtual = heroClass;
-        setTimeout(aplicarClasse, 55, document.querySelector('.hero-details-sprite'), heroClass);
-    });
-    setTimeout(reaplicarTudo, 200);
-    setInterval(() => {
-        if (modoLeveAtivo()) return;
+
+    // openHeroDetails recebe a classe do herói: atua só na sprite de detalhes.
+    (function () {
+        const orig = window.openHeroDetails;
+        if (typeof orig !== 'function' || orig._encantosHookV207) return;
+        window.openHeroDetails = function (heroClass) {
+            const r = orig.apply(this, arguments);
+            if (modoLeveAtivo() || !temEncantoEquipado()) return r;
+            window._encantoHeroAtual = heroClass;
+            agendarV226(function () {
+                const el = document.querySelector('.hero-details-sprite');
+                if (el) aplicarClasse(el, window._encantoHeroAtual);
+            });
+            return r;
+        };
+        window.openHeroDetails._encantosHookV207 = true;
+        window.openHeroDetails._aurasHookV206 = true;
+    })();
+
+    // Uma rodada inicial; sem watchdog periódico.
+    setTimeout(function () {
         try {
             instalarHook('renderOcaScreenFiltered', aplicarOca);
-            instalarHook('updateHeroCard', aplicarTabuleiro);
-            const p = garantir();
-            if (p && Object.keys(p.itemEncantos || {}).length) reaplicarTudo();
+            instalarHook('updateHeroCard', aplicarStatus);
+            instalarHook('updateAllSpriteDirections', aplicarTabuleiro);
         } catch (e) {}
-    }, 1200);
+        if (temEncantoEquipado()) reaplicarTudo();
+    }, 200);
 
     // ═════════════════════════════════════════════════════════════
     // 6. PAINEL NO CALENDÁRIO (resgatar / consagrar)
