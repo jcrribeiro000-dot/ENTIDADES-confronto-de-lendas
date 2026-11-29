@@ -1,4 +1,4 @@
-const CACHE = 'entidades-v221';
+const CACHE = 'entidades-v222';
 const ASSETS = [
   './',
   './index.html',
@@ -25,6 +25,7 @@ const ASSETS = [
   './navegacao-voltar.js',
   './tutorial-fases.js',
   './fx-identidade.js',
+  './modo-leve.js',
   './temas-catalogo.js',
   './calendario-tematico.js',
   './auras-tematicas.js',
