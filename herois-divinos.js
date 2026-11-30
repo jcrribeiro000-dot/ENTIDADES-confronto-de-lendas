@@ -390,11 +390,6 @@
                 box-shadow: 0 0 8px rgba(232,185,35,.65);
                 pointer-events: none;
             }
-            .selo-divino-token .selo-divino-badge {
-                right: -2px; top: -2px;
-                padding: 1px 4px;
-                font-size: .52rem;
-            }
             .selo-divino-stats {
                 margin-top: 5px;
                 color: #ffe9a8;
@@ -460,7 +455,9 @@
             players.forEach(p => {
                 if (!p || !window.seloDivinoAtivo(p.class)) return;
                 const img = document.getElementById('imgP' + p.id);
-                if (img && img.parentElement) marcarAura(img.parentElement, p.class, true, 'token');
+                // No tabuleiro o sprite já fica grande: sem badge "DIVINO"
+                // para não tampar o personagem. Aura = aro + glifo apenas.
+                if (img && img.parentElement) marcarAura(img.parentElement, p.class, false, 'token');
             });
             document.querySelectorAll('.hero-status-sprite').forEach((img, i) => {
                 if (players[i] && img.parentElement) marcarAura(img.parentElement, players[i].class, false, 'token');
