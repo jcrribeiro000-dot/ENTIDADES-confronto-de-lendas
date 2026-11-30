@@ -3307,6 +3307,11 @@ async function executeAction() {
             else await spawnProjectile(active, target, 'Magic');
             
             applyDmg(target, totalAtk + (active.class === "Sume" ? extra : Math.floor(extra/2)));
+            // ⭐ V227 — Caipora: 30% de chance de um SEGUNDO ataque base (dano separado).
+            if (typeof window.seloDivinoAtaqueExtra === 'function') {
+                window.seloDivinoAtaqueExtra(active, target,
+                    totalAtk + (active.class === "Sume" ? extra : Math.floor(extra/2)), applyDmg);
+            }
         }
     }
 

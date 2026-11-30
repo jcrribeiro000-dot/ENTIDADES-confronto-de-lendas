@@ -1378,6 +1378,10 @@ async function coopExecutarAcaoManual(active) {
                 if (typeof playSfx === 'function') playSfx('atkm');
             }
             coopApplyDmg(target, totalAtk + extra);
+            // ⭐ V227 — Caipora: 30% de chance de um SEGUNDO ataque base.
+            if (typeof window.seloDivinoAtaqueExtra === 'function') {
+                window.seloDivinoAtaqueExtra(active, target, totalAtk + extra, coopApplyDmg);
+            }
 
             coopRegistrarEvento({
                 tipo: 'attack',

@@ -2744,6 +2744,10 @@ async function raidExecutarAcao(active) {
                 if (typeof playSfx === 'function') playSfx('atkm');
             }
             raidAplicarDanoNoBoss(b, totalAtk + extra);
+            // ⭐ V227 — Caipora: 30% de chance de um SEGUNDO ataque base.
+            if (typeof window.seloDivinoAtaqueExtra === 'function') {
+                window.seloDivinoAtaqueExtra(active, b, totalAtk + extra, raidAplicarDanoNoBoss);
+            }
         }
     }
 

@@ -1,4 +1,4 @@
-const CACHE = 'entidades-v226';
+const CACHE = 'entidades-v227';
 const ASSETS = [
   './',
   './index.html',
@@ -31,6 +31,7 @@ const ASSETS = [
   './auras-tematicas.js',
   './raids-tematicas.js',
   './encantos-tematicos.js',
+  './herois-divinos.js',
   './versao-jogo.js'
 ];
 

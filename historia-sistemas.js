@@ -16503,10 +16503,15 @@ console.log('✅ [V22.0-P2] Lógica de falas carregada.');
         p = p || _heroiDaVez();
         if (!p) { _esconderAnelBoss(); return; }
 
+        // ⭐ V227 — Tupã com Selo Divino empurra sempre que estiver adjacente,
+        //        mesmo sem corrupção e sem estar encurralado.
+        const _seloEmpurrao = (typeof window.seloDivinoPodeEmpurrar === 'function')
+            && window.seloDivinoPodeEmpurrar(p) && _bossAdjacente(p);
+
         const corrompidos = Array.isArray(window._corruptedTiles) ? window._corruptedTiles : [];
         if (corrompidos.length === 0) {
             _limparPurificacaoUI(true);
-            _esconderAnelBoss();
+            if (_seloEmpurrao) _mostrarAnelBoss(); else _esconderAnelBoss();
             return;
         }
 
@@ -16530,7 +16535,7 @@ console.log('✅ [V22.0-P2] Lógica de falas carregada.');
         _aplicarClassesPurificacao(elegiveis);
         _atualizarPromptPurificacao(modo);
 
-        if (encurralado && _bossAdjacente(p)) _mostrarAnelBoss();
+        if ((encurralado || _seloEmpurrao) && _bossAdjacente(p)) _mostrarAnelBoss();
         else _esconderAnelBoss();
     }
 
@@ -16656,6 +16661,10 @@ console.log('✅ [V22.0-P2] Lógica de falas carregada.');
         }
         _esconderAnelBoss();
         setTimeout(() => _recalcularPurificacao(p), 160);
+        // ⭐ V227 — Selo Divino de Tupã: 5 de dano ao empurrar o boss.
+        try {
+            if (typeof window.seloDivinoAposEmpurrao === 'function') window.seloDivinoAposEmpurrao(p);
+        } catch (e) {}
         return true;
     }
 
@@ -16855,7 +16864,10 @@ console.log('✅ [V22.0-P2] Lógica de falas carregada.');
                 // 4.1 — Empurrar o boss quando não há nenhuma saída (calculado na hora,
                 //        sem depender do tick visual de 250ms)
                 if (pSel && boss && !boss.dead && (boss.y * 8 + boss.x) === idx
-                    && _bossAdjacente(pSel) && !_temMovimentoLegal(pSel)) {
+                    && _bossAdjacente(pSel)
+                    && (!_temMovimentoLegal(pSel)
+                        || (typeof window.seloDivinoPodeEmpurrar === 'function'
+                            && window.seloDivinoPodeEmpurrar(pSel)))) {
                     if (_empurrarBoss(pSel)) return;
                 }
 

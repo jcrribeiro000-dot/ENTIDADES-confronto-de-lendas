@@ -1076,6 +1076,10 @@ async function pvpExecutarAcaoManual(active) {
                 if (typeof playSfx === 'function') playSfx('atkm');
             }
             pvpApplyDmg(target, totalAtk + extra);
+            // ⭐ V227 — Caipora: 30% de chance de um SEGUNDO ataque base.
+            if (typeof window.seloDivinoAtaqueExtra === 'function') {
+                window.seloDivinoAtaqueExtra(active, target, totalAtk + extra, pvpApplyDmg);
+            }
             pvpRegistrarEvento({ tipo: 'attack', dmg: totalAtk + extra, alvoX: target.x, alvoY: target.y, em: Date.now() });
         }
     }
