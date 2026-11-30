@@ -31,6 +31,14 @@
     };
     const CLASSES = Object.keys(SELOS);
 
+    // Texto curto do "informativo" da OCA / painel "?". Os números enviados
+    // ao motor continuam sendo 5; o visual ×10 mostra 50.
+    const PASSIVA_EFEITO = {
+        Tupa:    'Empurra o boss adjacente e causa 5 de dano base.',
+        Sume:    'Cura 5 no início do turno sobre o tile do elemento.',
+        Caipora: '30% de chance de um segundo ataque com o dano base.'
+    };
+
     // ─────────────────────────────────────────────────────────────
     // 1. ESTADO / SAVE
     // ─────────────────────────────────────────────────────────────
@@ -63,6 +71,23 @@
         } catch (e) {}
     }
 
+    function avisarDesbloqueio(classe) {
+        const cfg = SELOS[classe];
+        if (!cfg) return;
+        aviso('✦ SELO DIVINO', cfg.nome + ' despertou! ' + cfg.passiva + '.', cfg.glifo);
+    }
+
+    // A sincronização silenciosa da instalação não pode "comer" o aviso:
+    // guardamos o que foi liberado e mostramos uma vez no load.
+    let desbloqueiosPendentes = [];
+
+    function avisarPendentes() {
+        if (!desbloqueiosPendentes.length) return;
+        const lista = desbloqueiosPendentes.slice();
+        desbloqueiosPendentes = [];
+        lista.forEach(avisarDesbloqueio);
+    }
+
     function salvar() {
         try {
             if (typeof saveStoryProgress === 'function') saveStoryProgress();
@@ -83,7 +108,11 @@
             if (devido && !atual) {
                 p.heroesDivinos[classe] = true;
                 mudou = true;
-                if (avisar) aviso('✦ SELO DIVINO', SELOS[classe].nome + ' despertou! ' + SELOS[classe].passiva + '.', SELOS[classe].glifo);
+                if (avisar) {
+                    avisarDesbloqueio(classe);
+                } else if (desbloqueiosPendentes.indexOf(classe) === -1) {
+                    desbloqueiosPendentes.push(classe);
+                }
             } else if (!devido && atual) {
                 p.heroesDivinos[classe] = false;
                 mudou = true;
@@ -119,8 +148,11 @@
     };
 
     window.seloDivinoDebug = function () {
+        let versao = null;
+        try { versao = typeof window.getVersaoJogo === 'function' ? window.getVersaoJogo() : (window.VERSAO_JOGO || null); }
+        catch (e) { versao = null; }
         return {
-            versao: 'v227',
+            versao: versao,
             totalEstrelas: totalEstrelas(),
             herois: CLASSES.map(c => window.seloDivinoInfo(c)),
             lideranca: CLASSES.map(c => {
@@ -294,11 +326,14 @@
         const style = document.createElement('style');
         style.id = 'seloDivinoCSS';
         style.textContent = `
-            .selo-divino { position: relative !important; }
-            .selo-divino::before {
+            /* ⚠️ O sprite é <img>: pseudo-elementos e filhos NÃO renderizam
+             * nele. A aura vai no CONTÊNER (card da OCA / token do tabuleiro),
+             * que é um <div>. */
+            .selo-divino-card, .selo-divino-token { position: relative !important; }
+            .selo-divino-card::before, .selo-divino-token::before {
                 content: '';
                 position: absolute;
-                left: 50%; top: -14px;
+                left: 50%; top: 2px;
                 width: 46px; height: 14px;
                 margin-left: -23px;
                 border: 2px solid rgba(255,231,150,.92);
@@ -311,10 +346,11 @@
                 z-index: 6;
                 animation: seloDivinoAnel 3.6s linear infinite;
             }
-            .selo-divino::after {
+            .selo-divino-token::before { top: -6px; }
+            .selo-divino-card::after, .selo-divino-token::after {
                 content: attr(data-selo-glifo);
                 position: absolute;
-                left: 50%; top: -30px;
+                left: 50%; top: -13px;
                 transform: translateX(-50%);
                 font-family: 'Cinzel', serif;
                 font-size: 15px;
@@ -325,6 +361,7 @@
                 z-index: 7;
                 animation: seloDivinoFlutuar 2.8s ease-in-out infinite;
             }
+            .selo-divino-token::after { top: -20px; }
             .selo-divino--tupa::after    { color: #ffe9a8; }
             .selo-divino--sume::after    { color: #f6fbff; }
             .selo-divino--caipora::after { color: #d9ffd0; }
@@ -332,9 +369,9 @@
                 position: absolute;
                 right: -6px; top: -6px;
                 z-index: 8;
-                padding: 1px 5px;
+                padding: 2px 6px;
                 font-family: 'Cinzel', serif;
-                font-size: .58rem;
+                font-size: .68rem;
                 font-weight: 800;
                 letter-spacing: .06em;
                 color: #2a1f10;
@@ -344,6 +381,23 @@
                 box-shadow: 0 0 8px rgba(232,185,35,.65);
                 pointer-events: none;
             }
+            .selo-divino-stats {
+                margin-top: 5px;
+                color: #ffe9a8;
+                font-family: 'Cinzel', serif;
+                font-size: .72rem;
+                font-weight: 700;
+                text-shadow: 0 0 6px rgba(255,214,102,.45);
+            }
+            .selo-divino-passiva {
+                margin-top: 3px;
+                color: #e8d9a8;
+                font-family: 'EB Garamond', Georgia, serif;
+                font-size: .68rem;
+                line-height: 1.25;
+                text-shadow: 0 0 5px rgba(255,214,102,.3);
+            }
+            .selo-divino-detalhe-passiva .hero-details-pa-name { color: #ffe9a8; }
             @keyframes seloDivinoAnel {
                 0%   { transform: rotateX(58deg) rotate(0deg); opacity: .75; }
                 50%  { transform: rotateX(58deg) rotate(180deg); opacity: 1; }
@@ -354,34 +408,64 @@
                 50%      { transform: translate(-50%, -5px); opacity: 1; }
             }
             @media (prefers-reduced-motion: reduce) {
-                .selo-divino::before, .selo-divino::after { animation: none !important; }
+                .selo-divino-card::before, .selo-divino-card::after,
+                .selo-divino-token::before, .selo-divino-token::after { animation: none !important; }
             }
         `;
         document.head.appendChild(style);
     }
 
-    function marcarAura(el, classe, comBadge) {
-        if (!el || !classe || !SELOS[classe] || !window.seloDivinoAtivo(classe)) return;
-        el.classList.add('selo-divino', 'selo-divino--' + classe.toLowerCase());
-        el.setAttribute('data-selo-glifo', SELOS[classe].glifo);
-        if (comBadge && !el.querySelector('.selo-divino-badge')) {
+    function marcarAura(container, classe, comBadge, variante) {
+        if (!container || !classe || !SELOS[classe] || !window.seloDivinoAtivo(classe)) return;
+        container.classList.add(variante === 'token' ? 'selo-divino-token' : 'selo-divino-card');
+        container.classList.add('selo-divino--' + classe.toLowerCase());
+        container.setAttribute('data-selo-glifo', SELOS[classe].glifo);
+        if (comBadge && !container.querySelector('.selo-divino-badge')) {
             const badge = document.createElement('span');
             badge.className = 'selo-divino-badge';
             badge.textContent = 'DIVINO';
-            el.appendChild(badge);
+            container.appendChild(badge);
         }
     }
 
+    // ⚠️ imgP/h Status sprites são <img>. A aura tem de ir no PAI (<div>).
     function aplicarAuraTabuleiro() {
         try {
             if (typeof players === 'undefined' || !Array.isArray(players)) return;
             players.forEach(p => {
                 if (!p || !window.seloDivinoAtivo(p.class)) return;
-                marcarAura(document.getElementById('imgP' + p.id), p.class, true);
+                const img = document.getElementById('imgP' + p.id);
+                if (img && img.parentElement) marcarAura(img.parentElement, p.class, true, 'token');
             });
             document.querySelectorAll('.hero-status-sprite').forEach((img, i) => {
-                if (players[i]) marcarAura(img, players[i].class, false);
+                if (players[i] && img.parentElement) marcarAura(img.parentElement, players[i].class, false, 'token');
             });
+        } catch (e) {}
+    }
+
+    function textoPassiva(classe) {
+        const cfg = SELOS[classe];
+        return cfg ? `${cfg.glifo} ${cfg.passiva} — ${PASSIVA_EFEITO[classe] || ''}` : '';
+    }
+
+    function atualizarTextoCard(card, classe) {
+        try {
+            if (!card || !SELOS[classe] || !window.seloDivinoAtivo(classe)) return;
+            const cfg = SELOS[classe];
+            const lider = bonusLideranca({ class: classe });
+            if (!card.querySelector('.selo-divino-stats')) {
+                const info = document.createElement('div');
+                info.className = 'selo-divino-stats';
+                // O visual ×10 multiplica cada número: +5 de liderança vira +50.
+                info.textContent = `✦ DIVINO +${cfg.hp} HP / +${cfg.atk} ATK · LÍDER +${lider.hp} HP / +${lider.atk} ATK`;
+                card.appendChild(info);
+            }
+            if (!card.querySelector('.selo-divino-passiva')) {
+                const passiva = document.createElement('div');
+                passiva.className = 'selo-divino-passiva';
+                passiva.textContent = textoPassiva(classe);
+                card.appendChild(passiva);
+            }
         } catch (e) {}
     }
 
@@ -393,15 +477,57 @@
                 const m = attr.match(/toggleHeroSelection\('((?:\\'|[^'])*)'\)/);
                 if (!m) return;
                 const classe = m[1].replace(/\\'/g, "'");
-                marcarAura(card.querySelector('.story-hero-sprite'), classe, true);
+                marcarAura(card, classe, true, 'card');
+                atualizarTextoCard(card, classe);
             });
+        } catch (e) {}
+    }
+
+    function injetarPassivaDetalhes(classe) {
+        try {
+            if (!classe || !SELOS[classe] || !window.seloDivinoAtivo(classe)) return;
+            const panel = document.querySelector('.hero-details-panel');
+            if (!panel || panel.querySelector('.selo-divino-detalhe-passiva')) return;
+
+            const secao = document.createElement('div');
+            secao.className = 'hero-details-section selo-divino-detalhe-passiva';
+
+            const titulo = document.createElement('div');
+            titulo.className = 'hero-details-section-title';
+            titulo.textContent = '✦ SELO DIVINO — PASSIVA';
+
+            const nome = document.createElement('div');
+            nome.className = 'hero-details-pa-name';
+            nome.textContent = SELOS[classe].glifo + ' ' + SELOS[classe].passiva;
+
+            const desc = document.createElement('div');
+            desc.className = 'hero-details-pa-desc';
+            desc.textContent = PASSIVA_EFEITO[classe] || '';
+
+            secao.appendChild(titulo);
+            secao.appendChild(nome);
+            secao.appendChild(desc);
+
+            const notas = panel.querySelector('.hero-details-notes');
+            if (notas && notas.parentNode) notas.parentNode.insertBefore(secao, notas);
+            else panel.appendChild(secao);
         } catch (e) {}
     }
 
     function aplicarAuraDetalhes(classe) {
         try {
             const alvo = classe || window._seloDivinoHeroAtual;
-            if (alvo) marcarAura(document.querySelector('.hero-details-sprite'), alvo, true);
+            const el = document.querySelector('.hero-details-sprite');
+            if (alvo && el && el.parentElement) marcarAura(el.parentElement, alvo, false, 'token');
+            if (alvo) injetarPassivaDetalhes(alvo);
+        } catch (e) {}
+    }
+
+    // Depois de garantir os stats, o HUD precisa ser redesenhado: o
+    // initGame/original renderiza o card ANTES de aplicarmos o selo.
+    function atualizarHud() {
+        try {
+            if (typeof window.updateHeroCard === 'function') window.updateHeroCard();
         } catch (e) {}
     }
 
@@ -437,6 +563,7 @@
         if (typeof orig !== 'function' || orig._seloDivinoHookV227) return;
         const wrapper = async function () {
             try {
+                avisarPendentes();
                 sincronizar(true);
                 aplicarStatsTodos();
                 let ativo = null;
@@ -517,6 +644,7 @@
                         } catch (e) {}
                     }
                     aplicarStatsTodos();
+                    atualizarHud();
                     aplicarAuraTabuleiro();
                     aplicarAuraOca();
                 } catch (e) {}
@@ -537,8 +665,10 @@
 
     window.addEventListener('load', function () {
         try {
+            avisarPendentes();
             sincronizar(true);
             aplicarStatsTodos();
+            atualizarHud();
             aplicarAuraTabuleiro();
             aplicarAuraOca();
         } catch (e) {}
