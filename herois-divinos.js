@@ -39,6 +39,14 @@
         Caipora: '30% de chance de um segundo ataque com o dano base.'
     };
 
+    // Texto da tela de liderança quando o deus está selado. O motor recebe
+    // 5; o visual ×10 mostra 50 — sem mexer no visual-stats-10x.js.
+    const LIDER_DIVINO_DESC = {
+        Tupa:    { glifo: '⚡', nome: 'Bênção do Trovão Divino',    desc: '+5 HP e +5 ATK para todos os Guerreiros.' },
+        Sume:    { glifo: '✦', nome: 'Ensinamento Ancestral Divino', desc: '+5 HP e +5 ATK para todos os Magos.' },
+        Caipora: { glifo: '🏹', nome: 'Olhar da Caçadora Divino',    desc: '+5 HP e +5 ATK para todos os Arqueiros.' }
+    };
+
     // ─────────────────────────────────────────────────────────────
     // 1. ESTADO / SAVE
     // ─────────────────────────────────────────────────────────────
@@ -328,8 +336,8 @@
         style.textContent = `
             /* ⚠️ O sprite é <img>: pseudo-elementos e filhos NÃO renderizam
              * nele. A aura vai no CONTÊNER (card da OCA / token do tabuleiro),
-             * que é um <div>. */
-            .selo-divino-card, .selo-divino-token { position: relative !important; }
+             * que é um <div>. NÃO mexer no position do token: .token é
+             * position:absolute e é assim que o jogo posiciona no tabuleiro. */
             .selo-divino-card::before, .selo-divino-token::before {
                 content: '';
                 position: absolute;
@@ -346,7 +354,8 @@
                 z-index: 6;
                 animation: seloDivinoAnel 3.6s linear infinite;
             }
-            .selo-divino-token::before { top: -6px; }
+            /* O sprite do token é 140% do tile; o topo dele fica em -20%. */
+            .selo-divino-token::before { top: -22%; }
             .selo-divino-card::after, .selo-divino-token::after {
                 content: attr(data-selo-glifo);
                 position: absolute;
@@ -361,7 +370,7 @@
                 z-index: 7;
                 animation: seloDivinoFlutuar 2.8s ease-in-out infinite;
             }
-            .selo-divino-token::after { top: -20px; }
+            .selo-divino-token::after { top: -40%; }
             .selo-divino--tupa::after    { color: #ffe9a8; }
             .selo-divino--sume::after    { color: #f6fbff; }
             .selo-divino--caipora::after { color: #d9ffd0; }
@@ -381,6 +390,11 @@
                 box-shadow: 0 0 8px rgba(232,185,35,.65);
                 pointer-events: none;
             }
+            .selo-divino-token .selo-divino-badge {
+                right: -2px; top: -2px;
+                padding: 1px 4px;
+                font-size: .52rem;
+            }
             .selo-divino-stats {
                 margin-top: 5px;
                 color: #ffe9a8;
@@ -389,15 +403,26 @@
                 font-weight: 700;
                 text-shadow: 0 0 6px rgba(255,214,102,.45);
             }
-            .selo-divino-passiva {
-                margin-top: 3px;
-                color: #e8d9a8;
-                font-family: 'EB Garamond', Georgia, serif;
-                font-size: .68rem;
-                line-height: 1.25;
-                text-shadow: 0 0 5px rgba(255,214,102,.3);
-            }
             .selo-divino-detalhe-passiva .hero-details-pa-name { color: #ffe9a8; }
+            /* Liderança: sem pseudo-elementos para não sobrescrever o 👑 do V82. */
+            .selo-divino-lider {
+                border-color: #ffe9a8 !important;
+                box-shadow: 0 0 20px rgba(255,214,102,.6), inset 0 0 14px rgba(255,214,102,.12) !important;
+            }
+            .selo-divino-lider-glifo {
+                position: absolute;
+                left: 8px; top: 6px;
+                z-index: 8;
+                font-size: 1rem;
+                color: #fff4cf;
+                text-shadow: 0 0 8px rgba(255,220,110,.95);
+                pointer-events: none;
+            }
+            .selo-divino-lider .oca-leader-label,
+            .selo-divino-lider .escolher-lider-ability {
+                color: #fff4cf !important;
+                text-shadow: 0 0 8px rgba(255,220,110,.85);
+            }
             @keyframes seloDivinoAnel {
                 0%   { transform: rotateX(58deg) rotate(0deg); opacity: .75; }
                 50%  { transform: rotateX(58deg) rotate(180deg); opacity: 1; }
@@ -443,29 +468,20 @@
         } catch (e) {}
     }
 
-    function textoPassiva(classe) {
-        const cfg = SELOS[classe];
-        return cfg ? `${cfg.glifo} ${cfg.passiva} — ${PASSIVA_EFEITO[classe] || ''}` : '';
-    }
-
     function atualizarTextoCard(card, classe) {
         try {
             if (!card || !SELOS[classe] || !window.seloDivinoAtivo(classe)) return;
             const cfg = SELOS[classe];
-            const lider = bonusLideranca({ class: classe });
+            // Card principal enxuto: só o bônus próprio. A passiva fica no "?"
+            // e a liderança fica apenas na tela/card de líder.
             if (!card.querySelector('.selo-divino-stats')) {
                 const info = document.createElement('div');
                 info.className = 'selo-divino-stats';
-                // O visual ×10 multiplica cada número: +5 de liderança vira +50.
-                info.textContent = `✦ DIVINO +${cfg.hp} HP / +${cfg.atk} ATK · LÍDER +${lider.hp} HP / +${lider.atk} ATK`;
+                info.textContent = `✦ DIVINO +${cfg.hp} HP / +${cfg.atk} ATK`;
                 card.appendChild(info);
             }
-            if (!card.querySelector('.selo-divino-passiva')) {
-                const passiva = document.createElement('div');
-                passiva.className = 'selo-divino-passiva';
-                passiva.textContent = textoPassiva(classe);
-                card.appendChild(passiva);
-            }
+            const antiga = card.querySelector('.selo-divino-passiva');
+            if (antiga) antiga.remove();
         } catch (e) {}
     }
 
@@ -480,6 +496,7 @@
                 marcarAura(card, classe, true, 'card');
                 atualizarTextoCard(card, classe);
             });
+            try { if (typeof window._seloDivinoAplicarLideranca === 'function') window._seloDivinoAplicarLideranca(); } catch (e) {}
         } catch (e) {}
     }
 
@@ -489,22 +506,28 @@
             const panel = document.querySelector('.hero-details-panel');
             if (!panel || panel.querySelector('.selo-divino-detalhe-passiva')) return;
 
+            const cfg = SELOS[classe];
             const secao = document.createElement('div');
             secao.className = 'hero-details-section selo-divino-detalhe-passiva';
 
             const titulo = document.createElement('div');
             titulo.className = 'hero-details-section-title';
-            titulo.textContent = '✦ SELO DIVINO — PASSIVA';
+            titulo.textContent = '✦ SELO DIVINO';
+
+            const stats = document.createElement('div');
+            stats.className = 'selo-divino-stats';
+            stats.textContent = `Bônus próprio: +${cfg.hp} HP / +${cfg.atk} ATK`;
 
             const nome = document.createElement('div');
             nome.className = 'hero-details-pa-name';
-            nome.textContent = SELOS[classe].glifo + ' ' + SELOS[classe].passiva;
+            nome.textContent = cfg.glifo + ' ' + cfg.passiva;
 
             const desc = document.createElement('div');
             desc.className = 'hero-details-pa-desc';
             desc.textContent = PASSIVA_EFEITO[classe] || '';
 
             secao.appendChild(titulo);
+            secao.appendChild(stats);
             secao.appendChild(nome);
             secao.appendChild(desc);
 
@@ -522,6 +545,91 @@
             if (alvo) injetarPassivaDetalhes(alvo);
         } catch (e) {}
     }
+
+    // ─────────────────────────────────────────────────────────────
+    // 6b. LIDERANÇA DIVINA — só na tela/card de líder.
+    //     O V82 continua dono do 👑; aqui só trocamos o texto e marcamos
+    //     o card quando o líder escolhido está selado.
+    // ─────────────────────────────────────────────────────────────
+    function liderDivinoAtual() {
+        try {
+            const p = progresso();
+            const lider = p && p.leader;
+            return (SELOS[lider] && window.seloDivinoAtivo(lider)) ? lider : null;
+        } catch (e) { return null; }
+    }
+
+    function criarGlifoLider() {
+        const el = document.createElement('span');
+        el.className = 'selo-divino-lider-glifo';
+        el.textContent = '✦';
+        return el;
+    }
+
+    function preencherAbilityDivina(el, cfg) {
+        if (!el || el.getAttribute('data-selo-divino-lider') === '1') return;
+        el.setAttribute('data-selo-divino-lider', '1');
+        el.textContent = '';
+
+        const glifo = document.createElement('span');
+        glifo.textContent = cfg.glifo + ' ';
+        const nome = document.createElement('b');
+        nome.textContent = cfg.nome;
+        const desc = document.createTextNode(' — ' + cfg.desc);
+        el.appendChild(glifo);
+        el.appendChild(nome);
+        el.appendChild(desc);
+    }
+
+    window._seloDivinoAplicarLideranca = function () {
+        try {
+            const sec = document.getElementById('ocaLeaderSection');
+            if (!sec) return;
+            const classe = liderDivinoAtual();
+            if (!classe) return;
+            const cfg = LIDER_DIVINO_DESC[classe];
+            if (!cfg) return;
+
+            sec.classList.add('selo-divino-lider');
+            sec.setAttribute('data-lider-divino', classe);
+
+            const label = sec.querySelector('.oca-leader-label');
+            if (label) label.textContent = '👑 LÍDER DIVINO';
+
+            const ability = sec.querySelector('.oca-leader-ability');
+            preencherAbilityDivina(ability, cfg);
+
+            if (!sec.querySelector('.selo-divino-lider-glifo')) {
+                sec.appendChild(criarGlifoLider());
+            }
+        } catch (e) {}
+    };
+
+    window._seloDivinoAplicarLiderancaModal = function () {
+        try {
+            const ov = document.getElementById('escolherLiderOverlay');
+            if (!ov) return;
+            ov.querySelectorAll('.escolher-lider-card').forEach(card => {
+                const classe = card.getAttribute('data-lider');
+                if (!SELOS[classe] || !window.seloDivinoAtivo(classe)) return;
+                const cfg = LIDER_DIVINO_DESC[classe];
+                if (!cfg) return;
+
+                card.classList.add('selo-divino-lider');
+                card.setAttribute('data-lider-divino', classe);
+
+                const ability = card.querySelector('.escolher-lider-ability');
+                preencherAbilityDivina(ability, cfg);
+
+                const desc = card.querySelector('.escolher-lider-desc');
+                if (desc) desc.textContent = cfg.desc;
+
+                if (!card.querySelector('.selo-divino-lider-glifo')) {
+                    card.appendChild(criarGlifoLider());
+                }
+            });
+        } catch (e) {}
+    };
 
     // Depois de garantir os stats, o HUD precisa ser redesenhado: o
     // initGame/original renderiza o card ANTES de aplicarmos o selo.
@@ -647,6 +755,8 @@
                     atualizarHud();
                     aplicarAuraTabuleiro();
                     aplicarAuraOca();
+                    if (typeof window._seloDivinoAplicarLideranca === 'function') window._seloDivinoAplicarLideranca();
+                    if (typeof window._seloDivinoAplicarLiderancaModal === 'function') window._seloDivinoAplicarLiderancaModal();
                 } catch (e) {}
                 return r;
             };
@@ -671,6 +781,8 @@
             atualizarHud();
             aplicarAuraTabuleiro();
             aplicarAuraOca();
+            if (typeof window._seloDivinoAplicarLideranca === 'function') window._seloDivinoAplicarLideranca();
+            if (typeof window._seloDivinoAplicarLiderancaModal === 'function') window._seloDivinoAplicarLiderancaModal();
         } catch (e) {}
     });
 

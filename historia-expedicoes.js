@@ -2719,6 +2719,7 @@
         }
 
         grid.parentNode.insertBefore(section, grid);
+        try { if (typeof window._seloDivinoAplicarLideranca === 'function') window._seloDivinoAplicarLideranca(); } catch (e) {}
     }
 
     // ---- Modal de escolha ----
@@ -2766,6 +2767,7 @@
             </div>
         `;
         document.body.appendChild(ov);
+        try { if (typeof window._seloDivinoAplicarLiderancaModal === 'function') window._seloDivinoAplicarLiderancaModal(); } catch (e) {}
     }
 
     // Delegação de eventos
@@ -4591,14 +4593,16 @@
 
         // Equipamentos de raid são drops gratuitos: retorna metade apenas das essências pagas nos upgrades.
         if (item.raidOnly || String(baseId).startsWith('raid_')) {
+            // Base do drop: antes o tier 0 devolvia NADA. Agora todo
+            // equipamento de raid devolve essências, mesmo sem upgrade.
+            add('essencia_sombria', 500);
+            add('essencia_ancestral', 500);
             for (let t = 1; t <= tier; t++) {
                 const spent = t === 1 ? 500 : 5000;
                 add('essencia_sombria', spent);
                 add('essencia_ancestral', spent);
             }
-            // Raid no tier 0 é drop grátis; tiers 1/2 custam 500 e 5.000
-            // de CADA moeda, sem receita de craft ou investimento inicial.
-            Object.keys(refund).forEach(id => { refund[id] = Math.floor(refund[id] * 0.5); });
+            halve();
             return refund;
         }
 
@@ -4626,7 +4630,21 @@
         }
 
         const mult = calcMultTotal(tier);
-        Object.entries(item.receita || {}).forEach(([id, qty]) => { refund[id] = Math.floor(qty * mult / 2); });
+
+        // Amuletos comuns tinham receita sem nenhuma essência sombria/
+        // ancestral: desmontar devolvia só materiais (ou nada). Todo
+        // amuleto agora devolve essência sombria pelo investimento base.
+        if (String(baseId).indexOf('amuleto_') === 0 || !!item.efeito) {
+            add('essencia_sombria', Math.floor(500 * mult / 2));
+            for (let t = 1; t <= tier; t++) {
+                add('essencia_sombria', Math.floor((t === 1 ? 1000 : 10000) * mult / 2));
+            }
+        }
+
+        Object.entries(item.receita || {}).forEach(([id, qty]) => {
+            // Math.floor zerava reembolsos de 1 unidade (ex.: essencia_anhanga).
+            refund[id] = Math.max(1, Math.floor(qty * mult / 2));
+        });
         return refund;
     }
 
