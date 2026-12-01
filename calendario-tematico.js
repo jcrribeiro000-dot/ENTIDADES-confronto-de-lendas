@@ -3,8 +3,9 @@
  * -----------------------------------------------------------------
  * • 1 missão por dia, igual para todos os jogadores (seed da data)
  * • recompensa diária sorteada pela data (nunca fixa)
- * • 30 missões concluídas → baú com roleta + resgate manual
- * • progresso SEMANAL (7 dias corridos) para a aura temática
+ * • grade MENSAL: todos os dias do mês (28/29/30/31) em uma tela
+ * • concluir todos os dias do mês → baú com roleta + resgate manual
+ * • dias perdidos não podem refeitos; progresso SEMANAL para a aura
  * • versão visível no perfil do jogador
  *
  * Carregado por último em index.html. Não edita aldeia.js, historia.js
@@ -22,7 +23,7 @@
         return 'v211';
     }
     const VERSAO = versao(); // apenas para o log de boot
-    const DIAS_PARA_BAU = 30;
+    const DIAS_PARA_BAU = 30; // legado: apenas para saves antigos já migrados
     const DIAS_PARA_AURA = 7;
 
     // ─────────────────────────────────────────────────────────────
@@ -97,6 +98,8 @@
                 atos: {},
                 atosDia: null,
                 historico: [],
+                meses: {},
+                calendarioMensalV235: true,
             };
             STORY_PROGRESS.checkin = c;
         }
@@ -104,6 +107,10 @@
         c.auras = Array.isArray(c.auras) ? c.auras : [];
         c.atos = c.atos || {};
         c.historico = Array.isArray(c.historico) ? c.historico : [];
+        c.meses = c.meses || {};
+        // Saves antigos continuam com o baú que já tinham; novos baús são mensais.
+        if (c.calendarioMensalV235 !== true) c.calendarioMensalV235 = true;
+        migrarHistoricoParaMeses(c);
         if (typeof c.recompensaPendente !== 'boolean') {
             // Compatibilidade: saves antigos com missão concluída e não creditada.
             c.recompensaPendente = !!(c.recompensaCreditada === false && c.missao && c.missao.concluidaEm);
@@ -122,6 +129,68 @@
     function hojeStr(d) {
         const x = d instanceof Date ? d : new Date();
         return x.getFullYear() + '-' + String(x.getMonth() + 1).padStart(2, '0') + '-' + String(x.getDate()).padStart(2, '0');
+    }
+
+    // ─────────────────────────────────────────────────────────────
+    // GRADE MENSAL — 28, 29, 30 ou 31 dias conforme o mês real.
+    // ─────────────────────────────────────────────────────────────
+    function pad2(n) { return String(n).padStart(2, '0'); }
+
+    function chaveMes(d) {
+        const x = d instanceof Date ? d : new Date();
+        return x.getFullYear() + '-' + pad2(x.getMonth() + 1);
+    }
+
+    function diasNoMes(d) {
+        const x = d instanceof Date ? d : new Date();
+        return new Date(x.getFullYear(), x.getMonth() + 1, 0).getDate();
+    }
+
+    function garantirMes(c, d) {
+        if (!c) return null;
+        const ref = d instanceof Date ? d : new Date();
+        const ym = chaveMes(ref);
+        let mes = c.meses[ym];
+        if (!mes || mes.mes !== ym) {
+            mes = { mes: ym, total: diasNoMes(ref), dias: {}, concluidas: 0, bau: null };
+            c.meses[ym] = mes;
+        }
+        mes.total = diasNoMes(ref);
+        mes.dias = mes.dias || {};
+        const contados = Object.keys(mes.dias).filter(k => mes.dias[k] && mes.dias[k].concluidaEm).length;
+        if (!Number.isFinite(Number(mes.concluidas)) || mes.concluidas < contados) mes.concluidas = contados;
+        mes.concluidas = Math.min(mes.total, mes.concluidas || 0);
+        return mes;
+    }
+
+    function migrarHistoricoParaMeses(c) {
+        if (!c || c._mesesMigradosV235) return;
+        (c.historico || []).forEach(h => {
+            if (!h || !/^\d{4}-\d{2}-\d{2}$/.test(h.dia || '')) return;
+            const mes = garantirMes(c, dataDeStr(h.dia));
+            if (mes.dias[h.dia]) return;
+            mes.dias[h.dia] = {
+                dia: h.dia,
+                missaoId: h.missao || null,
+                concluidaEm: h.concluidaEm || 1,
+                recompensaTexto: h.recompensa || '',
+                recompensaCreditada: false,
+            };
+            mes.concluidas = Object.keys(mes.dias).length;
+        });
+        c._mesesMigradosV235 = true;
+    }
+
+    function bauAtual(c) {
+        if (!c) return null;
+        const mes = garantirMes(c);
+        return mes && mes.bau ? mes.bau : (c.ba || null);
+    }
+
+    function definirBau(c, bau) {
+        const mes = garantirMes(c);
+        if (mes) mes.bau = bau;
+        c.ba = bau;
     }
 
     function seedData(d) {
@@ -401,17 +470,35 @@
         c.recompensaCreditada = false;
         c.resgatadaEm = null;
         c.diarias = (c.diarias || 0) + 1;
-        c.historico.push({ dia: hojeStr(), missao: c.missao.id, recompensa: c.recompensa.texto });
+        const hoje = hojeStr();
+        c.historico.push({ dia: hoje, missao: c.missao.id, recompensa: c.recompensa.texto, concluidaEm: Date.now() });
         if (c.historico.length > 90) c.historico = c.historico.slice(-90);
+
+        const mes = garantirMes(c);
+        if (mes && !mes.dias[hoje]) {
+            mes.dias[hoje] = {
+                dia: hoje,
+                missaoId: c.missao.id,
+                missaoTexto: c.missao.texto,
+                icone: c.missao.icone,
+                concluidaEm: Date.now(),
+                recompensaTexto: c.recompensa.texto,
+                recompensaCreditada: false,
+            };
+            mes.concluidas = Object.keys(mes.dias).filter(k => mes.dias[k] && mes.dias[k].concluidaEm).length;
+        }
 
         registrarDiaTema(c);
 
-        if (c.diarias >= DIAS_PARA_BAU) {
-            if (!c.ba) {
-                const premio = sortearPonderado(PREMIOS_BAU, (seedData() ^ (c.diarias * 7919)) >>> 0);
-                c.ba = { prontoEm: Date.now(), premioId: premio.id, girado: false, resgatadoEm: null };
+        // O baú é do mês: aparece quando TODOS os dias deste mês foram concluídos.
+        // Meses de 28/29/30/31 dias usam o próprio total, nunca um número fixo.
+        if (mes && mes.concluidas >= mes.total) {
+            if (!mes.bau) {
+                const premio = sortearPonderado(PREMIOS_BAU,
+                    (seedData(dataDeStr(mes.mes + '-01')) ^ (mes.concluidas * 7919)) >>> 0);
+                definirBau(c, { prontoEm: Date.now(), premioId: premio.id, girado: false, resgatadoEm: null, mes: mes.mes });
             }
-            aviso('🎁 BAÚ DESBLOQUEADO!', 'Resgate a recompensa e abra o baú no Calendário', '🎁');
+            aviso('🎁 BAÚ DO MÊS DESBLOQUEADO!', 'Resgate a recompensa e abra o baú no Calendário', '🎁');
         } else {
             aviso('✅ MISSÃO DIÁRIA CONCLUÍDA', 'Resgate sua recompensa no Calendário', c.missao.icone);
         }
@@ -494,6 +581,7 @@
             c.atos = {};
             c.atosDia = hoje;
         }
+        garantirMes(c);
         if (!c.diaAtual || c.diaAtual !== hoje || !c.missao || c.missao.dia !== hoje) {
             const base = getMissaoDoDia();
             c.diaAtual = hoje;
@@ -516,17 +604,21 @@
     window.calendarioEstado = function () {
         const c = garantirMissaoDoDia();
         if (!c) return null;
+        const mes = garantirMes(c);
         return {
             versao: versao(),
-          dia: c.diaAtual,
+            dia: c.diaAtual,
             missao: c.missao,
             recompensaTexto: c.recompensa ? c.recompensa.texto : '',
             recompensaPendente: !!(c.recompensaPendente && !c.recompensaCreditada),
             recompensaCreditada: !!c.recompensaCreditada,
             diarias: c.diarias || 0,
-            faltam: Math.max(0, DIAS_PARA_BAU - (c.diarias || 0)),
-            bau: c.ba,
-              semanas: c.semanas,
+            mes: mes ? mes.mes : null,
+            totalMes: mes ? mes.total : 0,
+            concluidasMes: mes ? mes.concluidas : 0,
+            faltam: mes ? Math.max(0, mes.total - mes.concluidas) : 0,
+            bau: bauAtual(c),
+            semanas: c.semanas,
         };
     };
     window.calendarioPremiosBau = PREMIOS_BAU;
@@ -538,6 +630,51 @@
         if (typeof fn === 'function' && !window._calExtrasV206.includes(fn)) window._calExtrasV206.push(fn);
     };
     window.calendarioRenderizar = function () { renderizarPainel(); };
+
+    // Grade mensal completa: um item por dia real do mês (28/29/30/31).
+    window.calendarioGradeDoMes = function (d) {
+        const c = garantirCheckin();
+        if (!c) return [];
+        const ref = d instanceof Date ? d : new Date();
+        const mes = garantirMes(c, ref);
+        if (!mes) return [];
+        const hojeRef = hojeStr(ref);
+        const ym = chaveMes(ref);
+        const total = diasNoMes(ref);
+        const grade = [];
+        for (let dia = 1; dia <= total; dia++) {
+            const data = ym + '-' + pad2(dia);
+            const base = getMissaoDoDia(dataDeStr(data));
+            const reg = mes.dias[data];
+            const concluida = !!(reg && reg.concluidaEm);
+            grade.push({
+                dia,
+                data,
+                missaoId: base.id,
+                nome: base.texto,
+                icone: base.icone,
+                concluida,
+                hoje: data === hojeRef,
+                perdida: !concluida && data < hojeRef,
+                futura: !concluida && data > hojeRef,
+                recompensaCreditada: !!(reg && reg.recompensaCreditada),
+            });
+        }
+        return grade;
+    };
+    window.calendarioInfoMes = function (d) {
+        const c = garantirCheckin();
+        if (!c) return null;
+        const mes = garantirMes(c, d instanceof Date ? d : new Date());
+        if (!mes) return null;
+        return {
+            chave: mes.mes,
+            total: mes.total,
+            concluidas: mes.concluidas,
+            faltam: Math.max(0, mes.total - mes.concluidas),
+            bau: bauAtual(c),
+        };
+    };
     window.calendarioAurasPendentes = function () {
         const c = garantirCheckin();
         if (!c) return [];
@@ -584,6 +721,9 @@
         c.recompensaCreditada = true;
         c.recompensaPendente = false;
         c.resgatadaEm = Date.now();
+        const mes = garantirMes(c);
+        const reg = mes && mes.dias[c.diaAtual];
+        if (reg) reg.recompensaCreditada = true;
         salvar();
         som('win');
         aviso('🎁 RECOMPENSA RECEBIDA', rec.texto, '📅');
@@ -595,10 +735,11 @@
 
     function resgatarBau() {
         const c = garantirCheckin();
-        if (!c || !c.ba || !c.ba.girado || c.ba.resgatadoEm) return false;
-        const premio = PREMIOS_BAU.find(p => p.id === c.ba.premioId);
+        const ba = bauAtual(c);
+        if (!c || !ba || !ba.girado || ba.resgatadoEm) return false;
+        const premio = PREMIOS_BAU.find(p => p.id === ba.premioId);
         creditarPremioBau(premio);
-        c.ba.resgatadoEm = Date.now();
+        ba.resgatadoEm = Date.now();
         salvar();
         som('win');
         aviso('🎁 PRÊMIO RESGATADO', premio ? premio.nome : '', '🎁');
@@ -621,7 +762,7 @@
       @media(prefers-reduced-motion:reduce){#btnCalendarioV206.pendente{animation:none;box-shadow:0 0 0 2px rgba(255,213,79,.5)}}
       .cal-overlay{position:fixed;inset:0;z-index:60000;display:none;align-items:center;justify-content:center;padding:14px;background:rgba(3,4,10,.82)}
       .cal-overlay.active{display:flex}
-      .cal-panel{width:min(560px,96vw);max-height:92vh;overflow:auto;border-radius:20px;border:1px solid rgba(255,255,255,.16);box-shadow:0 20px 70px rgba(0,0,0,.7);color:#fff;padding:16px;position:relative}
+      .cal-panel{width:min(820px,96vw);max-height:92vh;overflow:auto;border-radius:20px;border:1px solid rgba(255,255,255,.16);box-shadow:0 20px 70px rgba(0,0,0,.7);color:#fff;padding:16px;position:relative}
       .cal-panel h3{margin:0 0 4px;font-size:19px}
       .cal-sub{opacity:.82;font-size:12px;margin-bottom:12px}
       .cal-fechar{position:absolute;top:10px;right:12px;background:rgba(0,0,0,.35);border:0;color:#fff;width:30px;height:30px;border-radius:50%;font-size:17px;cursor:pointer}
@@ -642,9 +783,24 @@
       .cal-premio .e{display:block;font-size:20px}
       .cal-premio.girando{background:linear-gradient(135deg,#ffd54f,#ff8f00);color:#1a1200;transform:scale(1.06);box-shadow:0 0 18px #ffb300}
       .cal-premio.venceu{background:linear-gradient(135deg,#00e5ff,#7c4dff);color:#fff;box-shadow:0 0 22px #00e5ff}
+      .cal-mes{background:rgba(255,255,255,.07);border:1px solid rgba(255,255,255,.12);border-radius:14px;padding:12px;margin-bottom:10px}
+      .cal-mes-titulo{display:flex;justify-content:space-between;gap:8px;align-items:center;font-weight:900;font-size:14px;margin-bottom:4px}
+      .cal-mes-barra{height:8px;border-radius:8px;background:rgba(0,0,0,.45);overflow:hidden;margin:8px 0 10px}
+      .cal-mes-barra i{display:block;height:100%;background:linear-gradient(90deg,#00e5ff,#7c4dff);width:0}
+      .cal-dias{display:grid;grid-template-columns:repeat(5,minmax(0,1fr));gap:6px}
+      .cal-dia{border-radius:10px;padding:7px 6px;min-height:64px;background:rgba(0,0,0,.32);border:1px solid rgba(255,255,255,.1);font-size:10px;line-height:1.25;overflow:hidden}
+      .cal-dia b{display:block;font-size:12px;margin-bottom:2px}
+      .cal-dia .cal-dia-icone{font-size:14px;margin-right:3px}
+      .cal-dia .cal-dia-status{display:block;margin-top:3px;font-size:9px;opacity:.9;font-weight:800}
+      .cal-dia.concluida{background:rgba(0,200,120,.18);border-color:rgba(0,230,150,.5)}
+      .cal-dia.hoje{border-color:#ffd54f;box-shadow:0 0 0 2px rgba(255,213,79,.35),0 0 16px rgba(255,179,0,.35);background:rgba(255,179,0,.16)}
+      .cal-dia.perdida{opacity:.5;background:rgba(120,0,0,.16);border-color:rgba(255,80,80,.25)}
+      .cal-dia.futura{opacity:.68}
+      .cal-legenda{display:flex;flex-wrap:wrap;gap:4px 12px;font-size:10px;opacity:.82;margin-top:9px}
       .cal-versao{font-size:10px;opacity:.65;text-align:center;margin-top:10px}
       .perfil-versao-v206{display:inline-block;margin-left:8px;padding:2px 7px;border-radius:99px;background:linear-gradient(135deg,#7c4dff,#00e5ff);color:#fff;font-size:10px;font-weight:900;letter-spacing:.5px;vertical-align:middle}
-      @media(max-width:480px){.cal-panel{padding:12px}.cal-roleta{grid-template-columns:repeat(3,1fr)}}
+      @media(max-width:640px){.cal-dias{grid-template-columns:repeat(4,minmax(0,1fr))}}
+      @media(max-width:480px){.cal-panel{padding:12px}.cal-roleta{grid-template-columns:repeat(3,1fr)}.cal-dias{grid-template-columns:repeat(3,minmax(0,1fr))}}
     </style>`;
 
     function injetarCSS() {
@@ -684,7 +840,10 @@
         const pendentes = (typeof window.calendarioAurasPendentes === 'function') ? window.calendarioAurasPendentes() : [];
         const semana = tema ? (c.semanas[tema.id] || { dias: [] }) : { dias: [] };
         const diasSemana = Array.isArray(semana.dias) ? semana.dias.length : 0;
-        const premio = c.ba ? PREMIOS_BAU.find(p => p.id === c.ba.premioId) : null;
+        const ba = bauAtual(c);
+        const premio = ba ? PREMIOS_BAU.find(p => p.id === ba.premioId) : null;
+        const infoMes = (typeof window.calendarioInfoMes === 'function') ? window.calendarioInfoMes() : null;
+        const gradeMes = (typeof window.calendarioGradeDoMes === 'function') ? window.calendarioGradeDoMes() : [];
         const pendente = temRecompensaParaResgatar();
         const creditada = !!c.recompensaCreditada;
         const detalhes = (c.recompensa && Array.isArray(c.recompensa.detalhes)) ? c.recompensa.detalhes : [];
@@ -692,11 +851,33 @@
 
         let html = '<button class="cal-fechar" onclick="window.calendarioFechar()">✕</button>';
         html += '<h3>' + (tema ? tema.icone + ' Calendário de Anhangá — ' + tema.nome : '📅 Calendário de Anhangá') + '</h3>';
-        html += '<div class="cal-sub">Missão única do dia · igual para todos os jogadores</div>';
+        html += '<div class="cal-sub">Missão única por dia · igual para todos os jogadores · grade do mês inteiro</div>';
 
         html += '<div class="cal-card"><div class="cal-missao"><span class="icone">' + m.icone + '</span><span>' + m.texto + '</span></div>';
         html += '<div class="cal-barra"><i style="width:' + pct + '%"></i></div>';
         html += '<div class="cal-pequeno">' + (feita ? '✅ Concluída hoje' : prog + ' / ' + m.meta) + '</div></div>';
+
+        if (infoMes) {
+            const pctMes = infoMes.total ? Math.round((infoMes.concluidas / infoMes.total) * 100) : 0;
+            html += '<div class="cal-mes"><div class="cal-mes-titulo"><span>📆 ' + infoMes.chave + ' — ' + infoMes.total + ' dias</span><b>' + infoMes.concluidas + ' / ' + infoMes.total + '</b></div>';
+            html += '<div class="cal-mes-barra"><i style="width:' + pctMes + '%"></i></div>';
+            html += '<div class="cal-dias">';
+            gradeMes.forEach(dia => {
+                const cls = ['cal-dia'];
+                let status = '⏳ Futura';
+                if (dia.hoje) cls.push('hoje');
+                if (dia.concluida) { cls.push('concluida'); status = dia.hoje ? '📍 HOJE · ✅ Concluída' : '✅ Concluída'; }
+                else if (dia.hoje) { status = '📍 HOJE — disponível'; }
+                else if (dia.perdida) { cls.push('perdida'); status = '❌ Perdida'; }
+                else { cls.push('futura'); }
+                html += '<div class="' + cls.join(' ') + '" title="' + dia.data + ' — ' + dia.nome + '">';
+                html += '<b>' + dia.dia + '</b><span class="cal-dia-icone">' + dia.icone + '</span>' + dia.nome;
+                html += '<span class="cal-dia-status">' + status + '</span></div>';
+            });
+            html += '</div>';
+            html += '<div class="cal-legenda"><span>✅ Concluída</span><span>📍 Dia atual</span><span>❌ Perdida — não pode ser refeita</span><span>⏳ Futura</span></div>';
+            html += '</div>';
+        }
 
         html += '<div class="cal-card"><div class="cal-linha"><span>🎁 Recompensa de hoje</span><b>' + (!feita ? '??? surpresa' : (pendente ? 'PRONTA PARA RESGATE' : (creditada ? 'RECEBIDA' : c.recompensa.texto))) + '</b></div>';
         if (!feita) {
@@ -713,8 +894,8 @@
                 html += '<div class="cal-pequeno">✅ Recebida' + (c.resgatadaEm ? ' hoje' : '') + ' · ' + c.recompensa.texto + '</div>';
             }
         }
-        html += '<div class="cal-linha"><span>📆 Missões concluídas</span><b>' + (c.diarias || 0) + ' / ' + DIAS_PARA_BAU + '</b></div>';
-        html += '<div class="cal-barra"><i style="width:' + Math.round(((c.diarias || 0) / DIAS_PARA_BAU) * 100) + '%"></i></div></div>';
+        html += '<div class="cal-linha"><span>📆 Concluídas neste mês</span><b>' + (infoMes ? infoMes.concluidas + ' / ' + infoMes.total : '—') + '</b></div>';
+        html += '<div class="cal-pequeno">Dias passados sem conclusão ficam como perdidos e não podem ser refeitos.</div></div>';
 
         if (tema) {
             html += '<div class="cal-card"><div class="cal-linha"><span>✨ Semana temática</span><b>' + diasSemana + ' / 7 dias</b></div>';
@@ -730,17 +911,19 @@
         }
 
         html += '<div class="cal-card"><b>🏆 Baú do mês</b>';
-        if (!c.ba) {
-            html += '<div class="cal-pequeno">Faltam ' + Math.max(0, DIAS_PARA_BAU - (c.diarias || 0)) + ' missões.</div>';
+        if (!ba) {
+            const faltam = infoMes ? infoMes.faltam : Math.max(0, DIAS_PARA_BAU - (c.diarias || 0));
+            html += '<div class="cal-pequeno">Faltam ' + faltam + ' miss' + (faltam === 1 ? 'ão' : 'ões') + ' neste mês (' + (infoMes ? infoMes.concluidas + '/' + infoMes.total : '—') + ').</div>';
         } else {
+            html += '<div class="cal-pequeno">' + (ba.mes || (infoMes ? infoMes.chave : '')) + ' · ' + (ba.resgatadoEm ? 'resgatado' : 'desbloqueado') + '</div>';
             html += '<div class="cal-roleta" id="calRoleta">';
             PREMIOS_BAU.forEach(p => {
                 html += '<div class="cal-premio" data-id="' + p.id + '"><span class="e">' + p.icone + '</span>' + p.nome + '</div>';
             });
             html += '</div>';
-            html += '<div class="cal-linha" style="margin-top:10px"><span id="calResultado">' + (c.ba.resgatadoEm ? 'Resgatado: ' + (premio ? premio.nome : '') : (c.ba.girado ? 'Prêmio: ' + (premio ? premio.nome : '') : 'Clique para girar')) + '</span>';
-            if (!c.ba.girado) html += '<button class="cal-btn" onclick="window.calendarioGirar()">ABRIR BAÚ</button>';
-            else if (!c.ba.resgatadoEm) html += '<button class="cal-btn" onclick="window.calendarioResgatarBau()">RESGATAR</button>';
+            html += '<div class="cal-linha" style="margin-top:10px"><span id="calResultado">' + (ba.resgatadoEm ? 'Resgatado: ' + (premio ? premio.nome : '') : (ba.girado ? 'Prêmio: ' + (premio ? premio.nome : '') : 'Clique para girar')) + '</span>';
+            if (!ba.girado) html += '<button class="cal-btn" onclick="window.calendarioGirar()">ABRIR BAÚ</button>';
+            else if (!ba.resgatadoEm) html += '<button class="cal-btn" onclick="window.calendarioResgatarBau()">RESGATAR</button>';
             html += '</div>';
         }
         html += '</div>';
@@ -766,14 +949,15 @@
 
     function girarBau() {
         const c = garantirCheckin();
-        if (!c || !c.ba || c.ba.girado || c.ba.resgatadoEm) return;
-        c.ba.girado = true;
+        const ba = bauAtual(c);
+        if (!c || !ba || ba.girado || ba.resgatadoEm) return;
+        ba.girado = true;
         salvar();
         som('chocalho');
         renderizarPainel();
         const itens = Array.from(document.querySelectorAll('#calRoleta .cal-premio'));
         if (!itens.length) return;
-        const alvo = itens.find(el => el.dataset.id === c.ba.premioId) || itens[0];
+        const alvo = itens.find(el => el.dataset.id === ba.premioId) || itens[0];
         let passo = 0;
         const total = 26;
         const timer = setInterval(() => {
@@ -785,7 +969,7 @@
                 itens.forEach(el => el.classList.remove('girando'));
                 alvo.classList.add('venceu');
                 const res = document.getElementById('calResultado');
-                const premio = PREMIOS_BAU.find(p => p.id === c.ba.premioId);
+                const premio = PREMIOS_BAU.find(p => p.id === ba.premioId);
                 if (res) res.textContent = 'Prêmio: ' + (premio ? premio.nome : '');
                 const btn = document.querySelector('#calendarioPanel .cal-btn[onclick*="calendarioResgatarBau"]');
                 if (!btn) {
@@ -819,8 +1003,11 @@
         const b = document.querySelector('#btnCalendarioV206');
         if (!b) return;
         const pendente = temRecompensaParaResgatar();
-        b.classList.toggle('pendente', pendente);
-        const titulo = pendente ? 'Recompensa diária para resgatar — clique no calendário' : 'Calendário de Anhangá';
+        const ba = bauAtual(garantirCheckin());
+        const bauPendente = !!(ba && !ba.resgatadoEm);
+        b.classList.toggle('pendente', pendente || bauPendente);
+        const titulo = pendente ? 'Recompensa diária para resgatar — clique no calendário'
+            : (bauPendente ? 'Baú do mês disponível — clique no calendário' : 'Calendário de Anhangá');
         b.title = titulo;
         b.setAttribute('aria-label', titulo);
     }

@@ -11,7 +11,170 @@
 // • Split de revelação: 1=stats · 2=skills+mini-grid · 3=drops+chances
 // • Migration: enemiesDefeatedIds → Info 1 (retroativo grátis)
 // • Badge "🧠 DOMINADO" no bestiário
+// • V234: mini-grid das skills dos bosses de raid + raids temáticas
 // =================================================================
+
+// Padrões visuais das skills de raid. As raids normais (e as temáticas,
+// que herdam os handlers) usam os mesmos padrões do combate.
+(function instalarMiniGridBestiarioRaid() {
+    if (window._miniGridBestiarioRaidV234) return;
+    window._miniGridBestiarioRaidV234 = true;
+
+    // Helpers de raid também usados pelo bestiário V3 (mesmo escopo do arquivo).
+    window._raidBestiario = window._raidBestiario || {};
+    const R = window._raidBestiario;
+
+    const GRID = 8;
+    const CX = 3, CY = 4;
+
+    R.HANDLERS = {
+        sete_cabecas: 'raid_teju_sete_cabecas',
+        ima_almas: 'raid_teju_ima_almas',
+        bico_arco_iris: 'raid_mboi_bico_arco_iris',
+        inundacao: 'raid_mboi_inundacao',
+        voo_rasante: 'raid_monai_voo_rasante',
+        sopro_tempestade: 'raid_monai_sopro_tempestade',
+        salto_solar: 'raid_jasy_salto_solar',
+        clarao_cegante: 'raid_jasy_clarao_cegante',
+        raizes_estranguladoras: 'raid_kurupi_raizes_estranguladoras',
+        chamado_mata: 'raid_kurupi_chamado_mata',
+        investida_diagonal: 'raid_aoao_investida_diagonal',
+        la_energizada: 'raid_aoao_la_energizada',
+        colheita_sombria: 'raid_luison_colheita_sombria',
+        legado_filhos: 'raid_luison_legado_filhos',
+        lampiao_tiro: 'raid_lampiao_tiro',
+        lampiao_peixeira: 'raid_lampiao_peixeira',
+        tiro: 'raid_lampiao_tiro',
+        peixeira: 'raid_lampiao_peixeira',
+    };
+
+    const PADROES = {
+        raid_teju_sete_cabecas: ({ mark }) => {
+            [CX - 1, CX, CX + 1].forEach(col => { for (let y = 0; y < GRID; y++) mark(col, y); });
+            for (let x = 0; x < GRID; x++) mark(x, CY);
+        },
+        raid_teju_ima_almas: ({ mark, px, py }) => {
+            for (let dy = -1; dy <= 1; dy++) for (let dx = -1; dx <= 1; dx++) mark(px + dx, py + dy);
+        },
+        raid_mboi_bico_arco_iris: ({ mark }) => {
+            [CY - 1, CY, CY + 1].forEach(row => { for (let x = 0; x < GRID; x++) mark(x, row); });
+        },
+        raid_mboi_inundacao: ({ mark }) => {
+            [CX - 1, CX, CX + 1].forEach(col => { for (let y = 0; y < GRID; y++) mark(col, y); });
+        },
+        raid_monai_voo_rasante: ({ mark }) => {
+            for (let dy = -1; dy <= 1; dy++) for (let dx = -1; dx <= 1; dx++) mark(3 + dx, 2 + dy);
+        },
+        raid_monai_sopro_tempestade: ({ mark }) => {
+            for (let y = 0; y < GRID; y++) for (let x = 0; x < GRID; x++) mark(x, y);
+        },
+        raid_jasy_salto_solar: ({ mark }) => {
+            for (let dy = -1; dy <= 1; dy++) for (let dx = -1; dx <= 1; dx++) mark(3 + dx, 2 + dy);
+        },
+        raid_jasy_clarao_cegante: ({ mark }) => {
+            for (let y = 0; y < GRID; y++) for (let x = 0; x < GRID; x++) mark(x, y);
+        },
+        raid_kurupi_raizes_estranguladoras: ({ mark, px, py }) => {
+            mark(px, py);
+            [CX - 2, CX, CX + 2].forEach(col => { for (let y = 0; y < GRID; y++) mark(col, y); });
+        },
+        raid_kurupi_chamado_mata: ({ mark }) => {
+            mark(CX + 1, CY);
+        },
+        raid_aoao_investida_diagonal: ({ mark }) => {
+            for (let i = 1; i <= 3; i++) {
+                mark(CX + i, CY - i); mark(CX + i + 1, CY - i);
+                mark(CX + i, CY - i + 1); mark(CX + i + 1, CY - i + 1);
+            }
+        },
+        raid_aoao_la_energizada: ({ mark }) => {
+            for (let i = 1; i <= 2; i++) {
+                mark(CX + i, CY + i); mark(CX - i, CY - i);
+                mark(CX + i, CY - i); mark(CX - i, CY + i);
+            }
+        },
+        raid_luison_colheita_sombria: ({ mark }) => {
+            [1, 3, 5].forEach(col => { for (let y = 0; y < GRID; y++) mark(col, y); });
+        },
+        raid_luison_legado_filhos: ({ mark }) => {
+            for (let y = 0; y < GRID; y++) for (let x = 0; x < GRID; x++) mark(x, y);
+        },
+        raid_lampiao_tiro: ({ mark }) => {
+            [CX - 1, CX].forEach(col => { for (let y = 0; y < GRID; y++) mark(col, y); });
+        },
+        raid_lampiao_peixeira: ({ mark }) => {
+            [CY - 1, CY].forEach(row => { for (let x = 0; x < GRID; x++) mark(x, row); });
+        },
+    };
+
+    function desenhar(afetados, px, py) {
+        let html = '<div class="pa-mini-grid" style="display:grid;grid-template-columns:repeat(8,14px);grid-template-rows:repeat(8,14px);gap:1px;background:#1a1208;padding:4px;border-radius:4px;">';
+        for (let y = 0; y < GRID; y++) {
+            for (let x = 0; x < GRID; x++) {
+                let bg = '#3a2a18';
+                if (x === px && y === py) bg = '#e8b923';
+                else if (afetados[y][x]) bg = '#a83232';
+                html += '<div class="pa-mini-tile" style="width:14px;height:14px;background:' + bg + ';border-radius:2px;"></div>';
+            }
+        }
+        return html + '</div>';
+    }
+
+    window.desenharMiniGridBestiario = function (handler, heroiX, heroiY) {
+        const afetados = Array.from({ length: GRID }, () => Array(GRID).fill(false));
+        const px = Number.isFinite(heroiX) ? heroiX : CX;
+        const py = Number.isFinite(heroiY) ? heroiY : CY;
+        const mark = (x, y) => {
+            if (x >= 0 && x < GRID && y >= 0 && y < GRID) afetados[y][x] = true;
+        };
+        const padrao = PADROES[handler];
+        if (padrao) padrao({ mark, px, py, cx: CX, cy: CY });
+        return desenhar(afetados, CX, CY);
+    };
+
+    R.handlerSkill = function (skill) {
+        if (!skill) return null;
+        if (skill.handler) return skill.handler;
+        const id = skill.id || skill.skillId;
+        return R.HANDLERS[id]
+            || (typeof window.raidEncontrarHandler === 'function' ? window.raidEncontrarHandler(id) : null)
+            || (window.A_RAID_MENSAL?.skillHandlers?.[id] || null);
+    };
+
+    R.skillsConfig = function (config) {
+        const cfg = config || {};
+        const braces = Array.isArray(cfg.skills) ? cfg.skills : [];
+        const configs = (window.STORY_RAID_CONFIG && cfg.id && window.STORY_RAID_CONFIG[cfg.id]?.skills) || [];
+        const skillMap = new Map();
+        braces.forEach((skill, index) => {
+            if (!Array.isArray(skill)) return;
+            const [id, nome, descricao] = skill;
+            skillMap.set(id, { id, nome, descricao, index });
+        });
+        configs.forEach((sk, index) => {
+            const skillId = sk.id || sk.skillId;
+            const local = skillMap.get(skillId) || {};
+            skillMap.set(skillId, {
+                id: skillId,
+                nome: local.nome || sk.nome || '?',
+                descricao: local.descricao || sk.descricao || '',
+                handler: R.handlerSkill(sk),
+                index: local.index != null ? local.index : index,
+            });
+        });
+        return Array.from(skillMap.values())
+            .sort((a, b) => a.index - b.index)
+            .map(({ id, nome, descricao, handler }) => ({ id, nome, descricao, handler }));
+    };
+
+    R.ehTema = id => !!id && id.startsWith('tema_');
+    R.ehRaid = id => {
+        if (R.ehTema(id)) return true;
+        return (window.RAID_SOLO_CONFIG || []).some(raid => raid && raid.id === id)
+            || !!(window.STORY_RAID_CONFIG && window.STORY_RAID_CONFIG[id]?.raidMensal);
+    };
+})();
+
 (function conhecimentoSistemaV1() {
     if (window._conhecimentoV1) return;
     window._conhecimentoV1 = true;
@@ -24,6 +187,8 @@
     const BONUS_XP_OURO_PCT = 0.10;
     const BONUS_MATERIAL_MULT = 2;
     const BONUS_ESSENCIA_MULT = 2;
+
+    const R = window._raidBestiario;
 
     // ─────────────────────────────────────────────────────────────
     // PERSISTÊNCIA
@@ -85,11 +250,12 @@
         return { nivel: atual, mudou: false };
     }
 
-    window.registrarConhecimentoRaid = function(enemyId) {
+    window.registrarConhecimentoRaid = function registrarConhecimentoRaid(enemyId) {
         const upgrade = tryUpgradeInfo(enemyId);
         if (upgrade.mudou && typeof addLog === 'function') {
-            const raid = (window.RAID_SOLO_CONFIG || []).find(item => item.id === enemyId);
-            const nome = raid?.name || enemyId;
+            const raid = (window.RAID_SOLO_CONFIG || []).find(item => item.id === enemyId)
+                || (window.RAIDS_TEMATICAS || []).find(item => 'tema_' + item.id === enemyId);
+            const nome = raid?.name || raid?.boss || enemyId;
             addLog(upgrade.nivel === 3
                 ? `🧠 ${nome}: conhecimento DOMINADO!`
                 : `📖 ${nome}: conhecimento nível ${upgrade.nivel}!`);
@@ -537,6 +703,7 @@
 (function bestiarioV3() {
     if (window._bestiarioV3) return;
     window._bestiarioV3 = true;
+    const R = window._raidBestiario;
 
     // ─────────────────────────────────────────────────────────────
     // ESTADO DOS FILTROS
@@ -568,7 +735,7 @@
     }
 
     function getOrigem(id) {
-        if ((window.RAID_SOLO_CONFIG || []).some(raid => raid.id === id)) return 'raids';
+        if (R.ehRaid(id)) return 'raids';
         if (isNacaoContainer(id)) return 'container';
         if (isNacaoDeus(id)) return 'nacoes';
         if (typeof EVENTO_BOSSES !== 'undefined' &&
@@ -578,7 +745,7 @@
     }
 
     function getTipo(id) {
-        if ((window.RAID_SOLO_CONFIG || []).some(raid => raid.id === id)) return 'boss';
+        if (R.ehRaid(id)) return 'boss';
         if (typeof getEnemyType === 'function') {
             try { return getEnemyType(id); } catch (e) {}
         }
@@ -662,12 +829,35 @@
                     atk: raid.atk,
                     isBoss: true,
                 },
+                eventBoss: { skills: R.skillsConfig(raid) },
+            });
+        });
+
+        (window.RAIDS_TEMATICAS || []).forEach(entry => {
+            if (!entry || !entry.id) return;
+            const id = 'tema_' + entry.id;
+            if (seen.has(id)) return;
+            const cfg = window.STORY_RAID_CONFIG && window.STORY_RAID_CONFIG[id];
+            const base = (cfg && window.STORY_RAID_CONFIG[entry.base]) || null;
+            seen.add(id);
+            list.push({
+                id,
+                origem: 'raids',
+                nome: entry.boss,
+                hp: cfg?.hp ?? base?.hp,
+                atk: cfg?.atk ?? base?.atk,
+                tipo: 'boss',
+                descricao: cfg?.descricao || entry.titulo,
+                temaId: entry.id,
+                tituloTema: entry.titulo,
+                raw: {
+                    name: entry.boss,
+                    hp: cfg?.hp ?? base?.hp,
+                    atk: cfg?.atk ?? base?.atk,
+                    isBoss: true,
+                },
                 eventBoss: {
-                    skills: (raid.skills || []).map(([id, nome, descricao]) => ({
-                        id,
-                        nome,
-                        descricao,
-                    })),
+                    skills: R.skillsConfig({ id, skills: cfg?.skills || base?.skills || [] }),
                 },
             });
         });
@@ -825,12 +1015,15 @@
         const eb = enemy.eventBoss;
 
         if (eb && Array.isArray(eb.skills) && eb.skills.length > 0) {
-            return eb.skills.map(sk => ({
-                nome: sk.nome || sk.name || '?',
-                descricao: sk.descricao || '',
-                gridHTML: (typeof desenharMiniGridBestiario === 'function' && sk.handler)
-                    ? desenharMiniGridBestiario(sk.handler) : '',
-            }));
+            return eb.skills.map(sk => {
+                const handler = R.handlerSkill(sk);
+                return {
+                    nome: sk.nome || sk.name || '?',
+                    descricao: sk.descricao || '',
+                    gridHTML: (typeof window.desenharMiniGridBestiario === 'function' && handler)
+                        ? window.desenharMiniGridBestiario(handler) : '',
+                };
+            });
         }
 
         const arr = [];
@@ -865,6 +1058,8 @@
             return '🌑 Sete Selados · ' + (enemy.diaLabel || 'Evento');
         if (enemy.origem === 'nacoes')
             return '🌎 ' + (enemy.nacaoNome || 'Nações');
+        if (enemy.origem === 'raids' && enemy.temaId)
+            return '🎭 Raid Temática · ' + (enemy.temaId.toUpperCase());
         if (enemy.origem === 'raids')
             return '⚔️ Raid Regional · Boss';
         return tipoLabel;
@@ -937,6 +1132,9 @@
         if (enemy.origem === 'selados') {
             dropsHTML = '<span class="bestiary-drop">🗡️ Armas (5%-20%)</span>' +
                         '<span class="bestiary-drop bestiary-drop-raro">🧿 Fragmento (5%-20%)</span>';
+        } else if (enemy.origem === 'raids' && enemy.temaId) {
+            dropsHTML = '<span class="bestiary-drop bestiary-drop-raro">🧿 Encanto de ' + enemy.temaId + '</span>' +
+                        '<span class="bestiary-drop">Garantido na 1ª vitória da semana do tema.</span>';
         } else if (enemy.origem === 'raids') {
             dropsHTML = '<span class="bestiary-drop">🗡️ 3 armas temáticas</span>' +
                         '<span class="bestiary-drop bestiary-drop-raro">🔮 Amuleto temático</span>' +
@@ -971,6 +1169,9 @@
             fasesHTML = '<span class="bestiary-fase" style="color:#c39bd3;border-color:rgba(142,68,173,.5);background:rgba(142,68,173,.1);">' + (enemy.diaLabel || 'Evento') + '</span>';
         } else if (enemy.origem === 'nacoes' && enemy.nacaoNome) {
             fasesHTML = '<span class="bestiary-fase" style="color:#4a8cb5;border-color:rgba(74,140,181,.5);background:rgba(74,140,181,.1);">' + enemy.nacaoNome + '</span>';
+        } else if (enemy.origem === 'raids' && enemy.temaId) {
+            fasesHTML = '<span class="bestiary-fase" style="color:#c39bd3;border-color:rgba(142,68,173,.5);background:rgba(142,68,173,.1);">' +
+                        'Semana de ' + enemy.temaId + '</span>';
         } else if (enemy.origem === 'raids') {
             fasesHTML = '<span class="bestiary-fase">Provações Regionais</span>';
         }
