@@ -680,6 +680,7 @@ function raidLimparEstado() {
     if (window._raidPendingSkill) raidClearSkillWarning(window._raidPendingSkill.tiles);
     window._raidPendingSkill = null;
 
+    raidLimparCorrupcaoSilenciosa();
     raidRestaurarSnapshotBoss();
 
     const board = document.getElementById('board');
@@ -1831,12 +1832,33 @@ console.log('✅ raid.js V5.0 — Bloco 3/5 (skills + IA) carregado.');
 const RAID_COOP_PREFIX = 'Raid:';
 
 // -----------------------------------------------------------------
+// Helper: limpar corrupção visual residual entre raids/combates
+// -----------------------------------------------------------------
+function raidLimparCorrupcaoSilenciosa() {
+    window._corruptedTiles = [];
+    window._purifyEligibleTiles = [];
+    window._corruptionPurificationPending = false;
+    window._turnoRetidoAguardandoPurificacao = false;
+    window._bossPushCooldown = 0;
+    if (typeof boss !== 'undefined' && boss) boss._corruptedTriggered = false;
+    document.querySelectorAll('.tile.tile-corrupted, .tile.purify-eligible').forEach(t => {
+        t.classList.remove('tile-corrupted', 'purify-eligible', 'purify-target');
+        const fx = t.querySelector('.corruption-fx');
+        if (fx) fx.remove();
+    });
+    const prompt = document.getElementById('purificationPrompt');
+    if (prompt) prompt.remove();
+}
+
+// -----------------------------------------------------------------
 // Helper: configurar modo raid antes de chamar coop.js
 // -----------------------------------------------------------------
 function raidPrepararModoRaid(raidId) {
     const cfg = raidGetConfig(raidId);
     if (!cfg) return false;
     if (typeof window.validarRaidMensal === 'function' && !window.validarRaidMensal(raidId)) return false;
+
+    raidLimparCorrupcaoSilenciosa();
 
     window._raidMode = true;
     window.raidAtual = raidId;
@@ -1858,6 +1880,8 @@ function raidPrepararModoRaid(raidId) {
 async function raidIniciarBatalha(raidId) {
     const cfg = raidGetConfig(raidId);
     if (!cfg) return;
+
+    raidLimparCorrupcaoSilenciosa();
 
     window._raidMode = true;
     window.raidAtual = raidId;

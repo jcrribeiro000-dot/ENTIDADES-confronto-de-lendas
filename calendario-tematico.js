@@ -30,9 +30,13 @@
     // "resgatar conquista" (podem esgotar) e nada de boss fixo.
     // ─────────────────────────────────────────────────────────────
     const MISSOES = [
+        { id: 'atos2',   tipo: 'inimigos', meta: 2, texto: 'Derrote 2 inimigos nos atos',              icone: '⚔️' },
         { id: 'atos3',   tipo: 'inimigos', meta: 3, texto: 'Derrote 3 inimigos nos atos',              icone: '⚔️' },
+        { id: 'atos5',   tipo: 'inimigos', meta: 5, texto: 'Derrote 5 inimigos nos atos',              icone: '⚔️' },
         { id: 'boss1',   tipo: 'boss',     meta: 1, texto: 'Derrote 1 boss (ato ou evento)',           icone: '👹' },
+        { id: 'todos3',  tipo: 'qualquer', meta: 3, texto: 'Derrote 3 inimigos em qualquer conteúdo',  icone: '💀' },
         { id: 'todos5',  tipo: 'qualquer', meta: 5, texto: 'Derrote 5 inimigos em qualquer conteúdo',  icone: '💀' },
+        { id: 'todos8',  tipo: 'qualquer', meta: 8, texto: 'Derrote 8 inimigos em qualquer conteúdo',  icone: '💀' },
         { id: 'craft1',  tipo: 'craft',    meta: 1, texto: 'Crie 1 arma em qualquer ato',              icone: '🔨' },
         { id: 'ato3',    tipo: 'ato',      meta: 3, texto: 'Derrote 3 inimigos de um mesmo ato',       icone: '🗺️' },
     ];
@@ -91,6 +95,7 @@
                 semanas: {},
                 auras: [],
                 atos: {},
+                atosDia: null,
                 historico: [],
             };
             STORY_PROGRESS.checkin = c;
@@ -137,8 +142,65 @@
         return lista[lista.length - 1];
     }
 
+    // ─────────────────────────────────────────────────────────────
+    // ROTAÇÃO DAS MISSÕES
+    // • mesmo dia -> mesma missão para todos (determinístico);
+    // • cada ciclo de MISSOES.length dias usa uma ordem embaralhada;
+    // • o 1º item de um ciclo nunca repete o último do ciclo anterior,
+    //   então nunca há a mesma missão em dois dias seguidos.
+    // ─────────────────────────────────────────────────────────────
+    function indiceDia(d) {
+        const x = d instanceof Date ? d : new Date();
+        const utc = Date.UTC(x.getFullYear(), x.getMonth(), x.getDate());
+        return Math.floor(utc / 86400000);
+    }
+
+    function hashInt(n) {
+        let h = (n | 0) ^ 0x9e3779b9;
+        h = Math.imul(h ^ (h >>> 16), 0x85ebca6b);
+        h = Math.imul(h ^ (h >>> 13), 0xc2b2ae35);
+        return (h ^ (h >>> 16)) >>> 0;
+    }
+
+    function embaralharCiclo(ciclo) {
+        const arr = MISSOES.slice();
+        let s = hashInt((ciclo | 0) + 0x6d2b79f5);
+        for (let i = arr.length - 1; i > 0; i--) {
+            s = (Math.imul(s, 1664525) + 1013904223) >>> 0;
+            const j = s % (i + 1);
+            const t = arr[i]; arr[i] = arr[j]; arr[j] = t;
+        }
+        return arr;
+    }
+
+    const _ciclosMissao = [];
+    let _ultimaDoCiclo = null;
+
+    function missaoDoCiclo(ciclo) {
+        if (ciclo < 0) return embaralharCiclo(ciclo);
+        if (!_ciclosMissao.length) {
+            const primeiro = embaralharCiclo(0);
+            _ciclosMissao.push(primeiro);
+            _ultimaDoCiclo = primeiro[primeiro.length - 1];
+        }
+        while (_ciclosMissao.length <= ciclo) {
+            const n = _ciclosMissao.length;
+            const perm = embaralharCiclo(n);
+            if (perm.length > 1 && perm[0].id === _ultimaDoCiclo.id) {
+                const troca = perm[0]; perm[0] = perm[1]; perm[1] = troca;
+            }
+            _ciclosMissao.push(perm);
+            _ultimaDoCiclo = perm[perm.length - 1];
+        }
+        return _ciclosMissao[ciclo];
+    }
+
     function getMissaoDoDia(d) {
-        return MISSOES[seedData(d) % MISSOES.length];
+        const idx = indiceDia(d);
+        const n = MISSOES.length;
+        const ciclo = Math.floor(idx / n);
+        const pos = ((idx % n) + n) % n;
+        return missaoDoCiclo(ciclo)[pos];
     }
     function getRecompensaDoDia(d) {
         return sortearPonderado(RECOMPENSAS, seedData(d) >>> 3);
@@ -397,9 +459,11 @@
         else if (m.tipo === 'boss') prog += dchefe;
         else if (m.tipo === 'craft') prog += darmas;
         else if (m.tipo === 'ato') {
-            const chave = String(depois.cap);
-            c.atos[chave] = (c.atos[chave] || 0) + din;
-            prog = Math.max(prog, c.atos[chave]);
+            if (din > 0) {
+                const chave = String(depois.cap);
+                c.atos[chave] = (c.atos[chave] || 0) + din;
+            }
+            prog = Math.max(prog, ...Object.values(c.atos || {}).map(v => Number(v) || 0), 0);
         }
 
         if (prog > 0) {
@@ -424,6 +488,12 @@
         const c = garantirCheckin();
         if (!c) return null;
         const hoje = hojeStr();
+        // Kills por ato são contados por dia. O marcador também limpa saves
+        // antigos (criados antes deste campo) sem depender da troca de missão.
+        if (c.atosDia !== hoje) {
+            c.atos = {};
+            c.atosDia = hoje;
+        }
         if (!c.diaAtual || c.diaAtual !== hoje || !c.missao || c.missao.dia !== hoje) {
             const base = getMissaoDoDia();
             c.diaAtual = hoje;

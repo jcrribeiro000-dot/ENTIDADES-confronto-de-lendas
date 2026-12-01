@@ -733,8 +733,9 @@
                     } catch (e) {}
                 }
                 const r = orig.apply(this, arguments);
+                let mudouSelo = false;
                 try {
-                    sincronizar(false);
+                    mudouSelo = sincronizar(false);
                     if (preservar) {
                         try {
                             if (typeof players !== 'undefined' && Array.isArray(players)) {
@@ -755,6 +756,10 @@
                     if (typeof window._seloDivinoAplicarLideranca === 'function') window._seloDivinoAplicarLideranca();
                     if (typeof window._seloDivinoAplicarLiderancaModal === 'function') window._seloDivinoAplicarLiderancaModal();
                 } catch (e) {}
+                // O desbloqueio por estrelas (ex.: 400★ libera Sumé) acontece
+                // dentro de checkHeroUnlocks/save: avisa na hora, sem esperar
+                // a próxima ação em batalha.
+                try { if (mudouSelo) avisarPendentes(); } catch (e) {}
                 return r;
             };
             wrapper._seloDivinoHookV227 = true;
