@@ -2720,6 +2720,7 @@
 
         grid.parentNode.insertBefore(section, grid);
         try { if (typeof window._seloDivinoAplicarLideranca === 'function') window._seloDivinoAplicarLideranca(); } catch (e) {}
+        try { if (typeof window._seloDivinoAtualizarCardsOca === 'function') window._seloDivinoAtualizarCardsOca(); } catch (e) {}
     }
 
     // ---- Modal de escolha ----

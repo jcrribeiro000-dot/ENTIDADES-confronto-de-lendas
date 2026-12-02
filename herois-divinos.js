@@ -7,8 +7,9 @@
  * • Liberação por estrelas acumuladas (300 / 400 / 500), SEM gasto
  *   e SEM toggle. As estrelas nunca são subtraídas.
  * • Bônus: +3HP/+2ATK (Tupã), +2HP/+3ATK (Sumé), +2HP/+3ATK (Caipora).
- * • Liderança: cada deus dá +5HP/+5ATK a TODOS os heróis da sua classe
- *   (Tupã→Guerreiros, Sumé→Magos, Caipora→Arqueiros), inclusive a si.
+ * • Bônus próprio, liderança +5HP/+5ATK e passiva só ficam ativos quando
+ *   o respectivo deus é o líder escolhido, apenas no modo História.
+ *   A liderança beneficia todos os heróis do mesmo papel, inclusive a si.
  * • Passivas:
  *     Tupã   — empurrar o boss clicando nele quando adjacente: 5 de dano.
  *     Sumé   — no início do turno, sobre tile do seu elemento: cura 5.
@@ -136,6 +137,19 @@
         return p.heroesDivinos[classe] === true;
     };
 
+    function liderDivinoEscolhido(classe) {
+        const p = progresso();
+        return !!(SELOS[classe] && p && p.leader === classe && window.seloDivinoAtivo(classe));
+    }
+
+    function modoHistoriaAtivo() {
+        return window._storyMode === true && !window._coopMode && !window._pvpMode;
+    }
+
+    window.seloDivinoLiderAtivo = function (classe) {
+        return modoHistoriaAtivo() && liderDivinoEscolhido(classe);
+    };
+
     window.seloDivinoInfo = function (classe) {
         const cfg = SELOS[classe];
         if (!cfg) return null;
@@ -151,6 +165,7 @@
             glifo: cfg.glifo,
             passiva: cfg.passiva,
             ativo: window.seloDivinoAtivo(classe),
+            liderEscolhido: liderDivinoEscolhido(classe),
             totalEstrelas: totalEstrelas()
         };
     };
@@ -167,7 +182,9 @@
                 const cfg = SELOS[c];
                 return {
                     classe: c, papel: cfg.papel, hp: cfg.liderHp, atk: cfg.liderAtk,
-                    ativo: window.seloDivinoAtivo(c)
+                    desbloqueado: window.seloDivinoAtivo(c),
+                    liderEscolhido: liderDivinoEscolhido(c),
+                    ativo: window.seloDivinoLiderAtivo(c)
                 };
             }),
             rarity: CLASSES.map(c => {
@@ -178,9 +195,8 @@
     };
 
     // ─────────────────────────────────────────────────────────────
-    // 2. STATUS — bônus próprio do selo + bônus de liderança da classe.
-    //    Aplicados por player, fora do provider de nível (coop/pvp
-    //    zeram esse provider durante rebuilds).
+    // 2. STATUS — bônus próprio e liderança divina apenas para o líder
+    //    escolhido na História. Não altera status de PvP/Coop.
     // ─────────────────────────────────────────────────────────────
     function papelDoHeroi(classe) {
         try {
@@ -203,7 +219,7 @@
         const out = { hp: 0, atk: 0, fontes: [] };
         CLASSES.forEach(classe => {
             const cfg = SELOS[classe];
-            if (cfg.papel === papel && window.seloDivinoAtivo(classe)) {
+            if (cfg.papel === papel && liderDivinoEscolhido(classe)) {
                 out.hp += cfg.liderHp;
                 out.atk += cfg.liderAtk;
                 out.fontes.push(cfg.nome);
@@ -214,7 +230,7 @@
 
     window.seloDivinoBonusStats = function (classe) {
         const cfg = SELOS[classe];
-        const proprioAtivo = !!(cfg && window.seloDivinoAtivo(classe));
+        const proprioAtivo = !!(cfg && liderDivinoEscolhido(classe));
         const lider = bonusLideranca({ class: classe });
         const proprioHp = proprioAtivo ? cfg.hp : 0;
         const proprioAtk = proprioAtivo ? cfg.atk : 0;
@@ -231,8 +247,9 @@
     function garantirStats(p) {
         if (!p || !p.class) return;
         const cfg = SELOS[p.class];
-        const proprioAtivo = !!(cfg && window.seloDivinoAtivo(p.class));
-        const lider = bonusLideranca(p);
+        const aplicarBonus = modoHistoriaAtivo();
+        const proprioAtivo = !!(aplicarBonus && cfg && liderDivinoEscolhido(p.class));
+        const lider = aplicarBonus ? bonusLideranca(p) : { hp: 0, atk: 0, fontes: [] };
         const hpTotal = (proprioAtivo ? cfg.hp : 0) + lider.hp;
         const atkTotal = (proprioAtivo ? cfg.atk : 0) + lider.atk;
 
@@ -265,7 +282,7 @@
     //    Chama showHealEffect com 5 (o visual 10x mostra 50).
     // ─────────────────────────────────────────────────────────────
     function curaSumeNoTurno(p) {
-        if (!p || p.class !== 'Sume' || p.dead || !window.seloDivinoAtivo('Sume')) return;
+        if (!p || p.class !== 'Sume' || p.dead || !window.seloDivinoLiderAtivo('Sume')) return;
         if (!p.maxHp || p.hp >= p.maxHp) return;
 
         let gridAtual = null;
@@ -305,7 +322,7 @@
     let ataqueExtraEmCurso = false;
     window.seloDivinoAtaqueExtra = function (active, alvo, dano, funcaoDano) {
         if (ataqueExtraEmCurso) return false;
-        if (!active || active.class !== 'Caipora' || !window.seloDivinoAtivo('Caipora')) return false;
+        if (!active || active.class !== 'Caipora' || !window.seloDivinoLiderAtivo('Caipora')) return false;
         if (!alvo || alvo.dead) return false;
         if (typeof funcaoDano !== 'function') return false;
         if (Math.random() >= 0.30) return false;
@@ -328,7 +345,7 @@
     //    de mover o boss (o clique e o cooldown continuam os de hoje).
     // ─────────────────────────────────────────────────────────────
     window.seloDivinoAposEmpurrao = function (p) {
-        if (!p || p.class !== 'Tupa' || !window.seloDivinoAtivo('Tupa')) return false;
+        if (!p || p.class !== 'Tupa' || !window.seloDivinoLiderAtivo('Tupa')) return false;
         let b = null;
         try { b = (typeof boss !== 'undefined') ? boss : null; } catch (e) {}
         if (!b || b.dead) return false;
@@ -342,7 +359,7 @@
     };
 
     window.seloDivinoPodeEmpurrar = function (p) {
-        return !!(p && p.class === 'Tupa' && window.seloDivinoAtivo('Tupa'));
+        return !!(p && p.class === 'Tupa' && window.seloDivinoLiderAtivo('Tupa'));
     };
 
     // ─────────────────────────────────────────────────────────────
@@ -526,11 +543,28 @@
         } catch (e) {}
     }
 
+    window._seloDivinoAtualizarCardsOca = function () {
+        try {
+            document.querySelectorAll('.story-hero-card').forEach(card => {
+                if (card.classList.contains('locked')) return;
+                const attr = card.getAttribute('onclick') || '';
+                const match = attr.match(/toggleHeroSelection\('((?:\\'|[^'])*)'\)/);
+                if (!match) return;
+                atualizarTextoCard(card, match[1].replace(/\\'/g, "'"));
+            });
+        } catch (e) {}
+    };
+
     function injetarPassivaDetalhes(classe) {
         try {
-            if (!classe || !SELOS[classe] || !window.seloDivinoAtivo(classe)) return;
             const panel = document.querySelector('.hero-details-panel');
-            if (!panel || panel.querySelector('.selo-divino-detalhe-passiva')) return;
+            if (!panel) return;
+            const existente = panel.querySelector('.selo-divino-detalhe-passiva');
+            if (!classe || !SELOS[classe] || !liderDivinoEscolhido(classe)) {
+                if (existente) existente.remove();
+                return;
+            }
+            if (existente) return;
 
             const cfg = SELOS[classe];
             const secao = document.createElement('div');
@@ -689,8 +723,8 @@
     }
 
     // ─────────────────────────────────────────────────────────────
-    // 7. HOOKS DE AÇÃO — cobre História, Evento, Raid, Coop e PVP.
-    //    Um único ponto por turno para stats e cura da Sumé.
+    // 7. HOOKS DE AÇÃO — sincronizam unlocks em todos os modos; a função
+    //    seloDivinoLiderAtivo limita bônus e passivas à História.
     // ─────────────────────────────────────────────────────────────
     function instalarHookAcao(nome, obterAtivo) {
         const orig = window[nome];
