@@ -212,6 +212,22 @@
         return out;
     }
 
+    window.seloDivinoBonusStats = function (classe) {
+        const cfg = SELOS[classe];
+        const proprioAtivo = !!(cfg && window.seloDivinoAtivo(classe));
+        const lider = bonusLideranca({ class: classe });
+        const proprioHp = proprioAtivo ? cfg.hp : 0;
+        const proprioAtk = proprioAtivo ? cfg.atk : 0;
+        return {
+            hp: proprioHp + lider.hp,
+            atk: proprioAtk + lider.atk,
+            proprioHp: proprioHp,
+            proprioAtk: proprioAtk,
+            liderHp: lider.hp,
+            liderAtk: lider.atk
+        };
+    };
+
     function garantirStats(p) {
         if (!p || !p.class) return;
         const cfg = SELOS[p.class];
@@ -219,18 +235,21 @@
         const lider = bonusLideranca(p);
         const hpTotal = (proprioAtivo ? cfg.hp : 0) + lider.hp;
         const atkTotal = (proprioAtivo ? cfg.atk : 0) + lider.atk;
-        if (hpTotal === 0 && atkTotal === 0) return;
 
-        if (p._seloDivinoHpAplicado !== hpTotal) {
-            const delta = hpTotal - (p._seloDivinoHpAplicado || 0);
-            p.maxHp = Math.max(1, (Number(p.maxHp) || 0) + delta);
-            p.hp = Math.max(0, Math.min(p.maxHp, (Number(p.hp) || 0) + Math.max(0, delta)));
-            p._seloDivinoHpAplicado = hpTotal;
+        if (hpTotal > 0 || p._seloDivinoHpAplicado !== undefined) {
+            if (p._seloDivinoHpAplicado !== hpTotal) {
+                const delta = hpTotal - (p._seloDivinoHpAplicado || 0);
+                p.maxHp = Math.max(1, (Number(p.maxHp) || 0) + delta);
+                p.hp = Math.max(0, Math.min(p.maxHp, (Number(p.hp) || 0) + Math.max(0, delta)));
+                p._seloDivinoHpAplicado = hpTotal;
+            }
         }
-        if (p._seloDivinoAtkAplicado !== atkTotal) {
-            const delta = atkTotal - (p._seloDivinoAtkAplicado || 0);
-            p.bonusAtk = (Number(p.bonusAtk) || 0) + delta;
-            p._seloDivinoAtkAplicado = atkTotal;
+        if (atkTotal > 0 || p._seloDivinoAtkAplicado !== undefined) {
+            if (p._seloDivinoAtkAplicado !== atkTotal) {
+                const delta = atkTotal - (p._seloDivinoAtkAplicado || 0);
+                p.bonusAtk = (Number(p.bonusAtk) || 0) + delta;
+                p._seloDivinoAtkAplicado = atkTotal;
+            }
         }
     }
 
@@ -467,16 +486,26 @@
 
     function atualizarTextoCard(card, classe) {
         try {
-            if (!card || !SELOS[classe] || !window.seloDivinoAtivo(classe)) return;
-            const cfg = SELOS[classe];
-            // Card principal enxuto: só o bônus próprio. A passiva fica no "?"
-            // e a liderança fica apenas na tela/card de líder.
-            if (!card.querySelector('.selo-divino-stats')) {
-                const info = document.createElement('div');
+            if (!card || typeof window.seloDivinoBonusStats !== 'function') return;
+            const bonus = window.seloDivinoBonusStats(classe);
+            let info = card.querySelector('.selo-divino-stats');
+            if (bonus.hp === 0 && bonus.atk === 0) {
+                if (info) info.remove();
+                return;
+            }
+            if (!info) {
+                info = document.createElement('div');
                 info.className = 'selo-divino-stats';
-                info.textContent = `✦ DIVINO +${cfg.hp} HP / +${cfg.atk} ATK`;
                 card.appendChild(info);
             }
+            const partes = [];
+            if (bonus.proprioHp || bonus.proprioAtk) {
+                partes.push(`DIVINO +${bonus.proprioHp} HP / +${bonus.proprioAtk} ATK`);
+            }
+            if (bonus.liderHp || bonus.liderAtk) {
+                partes.push(`LIDERANÇA DIVINA +${bonus.liderHp} HP / +${bonus.liderAtk} ATK`);
+            }
+            info.textContent = '✦ ' + partes.join(' · ');
             const antiga = card.querySelector('.selo-divino-passiva');
             if (antiga) antiga.remove();
         } catch (e) {}

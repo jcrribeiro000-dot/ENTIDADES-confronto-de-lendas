@@ -3098,6 +3098,12 @@
                 }
             }
 
+            const bonusDivino = typeof window.seloDivinoBonusStats === 'function'
+                ? (window.seloDivinoBonusStats(heroClass) || { hp: 0, atk: 0, liderHp: 0, liderAtk: 0 })
+                : { hp: 0, atk: 0, liderHp: 0, liderAtk: 0 };
+            bonusHp += bonusDivino.hp || 0;
+            bonusAtk += bonusDivino.atk || 0;
+
             // ⭐ Bônus do líder
             const leaderBonus = getLeaderCardBonus(heroClass);
             bonusHp += leaderBonus.hp;
@@ -3108,6 +3114,8 @@
                 const cor = bonus > 0 ? '#8ac070' : '#d05050';
                 const sinal = bonus > 0 ? '+' : '';
                 const shadow = isLeader
+                    || bonusDivino.liderHp > 0
+                    || bonusDivino.liderAtk > 0
                     ? '; text-shadow: 0 0 6px rgba(232,185,35,.7), 0 0 10px rgba(232,185,35,.35);'
                     : '; text-shadow: 0 0 4px rgba(0,0,0,.8);';
                 return `${base} <span style="color:${cor}; font-weight:900${shadow}">${sinal}${bonus}</span>`;
