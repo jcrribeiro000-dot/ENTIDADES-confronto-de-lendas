@@ -2408,13 +2408,6 @@ function coopInstalarListener() {
                 return;
             }
 
-            if (data.status === 'concluida') {
-                if (!coopFinalizando && !coopReplayRodando) {
-                    setTimeout(() => coopFinalizar(data.vencedor === 'jogadores'), 500);
-                }
-                return;
-            }
-
             if (coopRole === 'criador' && data.oponente?.heroiClass && !coopP1Atualizado) {
                 coopP1Atualizado = true;
                 if (players[1]) {
@@ -2464,13 +2457,34 @@ function coopInstalarListener() {
             const eventos = data.estadoJogo?.eventosTurno || [];
             const eventosHash = JSON.stringify(eventos);
 
-            if (eventos.length > 0 && eventosHash !== ultimoEventoHash && !coopReplayRodando) {
-                ultimoEventoHash = eventosHash;
-                const meuUid = coopMeuUid();
-                const eventosOutros = eventos.filter(e => e.uid && e.uid !== meuUid);
-                if (eventosOutros.length > 0) {
+            if (eventos.length > 0 && eventosHash !== ultimoEventoHash) {
+                while (coopReplayRodando && window._coopMode) {
+                    await coopSleep(100);
+                }
+                if (eventosHash !== ultimoEventoHash && window._coopMode) {
+                    ultimoEventoHash = eventosHash;
                     await coopReproduzirEventos(eventos);
                 }
+            }
+
+            if (data.status === 'concluida') {
+                const concluirAposReplay = async () => {
+                    let tentativasReplay = 0;
+                    while (coopReplayRodando && tentativasReplay < 120) {
+                        await coopSleep(250);
+                        tentativasReplay++;
+                    }
+                    if (coopReplayRodando) {
+                        console.warn('[coop] Replay ainda ativo após 30s; finalizando partida.');
+                    }
+                    if (!coopFinalizando && window._coopMode) {
+                        await coopFinalizar(data.vencedor === 'jogadores');
+                    }
+                };
+                concluirAposReplay().catch(e => {
+                    console.error('[coop] Falha ao finalizar partida concluída:', e);
+                });
+                return;
             }
 
             // =========================================================
@@ -2993,6 +3007,15 @@ async function coopFinalizar(vitoria) {
     }
 
     const conteudoConcluido = coopContent;
+    const salaConcluida = coopRoomData;
+    const salaConcluidaId = coopRoomId;
+    const raidIdDaSala = typeof salaConcluida?.fase === 'string'
+        && salaConcluida.fase.startsWith('Raid:')
+        ? salaConcluida.fase.slice('Raid:'.length)
+        : null;
+    const raidId = conteudoConcluido?.type === 'raid-regional'
+        ? (conteudoConcluido.raidId || window.raidAtual || raidIdDaSala)
+        : (window._raidMode ? window.raidAtual : raidIdDaSala);
 
     // ⭐ FIX sala fantasma: garante que a sala seja marcada como concluída
     // (em coop de eventos, o motor cuida da tela mas a sala ficava aberta)
@@ -3011,8 +3034,23 @@ async function coopFinalizar(vitoria) {
 
     const finalizarPeloMotorEvento = ['selados', 'nacoes'].includes(conteudoConcluido?.type)
         && typeof window.eventoFinalizarPartida === 'function';
-    const finalizarPeloMotorRaid = conteudoConcluido?.type === 'raid-regional'
+    const finalizarPeloMotorRaid = !!raidId
         && typeof window.raidMostrarTelaFinal === 'function';
+    let resultadoRaidCoop = null;
+    if (finalizarPeloMotorRaid && !window.raidAtual) {
+        window.raidAtual = raidId;
+    }
+    if (finalizarPeloMotorRaid && vitoria) {
+        if (typeof window.raidAplicarRecompensaCoop === 'function') {
+            resultadoRaidCoop = window.raidAplicarRecompensaCoop(
+                salaConcluida?.raidReward,
+                salaConcluidaId
+            );
+        } else {
+            console.error('[coop] Helper de recompensa da Raid Coop não carregado.');
+        }
+    }
+
     if (finalizarPeloMotorEvento && typeof window.eventoFinalizarPartida === 'function') {
         await window.eventoFinalizarPartida(vitoria, false);
         window._eventoMode = false;
@@ -3075,8 +3113,19 @@ async function coopFinalizar(vitoria) {
     if (btn) btn.remove();
 
     if (finalizarPeloMotorRaid) {
-        const cfg = window.raidGetConfig(conteudoConcluido.raidId);
-        window.raidMostrarTelaFinal(vitoria, cfg, []);
+        const cfg = window.raidGetConfig(raidId);
+        const cfgFinal = vitoria
+            ? {
+                ...cfg,
+                recompensaXP: resultadoRaidCoop?.xp || 0,
+                recompensaOuro: resultadoRaidCoop?.gold || 0,
+            }
+            : cfg;
+        window.raidMostrarTelaFinal(
+            vitoria,
+            cfgFinal,
+            vitoria ? (resultadoRaidCoop?.drops || []) : []
+        );
     } else if (!finalizarPeloMotorEvento && typeof showStoryScreen === 'function') {
         showStoryScreen();
         setTimeout(() => {

@@ -2001,7 +2001,7 @@ async function raidIniciarBatalha(raidId) {
 })();
 
 // -----------------------------------------------------------------
-// Drop de raid (em coop) — só quem iniciou a sala recebe drop
+// Resultado e drops da Raid Coop são compartilhados entre os dois jogadores.
 // -----------------------------------------------------------------
 async function raidProcessarMorteBossCoop() {
     if (coopProcessandoMorteBoss) return;
@@ -2013,56 +2013,44 @@ async function raidProcessarMorteBossCoop() {
         await raidSleep(800);
 
         const cfg = raidGetConfig(window.raidAtual);
+        if (!cfg) throw new Error(`Configuração de raid inválida: ${window.raidAtual}`);
+
         const drops = [];
-
-        // Drop: apenas o criador recebe (ele pagou a entrada)
-        if (cfg && coopRole === 'criador') {
-            if (window._regionalRaidContext) {
-                raidCreditarRecompensa(cfg.recompensaXP || 0, cfg.recompensaOuro || 0);
-                if (typeof window.onRegionalRaidVictory === 'function') {
-                    window._regionalRaidWonEquipment = window.onRegionalRaidVictory(cfg);
-                }
-                if (typeof window.registrarConhecimentoRaid === 'function') {
-                    window._regionalRaidKnowledgeResult = window.registrarConhecimentoRaid(cfg.id);
-                }
-            }
-            if (cfg.fragmentoComum) {
-                const qtd = 1 + Math.floor(Math.random() * 3);
-                drops.push({ id: cfg.fragmentoComum, qty: qtd });
-                if (typeof addMaterial === 'function') addMaterial(cfg.fragmentoComum, qtd);
-            }
-            if (cfg.fragmentoRaro && Math.random() < 0.30) {
-                drops.push({ id: cfg.fragmentoRaro, qty: 1 });
-                if (typeof addMaterial === 'function') addMaterial(cfg.fragmentoRaro, 1);
-            }
-            if (typeof saveStoryProgress === 'function') saveStoryProgress();
+        if (cfg.fragmentoComum) {
+            drops.push({ id: cfg.fragmentoComum, qty: 1 + Math.floor(Math.random() * 3) });
         }
-
-        if (cfg && coopRole === 'criador' && window._regionalRaidContext
-            && typeof window.registrarRegionalRaidVictory === 'function') {
-            window.registrarRegionalRaidVictory(cfg.id, STORY_PROGRESS.raidAttempts?.[cfg.id]?.difficulty
-                || window._regionalRaidDifficulty || 'normal');
+        if (cfg.fragmentoRaro && Math.random() < 0.30) {
+            drops.push({ id: cfg.fragmentoRaro, qty: 1 });
         }
+        const recompensaRaid = {
+            raidId: cfg.id,
+            xp: Number(cfg.recompensaXP) || 0,
+            gold: Number(cfg.recompensaOuro) || 0,
+            drops,
+            regional: window._regionalRaidContext === true,
+            difficulty: coopRoomData?.dificuldade
+                || STORY_PROGRESS.raidAttempts?.[cfg.id]?.difficulty
+                || window._regionalRaidDifficulty
+                || 'normal',
+        };
 
         if (typeof showPurificacao === 'function') {
             try { await showPurificacao(boss.type, boss.x, boss.y, false); } catch (e) {}
         }
 
         // Publica vitória
-        if (coopRoomId) {
-            try {
-                await fbDb.collection(COOP_ROOMS).doc(coopRoomId).update({
-                    status: 'concluida',
-                    vencedor: 'jogadores',
-                    drops: drops,
-                    'estadoJogo.boss': {
-                        x: boss.x, y: boss.y, hp: boss.hp, maxHp: boss.maxHp,
-                        type: boss.type, dead: true,
-                    },
-                    atualizadaEm: firebase.firestore.FieldValue.serverTimestamp(),
-                });
-            } catch (e) {}
-        }
+        if (!coopRoomId) throw new Error('Não há sala Coop para publicar o resultado da Raid.');
+        await fbDb.collection(COOP_ROOMS).doc(coopRoomId).update({
+            status: 'concluida',
+            vencedor: 'jogadores',
+            drops: drops,
+            raidReward: recompensaRaid,
+            'estadoJogo.boss': {
+                x: boss.x, y: boss.y, hp: boss.hp, maxHp: boss.maxHp,
+                type: boss.type, dead: true,
+            },
+            atualizadaEm: firebase.firestore.FieldValue.serverTimestamp(),
+        });
 
         coopPartidaConcluida = true;
     } catch (e) {
@@ -2071,6 +2059,91 @@ async function raidProcessarMorteBossCoop() {
         coopProcessandoMorteBoss = false;
     }
 }
+
+function raidAplicarRecompensaCoop(resultado, roomId) {
+    if (!resultado || !roomId
+        || (window.raidAtual && resultado.raidId !== window.raidAtual)) {
+        console.error('[raid] Resultado Coop ausente ou incompatível; recompensa não aplicada.', resultado);
+        return null;
+    }
+
+    const cfg = raidGetConfig(resultado.raidId);
+    const xp = Number(resultado.xp);
+    const gold = Number(resultado.gold);
+    if (!cfg || !Number.isFinite(xp) || xp < 0 || xp > 1000000
+        || !Number.isFinite(gold) || gold < 0 || gold > 1000000
+        || !Array.isArray(resultado.drops)) {
+        console.error('[raid] Resultado Coop inválido; recompensa não aplicada.', resultado);
+        return null;
+    }
+
+    const vistos = new Set();
+    const drops = [];
+    for (const drop of resultado.drops) {
+        const comumValido = drop?.id === cfg.fragmentoComum
+            && Number.isInteger(drop.qty) && drop.qty >= 1 && drop.qty <= 3;
+        const raroValido = drop?.id === cfg.fragmentoRaro
+            && drop.qty === 1;
+        if ((!comumValido && !raroValido) || vistos.has(drop.id)) {
+            console.error('[raid] Drop Coop inválido; recompensa não aplicada.', drop);
+            return null;
+        }
+        vistos.add(drop.id);
+        drops.push({ id: drop.id, qty: drop.qty });
+    }
+
+    if (typeof STORY_PROGRESS === 'undefined' || !STORY_PROGRESS.inventory) {
+        console.error('[raid] Save não está pronto; recompensa Coop não aplicada.');
+        return null;
+    }
+
+    const claims = Array.isArray(STORY_PROGRESS.coopRaidRewardClaims)
+        ? STORY_PROGRESS.coopRaidRewardClaims
+        : [];
+    const jaResgatada = claims.includes(roomId);
+    window._regionalRaidWonEquipment = null;
+    window._regionalRaidKnowledgeResult = null;
+
+    if (!jaResgatada) {
+        STORY_PROGRESS.totalXP = (Number(STORY_PROGRESS.totalXP) || 0) + xp;
+        STORY_PROGRESS.gold = Math.max(0, (Number(STORY_PROGRESS.gold) || 0) + gold);
+        drops.forEach(drop => addMaterial(drop.id, drop.qty));
+        STORY_PROGRESS.coopRaidRewardClaims = [...claims.slice(-99), roomId];
+
+        if (resultado.regional === true) {
+            if (typeof window.onRegionalRaidVictory === 'function') {
+                try {
+                    window._regionalRaidWonEquipment = window.onRegionalRaidVictory(cfg);
+                } catch (e) {
+                    console.error('[raid] Falha ao conceder equipamento regional Coop:', e);
+                }
+            }
+            if (typeof window.registrarConhecimentoRaid === 'function') {
+                try {
+                    window._regionalRaidKnowledgeResult = window.registrarConhecimentoRaid(cfg.id);
+                } catch (e) {
+                    console.error('[raid] Falha ao registrar conhecimento regional Coop:', e);
+                }
+            }
+            if (typeof window.registrarRegionalRaidVictory === 'function') {
+                try {
+                    window.registrarRegionalRaidVictory(
+                        cfg.id,
+                        ['normal', 'dificil', 'pesadelo'].includes(resultado.difficulty)
+                            ? resultado.difficulty
+                            : 'normal'
+                    );
+                } catch (e) {
+                    console.error('[raid] Falha ao registrar vitória regional Coop:', e);
+                }
+            }
+        }
+        if (typeof saveStoryProgress === 'function') saveStoryProgress();
+    }
+
+    return { xp, gold, drops, jaResgatada };
+}
+window.raidAplicarRecompensaCoop = raidAplicarRecompensaCoop;
 
 // -----------------------------------------------------------------
 // Helpers de economia
