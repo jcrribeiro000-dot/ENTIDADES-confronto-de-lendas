@@ -400,6 +400,9 @@ window._raidFinalizando = false;
 window._raidResolvingHeroAction = false;
 window._raidPendingSkill = null;
 window._raidBossSnapshot = null;
+window._raidGridSnapshot = null;
+window._raidAddedSprite = null;
+window._raidGridSnapshotHookInstalled = false;
 
 // -----------------------------------------------------------------
 // Ocupação de tiles
@@ -487,6 +490,7 @@ function raidSalvarSnapshotBoss() {
     window._raidBossSnapshot = {
         type: boss.type, hp: boss.hp, maxHp: boss.maxHp,
         x: boss.x, y: boss.y, dead: boss.dead,
+        _corruptedTriggered: boss._corruptedTriggered === true,
     };
 }
 
@@ -497,6 +501,62 @@ function raidRestaurarSnapshotBoss() {
     delete boss.size; delete boss.sizeH; delete boss.sizeV;
     delete boss.isBoss; delete boss.raidId; delete boss.nome;
     window._raidBossSnapshot = null;
+}
+
+function raidSalvarSnapshotGrid() {
+    if (window._raidGridSnapshot || !Array.isArray(grid)) return;
+    const tiles = document.querySelectorAll('#grid .tile');
+    window._raidGridSnapshot = {
+        grid: [...grid],
+        amulets: Array.isArray(amulets) ? [...amulets] : null,
+        tiles: Array.from(tiles, tile => ({
+            className: tile.className,
+            innerHTML: tile.innerHTML,
+        })),
+    };
+}
+
+function raidInstalarSnapshotGridInitGame() {
+    const original = window.initGame;
+    if (window._raidGridSnapshotHookInstalled || typeof original !== 'function') return;
+
+    const wrapped = async function(...args) {
+        const result = await original.apply(this, args);
+        if (window._raidMode) raidSalvarSnapshotGrid();
+        return result;
+    };
+    window.initGame = wrapped;
+    window._raidGridSnapshotHookInstalled = true;
+}
+
+function raidRestaurarSnapshotGrid() {
+    const snapshot = window._raidGridSnapshot;
+    if (!snapshot) return;
+
+    if (Array.isArray(grid) && Array.isArray(snapshot.grid)) {
+        grid.splice(0, grid.length, ...snapshot.grid);
+    }
+    if (Array.isArray(amulets) && Array.isArray(snapshot.amulets)) {
+        amulets.splice(0, amulets.length, ...snapshot.amulets);
+    }
+
+    const tiles = document.querySelectorAll('#grid .tile');
+    snapshot.tiles.forEach((state, index) => {
+        const tile = tiles[index];
+        if (!tile) return;
+        tile.className = state.className;
+        tile.innerHTML = state.innerHTML;
+    });
+    window._raidGridSnapshot = null;
+}
+
+function raidRemoverCapituloTemporario() {
+    const chapter = typeof STORY_CHAPTERS !== 'undefined' ? STORY_CHAPTERS[99] : null;
+    if (chapter?.name === 'Raid'
+        && chapter.phases?.length === 1
+        && chapter.phases[0]?.id === 'raid_solo') {
+        delete STORY_CHAPTERS[99];
+    }
 }
 
 // -----------------------------------------------------------------
@@ -523,7 +583,9 @@ function raidConfigurarBossGlobal(cfg) {
     window.raidBosses = [boss];
 
     if (typeof SPRITES !== 'undefined' && !SPRITES[boss.type]) {
-        SPRITES[boss.type] = 'data:image/gif;base64,R0lGODlhAQABAIAAAAAAAP///yH5BAEAAAAALAAAAAABAAEAAAIBRAA7';
+        const transparentSprite = 'data:image/gif;base64,R0lGODlhAQABAIAAAAAAAP///yH5BAEAAAAALAAAAAABAAEAAAIBRAA7';
+        SPRITES[boss.type] = transparentSprite;
+        window._raidAddedSprite = { type: boss.type, value: transparentSprite };
     }
 }
 
@@ -677,18 +739,41 @@ function raidLimparEstado() {
     window.raidBossRefGlobal = null;
     window._raidFinalizando = false;
     window._raidResolvingHeroAction = false;
+    window._raidTurnoRodando = false;
+    window._lampiaoTurnoPerfeito = false;
+    window._lampiaoSoloSagradoBonus = 0;
     if (window._raidPendingSkill) raidClearSkillWarning(window._raidPendingSkill.tiles);
     window._raidPendingSkill = null;
 
     raidLimparCorrupcaoSilenciosa();
     raidRestaurarSnapshotBoss();
+    raidRestaurarSnapshotGrid();
+    raidRemoverCapituloTemporario();
+    if (window._raidAddedSprite
+        && typeof SPRITES !== 'undefined'
+        && SPRITES[window._raidAddedSprite.type] === window._raidAddedSprite.value) {
+        delete SPRITES[window._raidAddedSprite.type];
+    }
+    window._raidAddedSprite = null;
+    window._regionalRaidContext = false;
+    window._regionalRaidWonEquipment = null;
+    window._regionalRaidKnowledgeResult = null;
 
     const board = document.getElementById('board');
     if (board) {
         board.querySelectorAll('.token.raid-boss-token, .token.raid-animal, .token.raid-raiz').forEach(t => t.remove());
         const tokOriginal = document.getElementById('tokenBoss');
-        if (tokOriginal) tokOriginal.style.display = '';
+        if (tokOriginal) {
+            tokOriginal.style.display = '';
+            tokOriginal.style.visibility = '';
+        }
     }
+    document.querySelectorAll('#grid .tile.raid-danger-telegraph').forEach(tile => {
+        tile.classList.remove('raid-danger-telegraph');
+        tile.removeAttribute('aria-label');
+    });
+    const gridElement = document.getElementById('grid');
+    if (gridElement) gridElement.classList.remove('raid-skill-impact');
 
     const bossSection = document.getElementById('bossSectionWrapper');
     if (bossSection) bossSection.style.display = '';
@@ -697,6 +782,7 @@ function raidLimparEstado() {
     const bossTitle = document.querySelector('#bossSectionWrapper .status-section-title');
     if (bossTitle) bossTitle.textContent = 'Boss';
 }
+raidRemoverCapituloTemporario();
 
 console.log('✅ raid.js V5.0 — Bloco 2/5 (2×2 + estado) carregado.');
 // =================================================================
@@ -707,6 +793,21 @@ console.log('✅ raid.js V5.0 — Bloco 2/5 (2×2 + estado) carregado.');
 const RAID_SKILLS = {};
 
 function raidSleep(ms) { return new Promise(r => setTimeout(r, ms)); }
+
+function raidRegistrarEventoCoop(evento) {
+    if (!window._coopMode || typeof coopCapturandoEventosBoss === 'undefined'
+        || !coopCapturandoEventosBoss || typeof coopBufferEventosBoss === 'undefined'
+        || !Array.isArray(coopBufferEventosBoss)) return;
+
+    const role = typeof coopRole !== 'undefined' ? coopRole : null;
+    if (role !== 'oponente') return;
+    coopBufferEventosBoss.push({
+        ...evento,
+        uid: typeof coopMeuUid === 'function' ? coopMeuUid() : null,
+        role,
+        em: Date.now(),
+    });
+}
 
 // -----------------------------------------------------------------
 // Helpers de dano
@@ -724,6 +825,13 @@ function raidApplyDmgHero(hero, danoBase, skillCfg) {
             danoFinal = danoBase * 2;
         }
     }
+    raidRegistrarEventoCoop({
+        tipo: 'raid_damage',
+        alvoId: hero.id,
+        alvoX: hero.x,
+        alvoY: hero.y,
+        dmg: danoFinal,
+    });
     if (typeof applyDmg === 'function') applyDmg(hero, danoFinal);
 }
 
@@ -835,6 +943,15 @@ function raidAplicarEstadoCoop(state) {
 }
 
 function raidApplySkillImpact(tiles, options) {
+    raidRegistrarEventoCoop({
+        tipo: 'raid_skill_impact',
+        skillId: options?.skillId || '',
+        tiles: (tiles || []).map(tile => ({ x: tile.x, y: tile.y })),
+        impactScale: options?.impactScale || 1.25,
+        impactEffect: options?.impactEffect || 'impact',
+        impactClass: options?.impactClass || 'fx-impact',
+    });
+
     const gridElement = document.getElementById('grid');
     if (gridElement) {
         gridElement.classList.remove('raid-skill-impact');
@@ -876,6 +993,37 @@ function raidApplySkillImpact(tiles, options) {
             }
         }, Math.min(index * 28, 280));
     });
+}
+
+async function raidReproduzirMovimentoBoss(evento) {
+    const bossIndex = Number.isInteger(evento.bossIndex) ? evento.bossIndex : 0;
+    const raidBoss = raidGetBosses()[bossIndex];
+    if (!raidBoss) return;
+    raidBoss.x = evento.x;
+    raidBoss.y = evento.y;
+
+    const s = (typeof getStep === 'function') ? getStep() : 59;
+    let token = document.getElementById(`raidBossToken_${bossIndex}`);
+    if (!token) {
+        raidRenderBosses();
+        token = document.getElementById(`raidBossToken_${bossIndex}`);
+    }
+    if (token) {
+        token.style.transition = 'left 0.16s, top 0.16s';
+        token.style.left = (evento.x * s + 8) + 'px';
+        token.style.top = (evento.y * s + 8) + 'px';
+    }
+    await raidSleep(Number(evento.duration) || 160);
+}
+
+async function raidReproduzirSkillImpact(evento) {
+    raidApplySkillImpact(evento.tiles, {
+        skillId: evento.skillId,
+        impactScale: evento.impactScale,
+        impactEffect: evento.impactEffect,
+        impactClass: evento.impactClass,
+    });
+    await raidSleep(400);
 }
 
 async function raidTelegraphSkill(skill, tiles, options) {
@@ -1730,6 +1878,13 @@ async function raidTurnoBoss() {
             const esc = validos[Math.floor(Math.random() * validos.length)];
             b.x += esc.dx; b.y += esc.dy;
             raidAtualizarTokenBoss();
+            raidRegistrarEventoCoop({
+                tipo: 'raid_boss_move',
+                bossIndex: raidGetBosses().indexOf(b),
+                x: b.x,
+                y: b.y,
+                duration: 160,
+            });
             await raidSleep(160);
         }
     }
@@ -1858,6 +2013,7 @@ function raidPrepararModoRaid(raidId) {
     if (!cfg) return false;
     if (typeof window.validarRaidMensal === 'function' && !window.validarRaidMensal(raidId)) return false;
 
+    raidInstalarSnapshotGridInitGame();
     raidLimparCorrupcaoSilenciosa();
 
     window._raidMode = true;
@@ -2045,6 +2201,7 @@ async function raidProcessarMorteBossCoop() {
             vencedor: 'jogadores',
             drops: drops,
             raidReward: recompensaRaid,
+            'estadoJogo.eventosTurno': [...coopEventosTurno],
             'estadoJogo.boss': {
                 x: boss.x, y: boss.y, hp: boss.hp, maxHp: boss.maxHp,
                 type: boss.type, dead: true,
@@ -2052,6 +2209,7 @@ async function raidProcessarMorteBossCoop() {
             atualizadaEm: firebase.firestore.FieldValue.serverTimestamp(),
         });
 
+        coopEventosTurno = [];
         coopPartidaConcluida = true;
     } catch (e) {
         console.error('[raid] Erro em raidProcessarMorteBossCoop:', e);
@@ -2436,23 +2594,6 @@ async function raidIniciarSoloViaCoop(raidId, options = {}) {
             playerConfigs[1].class = partnerClass;
             playerConfigs[1].name = STORY_HERO_CLASSES[partnerClass]?.displayName || partnerClass;
         }
-    }
-
-    // Inicia a batalha (usa startStoryPhase com uma fase falsa)
-    if (typeof startStoryPhase === 'function') {
-        // Cria uma fase fake temporária
-        const fakeChapter = 99;
-        if (!STORY_CHAPTERS[fakeChapter]) {
-            STORY_CHAPTERS[fakeChapter] = {
-                id: fakeChapter, name: 'Raid', description: 'Raid',
-                capa: '', phases: [{
-                    id: 'raid_solo', name: cfg.nome, bg: '', enemies: [],
-                    description: cfg.descricao, reward: { xp: cfg.recompensaXP, gold: cfg.recompensaOuro }
-                }]
-            };
-        }
-        // Não chama startStoryPhase (que tenta rodar IA de história).
-        // Chama initGame direto:
     }
 
     // Chama initGame direto
@@ -3646,6 +3787,8 @@ window.raidEmoji = raidEmoji;
 window.raidGetConfig = raidGetConfig;
 window.raidApplySkill = raidApplySkill;
 window.raidTurnoBoss = raidTurnoBoss;
+window.raidReproduzirMovimentoBoss = raidReproduzirMovimentoBoss;
+window.raidReproduzirSkillImpact = raidReproduzirSkillImpact;
 window.raidCapturarEstadoCoop = raidCapturarEstadoCoop;
 window.raidAplicarEstadoCoop = raidAplicarEstadoCoop;
 window.raidLimparEstado = raidLimparEstado;

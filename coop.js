@@ -1146,6 +1146,8 @@ function coopHandleSelect(idx) {
             tipo: 'skill',
             x: idx % 8,
             y: Math.floor(idx / 8),
+            elemento: p.element,
+            heroClass: p.class,
             em: Date.now(),
         });
 
@@ -1214,8 +1216,6 @@ async function coopExecuteAction() {
         await coopPublicarEstado();
         return;
     }
-
-    coopEventosTurno = [];
 
     try {
         await coopExecutarAcaoManual(active);
@@ -1323,14 +1323,6 @@ async function coopExecutarAcaoManual(active) {
                 if (typeof playSfx === 'function') playSfx('atkg');
                 coopApplyDmg(target, totalAtk);
                 if (typeof spawnSwordEffect === 'function') spawnSwordEffect(target.x, target.y);
-
-                coopRegistrarEvento({
-                    tipo: 'attack',
-                    dmg: totalAtk,
-                    alvoX: target.x,
-                    alvoY: target.y,
-                    em: Date.now(),
-                });
             }
         };
         dealDmg();
@@ -1382,14 +1374,6 @@ async function coopExecutarAcaoManual(active) {
             if (typeof window.seloDivinoAtaqueExtra === 'function') {
                 window.seloDivinoAtaqueExtra(active, target, totalAtk + extra, coopApplyDmg);
             }
-
-            coopRegistrarEvento({
-                tipo: 'attack',
-                dmg: totalAtk + extra,
-                alvoX: target.x,
-                alvoY: target.y,
-                em: Date.now(),
-            });
         }
     }
 
@@ -1402,10 +1386,20 @@ async function coopExecutarAcaoManual(active) {
 
     if (isBravely) {
         if (typeof showBravelyAnimation === 'function') await showBravelyAnimation(active.class);
+        const hpAntesPA = Number(target.hp) || 0;
+        const eventosAntesPA = coopEventosTurno.length;
         if (typeof triggerBravelyChain === 'function') await triggerBravelyChain(active, target, totalAtk);
 
         coopRegistrarEvento({
             tipo: 'bravely',
+            heroClass: active.class,
+            sourceX: active.x,
+            sourceY: active.y,
+            targetX: target.x,
+            targetY: target.y,
+            dmg: Math.max(0, hpAntesPA - (Number(target.hp) || 0)),
+            damageCaptured: coopEventosTurno.slice(eventosAntesPA)
+                .some(evento => evento.tipo === 'attack'),
             em: Date.now(),
         });
     }
@@ -1435,6 +1429,26 @@ function coopApplyDmg(t, amt) {
     if (t.dead) return;
 
     t.hp -= amt;
+    if (window._coopMode && typeof boss !== 'undefined' && t === boss) {
+        const active = players[coopMeuIdx()];
+        const role = active && typeof STORY_HERO_CLASSES !== 'undefined'
+            ? STORY_HERO_CLASSES[active.class]?.role
+            : null;
+        const attackType = active?.class === 'Caipora' || role === 'Arqueiro'
+            ? 'arrow'
+            : role === 'Mago' ? 'magic' : 'melee';
+        coopRegistrarEvento({
+            tipo: 'attack',
+            dmg: amt,
+            alvoX: t.x,
+            alvoY: t.y,
+            sourceX: Number.isInteger(active?.x) ? active.x : 0,
+            sourceY: Number.isInteger(active?.y) ? active.y : 0,
+            heroClass: active?.class || null,
+            attackType,
+            em: Date.now(),
+        });
+    }
     if (typeof showDmgEffect === 'function') showDmgEffect(t.x, t.y, amt);
 
     if (t.hp <= 0) {
@@ -1591,12 +1605,14 @@ async function coopProcessarMorteBoss() {
                 await fbDb.collection(COOP_ROOMS).doc(coopRoomId).update({
                     status: 'concluida',
                     vencedor: 'jogadores',
+                    'estadoJogo.eventosTurno': [...coopEventosTurno],
                     'estadoJogo.boss': {
                         x: boss.x, y: boss.y, hp: boss.hp, maxHp: boss.maxHp,
                         type: boss.type, dead: true,
                     },
                     atualizadaEm: firebase.firestore.FieldValue.serverTimestamp(),
                 });
+                coopEventosTurno = [];
                 coopLog('Vitória publicada');
             } catch (e) {
                 console.error('[coop] Erro ao publicar vitória:', e);
@@ -1869,6 +1885,7 @@ async function coopRodarBossP2() {
         if (boss.dead) {
             coopLog('Boss morreu durante o turno do P2.');
             coopEnemyAlreadyDead = true;
+            coopEventosTurno.push(...coopBufferEventosBoss);
 
             // Se ainda não processou a morte, processa agora
             if (!coopProcessandoMorteBoss && !coopPartidaConcluida) {
@@ -1880,7 +1897,7 @@ async function coopRodarBossP2() {
         }
 
         // Verifica movimento final
-        if (boss.x !== bossXAntes || boss.y !== bossYAntes) {
+        if (!window._raidMode && (boss.x !== bossXAntes || boss.y !== bossYAntes)) {
             const jaTemMovimentoFinal = coopBufferEventosBoss.some(
                 e => e.tipo === 'boss_move' && e.x === boss.x && e.y === boss.y
             );
@@ -1945,7 +1962,10 @@ async function coopRodarBossP2() {
             const antes = hpAntes[i];
             if (!antes) return;
             const dmgTomado = antes.hp - p.hp;
-            if (dmgTomado > 0) {
+            const raidDamageCaptured = window._raidMode
+                && eventosBoss.some(evento => evento.tipo === 'raid_damage'
+                    && evento.alvoId === p.id);
+            if (dmgTomado > 0 && !raidDamageCaptured) {
                 eventosBoss.push({
                     tipo: 'boss_attack',
                     alvoId: p.id,
@@ -2241,13 +2261,45 @@ async function coopReproduzirEventoIndividual(evento) {
         }
 
         case 'attack': {
+            const source = {
+                x: Number.isFinite(evento.sourceX) ? evento.sourceX : 0,
+                y: Number.isFinite(evento.sourceY) ? evento.sourceY : 0,
+                class: evento.heroClass,
+            };
+            const target = { x: evento.alvoX, y: evento.alvoY };
+            if (evento.attackType === 'arrow' && typeof spawnArrowProjectile === 'function') {
+                await spawnArrowProjectile(source, target);
+            } else if (evento.attackType === 'magic' && typeof spawnProjectile === 'function') {
+                await spawnProjectile(source, target, 'Magic');
+            } else if (typeof spawnSwordEffect === 'function') {
+                spawnSwordEffect(evento.alvoX, evento.alvoY);
+            }
             if (typeof showDmgEffect === 'function') {
                 showDmgEffect(evento.alvoX, evento.alvoY, evento.dmg);
             }
-            if (typeof spawnSwordEffect === 'function') {
-                spawnSwordEffect(evento.alvoX, evento.alvoY);
+            await coopSleep(250);
+            break;
+        }
+
+        case 'raid_boss_move': {
+            if (typeof window.raidReproduzirMovimentoBoss === 'function') {
+                await window.raidReproduzirMovimentoBoss(evento);
             }
-            await coopSleep(300);
+            break;
+        }
+
+        case 'raid_skill_impact': {
+            if (typeof window.raidReproduzirSkillImpact === 'function') {
+                await window.raidReproduzirSkillImpact(evento);
+            }
+            break;
+        }
+
+        case 'raid_damage': {
+            if (typeof showDmgEffect === 'function') {
+                showDmgEffect(evento.alvoX, evento.alvoY, evento.dmg);
+            }
+            await coopSleep(250);
             break;
         }
 
@@ -2351,8 +2403,17 @@ async function coopReproduzirEventoIndividual(evento) {
         }
 
         case 'bravely': {
+            const heroClass = evento.heroClass
+                || players[evento.role === 'criador' ? 0 : 1]?.class;
+            if (typeof showBravelyAnimation === 'function') {
+                await showBravelyAnimation(heroClass);
+            }
             if (typeof showPoderAncestralEffect === 'function') {
                 showPoderAncestralEffect();
+            }
+            if (!evento.damageCaptured && Number(evento.dmg) > 0
+                && typeof showDmgEffect === 'function') {
+                showDmgEffect(evento.targetX, evento.targetY, evento.dmg);
             }
             await coopSleep(1000);
             break;
@@ -2785,6 +2846,7 @@ function coopEhMeuTurno() {
 // =================================================================
 async function coopSairParaAldeia() {
     const leavingContent = coopContent;
+    const leavingRaid = window._raidMode === true;
     if (typeof stopAllAudio === 'function') {
         try { stopAllAudio(); } catch(e) {}
     }
@@ -2808,10 +2870,8 @@ async function coopSairParaAldeia() {
             window._nacaoAtivo = false;
             window._nacaoBatalha = { ativa: false };
         }
-    } else if (leavingContent?.type === 'raid-regional'
-        && typeof window.raidLimparEstado === 'function') {
+    } else if (leavingRaid && typeof window.raidLimparEstado === 'function') {
         window.raidLimparEstado();
-        window._regionalRaidContext = false;
         ['raidBadge', 'raidBanner', 'raidResumo'].forEach(id => {
             document.getElementById(id)?.remove();
         });
@@ -3151,7 +3211,7 @@ async function coopFinalizar(vitoria) {
         window.updateVisuals = function() {
             const r = _origUpdate.apply(this, arguments);
 
-            if (coopCapturandoEventosBoss && window._coopMode && boss) {
+            if (coopCapturandoEventosBoss && window._coopMode && !window._raidMode && boss) {
                 if (ultimoBossX !== boss.x || ultimoBossY !== boss.y) {
                     if (ultimoBossX !== null) {
                         coopBufferEventosBoss.push({
@@ -4204,12 +4264,14 @@ console.log('✅ coop.js V8.5 (boss não renasce + skills sem duplicata + IA rod
                         await fbDb.collection(COOP_ROOMS).doc(coopRoomId).update({
                             status: 'concluida',
                             vencedor: 'jogadores',
+                            'estadoJogo.eventosTurno': [...coopEventosTurno],
                             'estadoJogo.boss': {
                                 x: boss.x, y: boss.y, hp: boss.hp, maxHp: boss.maxHp,
                                 type: boss.type, dead: true,
                             },
                             atualizadaEm: firebase.firestore.FieldValue.serverTimestamp(),
                         });
+                        coopEventosTurno = [];
                         coopLog('[V8.7] Vitória publicada');
                     } catch (e) {
                         console.error('[V8.7] Erro ao publicar vitória:', e);
