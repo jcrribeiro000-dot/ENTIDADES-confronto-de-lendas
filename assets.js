@@ -39,16 +39,16 @@ const A_SPRITES = {
     ArrowFX:       'https://i.imgur.com/3Vxt7Ri.png',  // ✓
     MagicFX:       'https://i.imgur.com/XKRYqtf.png',  // ✓
     BiteFX:        'https://i.imgur.com/NzruuNb.png',  // ✓
-    RockFX:        'https://cdn-icons-png.flaticon.com/128/12912/12912366.png', // ✓
-    FireballFX:    'https://cdn-icons-png.flaticon.com/512/1163/1163657.png',   // ✓
+    RockFX:        'https://i.imgur.com/QPE9w4W.png', // ✓
+    FireballFX:    'https://i.imgur.com/hfFrcgP.png',   // ✓
     ClawFX:        'https://i.imgur.com/g49gBYb.png',  // ✓
     PotionFX:      'https://i.imgur.com/1ngilGX.png',  // ✓
     PoisonFX:      'https://i.imgur.com/1ngilGX.png',  // ✓
-    BrokenHeartFX: 'https://i.imgur.com/gFlYuI5.png',  // ✓
-    ScaryFaceFX:   'https://i.imgur.com/ao8mHA6.png',  // ✓
-    MoonFX:        'https://i.imgur.com/fFNsTAu.png',  // ✓
-    SunFX:         'https://i.imgur.com/CKWHQa3.png',  // ✓
-    VortexFX:      'https://i.imgur.com/XHq6PVm.png',  // ✓
+    BrokenHeartFX: 'https://i.imgur.com/GoLjr2u.png',  // ✓
+    ScaryFaceFX:   'https://i.imgur.com/Dcszl1f.png',  // ✓
+    MoonFX:        'https://i.imgur.com/RiNuyUX.png',  // ✓
+    SunFX:         'https://i.imgur.com/xG9F4lW.png',  // ✓
+    VortexFX:      'https://i.imgur.com/gbmTzUR.png',  // ✓
     Muiraquita:    'https://i.imgur.com/WAWqKeB.png',  // ✓
 
     // ---- Bravely (base) ----
@@ -592,6 +592,7 @@ const A_RAID_ASSETS = {
         minhocao_pantanal: { sprite: 'https://i.imgur.com/1XqeIii.gif', emoji: '🐉' },
         minuano:           { sprite: 'https://i.imgur.com/NxWduZB.gif', emoji: '🌬️' },
         guajara:           { sprite: 'https://i.imgur.com/1UY6U3A.gif', emoji: '🦀' },
+        lampiao:           { sprite: 'https://i.imgur.com/IGuB1mp.gif', emoji: '🤠' },
     },
     skills: {
         norato_correnteza: { sprite: '', emoji: '🌊', sound: 'iara1' },
@@ -608,6 +609,8 @@ const A_RAID_ASSETS = {
         minuano_geada:     { sprite: '', emoji: '🌨️', sound: 'minoa2' },
         guajara_mare:      { sprite: '', emoji: '🌊', sound: 'splash' },
         guajara_voragem:   { sprite: '', emoji: '🌀', sound: 'iara2' },
+        lampiao_tiro:      { sprite: '', emoji: '🔫', sound: 'bote' },
+        lampiao_peixeira:  { sprite: 'https://i.imgur.com/jjgVWxa.png', emoji: '🔪', sound: 'bote' },
     },
     // 🔮 Invocações (aliados do chefe). Sprite vazio usa o emoji.
     summons: {
@@ -621,6 +624,7 @@ const A_RAID_ASSETS = {
         raid_minhocao_pantanal_tacape: 'https://i.imgur.com/PA8Brlb.png', raid_minhocao_pantanal_flecha: 'https://i.imgur.com/7FtWwqe.png', raid_minhocao_pantanal_cajado: 'https://i.imgur.com/lzfRf3d.png',
         raid_minuano_tacape: 'https://i.imgur.com/dhuOCzv.png', raid_minuano_flecha: 'https://i.imgur.com/DgYf48H.png', raid_minuano_cajado: 'https://i.imgur.com/F6kSc9f.png',
         raid_guajara_tacape: 'https://i.imgur.com/plDmA0K.png', raid_guajara_flecha: 'https://i.imgur.com/S0Wb5BJ.png', raid_guajara_cajado: 'https://i.imgur.com/gNQ2ah6.png',
+        raid_lampiao_tacape: '', raid_lampiao_flecha: '', raid_lampiao_cajado: '',
     },
     amulets: {
         raid_cobra_norato_amuleto: 'https://i.imgur.com/OgT1407.png',
@@ -630,6 +634,7 @@ const A_RAID_ASSETS = {
         raid_minhocao_pantanal_amuleto: 'https://i.imgur.com/gIcTGes.png',
         raid_minuano_amuleto: 'https://i.imgur.com/MsnHrqO.png',
         raid_guajara_amuleto: 'https://i.imgur.com/u8COBgP.png',
+        raid_lampiao_amuleto: '',
     },
 };
 window.A_RAID_ASSETS = A_RAID_ASSETS;
@@ -1029,6 +1034,7 @@ const A_INTERFACE_BACKGROUNDS = {
     ritual:     { wide: 'https://i.imgur.com/PbCqOwg.jpeg', mobile: 'https://i.imgur.com/rbiOooI.jpeg' },
     bestiario:  { wide: 'https://i.imgur.com/cjAclBV.jpeg', mobile: 'https://i.imgur.com/7qrW4Bh.jpeg' },
     eventos:    { wide: 'https://i.imgur.com/lpUg7TX.jpeg', mobile: 'https://i.imgur.com/cCB8qX5.jpeg' }, // 🌟 TELA PRINCIPAL DE EVENTOS (Hub da Aldeia)
+    perfil:     { wide: '', mobile: '' }, // 👤 TELA DE PERFIL DO JOGADOR (Cole a URL: wide = desktop, mobile = vertical)
 };
 
 // ================================================================
@@ -1258,8 +1264,14 @@ window.showLootNotification = function(title, items) {
     aplicarObj(A_BRAVELY, typeof STORY_BRAVELY_GIFS !== 'undefined' ? STORY_BRAVELY_GIFS : null);
     aplicarObj(A_HERO_PA_IMAGES, typeof STORY_HERO_PA_IMAGES !== 'undefined' ? STORY_HERO_PA_IMAGES : null);
 
+    // RAID_ASSETS nunca é criado em outro arquivo (o que existe é A_RAID_ASSETS).
+    // Sem isso, o bloco abaixo nunca rodava e as armas/amuletos de raid
+    // continuavam sem sprite nas tabelas usadas por getWeaponIcon/getAmuletIcon.
+    if (!window.RAID_ASSETS) {
+        window.RAID_ASSETS = { bosses: {}, skills: {}, summons: {}, weapons: {}, amulets: {} };
+    }
     if (window.RAID_ASSETS) {
-        ['bosses', 'skills', 'weapons', 'amulets'].forEach(section => {
+        ['bosses', 'skills', 'summons', 'weapons', 'amulets'].forEach(section => {
             const target = window.RAID_ASSETS[section] || (window.RAID_ASSETS[section] = {});
             Object.keys(A_RAID_ASSETS[section]).forEach(key => {
                 const value = A_RAID_ASSETS[section][key];

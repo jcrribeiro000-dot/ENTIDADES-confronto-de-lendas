@@ -47,6 +47,8 @@ let coopProcessandoMorteBoss = false;
 let coopPartidaConcluida = false;
 let coopEventosTurno = [];
 let coopReplayRodando = false;
+let coopReplayRoomId = null;
+let coopUltimoEventoHash = '';
 let coopSalasAbertasCache = [];
 let coopUltimoTurnoBossKey = null;
 let coopBossTurnoArmado = false;
@@ -277,6 +279,7 @@ async function coopIniciarConteudo(content, options = {}) {
             faseId: String(content.phaseId),
         };
         await window.eventoIniciarBatalha(`nacao_${content.nacaoId}`, String(content.phaseId));
+        if (coopRoomData?.estadoJogo) coopAplicarEstadoDoRoom(coopRoomData);
         return;
     }
 
@@ -291,6 +294,7 @@ async function coopIniciarConteudo(content, options = {}) {
             isPesadelo: content.bossId === 'pesadelo',
         };
         await window.eventoIniciarBatalha(content.bossId, String(content.phaseId));
+        if (coopRoomData?.estadoJogo) coopAplicarEstadoDoRoom(coopRoomData);
     }
 }
 
@@ -799,6 +803,7 @@ async function coopCriarSala(atoId, faseId, content = null) {
     coopRole = 'criador';
     window._coopRole = 'criador';
     coopRoomId = null;
+    coopRoomData = null;
     coopFaseId = faseId;
     coopAtoId = parseInt(atoId, 10) || 0;
     coopP1Atualizado = false;
@@ -810,6 +815,8 @@ async function coopCriarSala(atoId, faseId, content = null) {
     coopBufferEventosBoss = [];
     coopCapturandoEventosBoss = false;
     coopEnemyAlreadyDead = false;
+    window._corruptionPurificationFor = null;
+    window._coopPurificationNoticeShown = false;
 
     window._coopCriadorHeroClass = (STORY_PROGRESS.selectedHeroes || ['Tupa'])[0];
     window._coopCriadorNome = coopSanitize(localStorage.getItem('coop_player_name') || 'Jogador');
@@ -895,6 +902,14 @@ async function coopEntrarSala(roomId) {
             status: 'turno_maria',
             atualizadaEm: firebase.firestore.FieldValue.serverTimestamp(),
         });
+        room.oponente = {
+            uid: coopUser.uid,
+            nome: meuNome,
+            heroi: meuHeroData.displayName,
+            heroiClass: meuHeroClass,
+            saveName: STORY_CURRENT_SAVE_NAME,
+        };
+        room.status = 'turno_maria';
         coopLog('Entrou na sala:', roomId);
     } catch (e) {
         uiAviso('Erro ao entrar: ' + e.message);
@@ -907,6 +922,7 @@ async function coopEntrarSala(roomId) {
     coopRole = 'oponente';
     window._coopRole = 'oponente';
     coopRoomId = roomId;
+    coopRoomData = room;
     coopFaseId = room.fase;
     coopAtoId = room.ato;
     coopP1Atualizado = false;
@@ -918,6 +934,8 @@ async function coopEntrarSala(roomId) {
     coopBufferEventosBoss = [];
     coopCapturandoEventosBoss = false;
     coopEnemyAlreadyDead = false;
+    window._corruptionPurificationFor = null;
+    window._coopPurificationNoticeShown = false;
     coopBossTurnoArmado = false;
     coopUltimoTurnoBossKey = null;
     window._coopCriadorHeroClass = room.criador.heroiClass;
@@ -1133,10 +1151,50 @@ function coopHandleSelect(idx) {
         return;
     }
 
+    const tileCorrompido = Array.isArray(window._corruptedTiles)
+        && window._corruptedTiles.includes(idx);
+    if (tileCorrompido && window._corruptionPurificationPending
+        && window._corruptionPurificationFor === coopRole) {
+        window._corruptedTiles = window._corruptedTiles.filter(i => i !== idx);
+        window._corruptionPurificationPending = false;
+        window._corruptionPurificationFor = null;
+        window._purifyEligibleTiles = [];
+        document.querySelectorAll('#grid .tile.purify-eligible')
+            .forEach(tile => tile.classList.remove('purify-eligible'));
+        const tiles = document.querySelectorAll('#grid .tile');
+        if (tiles[idx] && typeof createTile === 'function') {
+            tiles[idx].replaceWith(createTile(idx));
+        }
+        coopRegistrarEvento({ tipo: 'purify', x: idx % 8, y: Math.floor(idx / 8), em: Date.now() });
+        if (typeof addLog === 'function') addLog('✨ Purificação gratuita do parceiro!');
+        coopRenderTudo();
+        coopAtualizarUI();
+        return;
+    }
+
+    if (window._corruptionPurificationPending
+        && window._corruptionPurificationFor === coopRole) {
+        if (typeof addLog === 'function') addLog('🌪️ Purifique gratuitamente um tile corrompido antes de jogar.');
+        return;
+    }
+
     if (skillActive) {
         grid[idx] = p.element;
+        if (tileCorrompido) {
+            window._corruptedTiles = window._corruptedTiles.filter(i => i !== idx);
+            window._purifyEligibleTiles = (window._purifyEligibleTiles || []).filter(i => i !== idx);
+            document.querySelectorAll('#grid .tile')[idx]?.classList.remove('purify-eligible');
+            if (window._corruptedTiles.length === 0) {
+                window._corruptionPurificationFor = null;
+                window._corruptionPurificationPending = false;
+            }
+        }
         const tile = document.querySelectorAll('#grid .tile')[idx];
-        if (tile) tile.className = `tile bg-${p.element}`;
+        if (tileCorrompido && tile && typeof createTile === 'function') {
+            tile.replaceWith(createTile(idx));
+        } else if (tile) {
+            tile.className = `tile bg-${p.element}`;
+        }
         p.skillUsed = true;
         skillActive = false;
         document.querySelectorAll('#grid .tile').forEach(t => t.classList.remove('skill-mode'));
@@ -1206,6 +1264,14 @@ async function coopExecuteAction() {
 
     if (!coopEhMeuTurno()) {
         coopLog('executeAction bloqueado: não é meu turno');
+        return;
+    }
+
+    if (window._corruptionPurificationPending
+        && window._corruptionPurificationFor === coopRole
+        && Array.isArray(window._corruptedTiles)
+        && window._corruptedTiles.length > 0) {
+        if (typeof addLog === 'function') addLog('🌪️ Purifique gratuitamente um tile corrompido antes de encerrar o turno.');
         return;
     }
 
@@ -1451,6 +1517,15 @@ function coopApplyDmg(t, amt) {
     }
     if (typeof showDmgEffect === 'function') showDmgEffect(t.x, t.y, amt);
 
+    if (t === boss && !t.dead && t.hp > 0
+        && t.maxHp > 0 && t.hp <= t.maxHp * 0.5
+        && window._coopMode
+        && ['selados', 'nacoes'].includes(coopContent?.type)
+        && !t._corruptedTriggered
+        && typeof window.triggerTabuleiroCorrompido === 'function') {
+        window.triggerTabuleiroCorrompido();
+    }
+
     if (t.hp <= 0) {
         t.hp = 0;
         t.dead = true;
@@ -1667,6 +1742,10 @@ function coopCapturarEstado() {
         grid: [...grid],
         amulets: [...amulets],
         corruptedTiles: Array.isArray(window._corruptedTiles) ? [...window._corruptedTiles] : [],
+        corruptionPurificationFor: Array.isArray(window._corruptedTiles)
+            && window._corruptedTiles.length > 0
+            ? window._corruptionPurificationFor || null
+            : null,
         raid: window._raidMode && typeof window.raidCapturarEstadoCoop === 'function'
             ? window.raidCapturarEstadoCoop()
             : null,
@@ -1711,9 +1790,11 @@ async function coopCriarSalaNoFirestore(estado) {
             grid: estado.grid,
             amulets: estado.amulets,
             corruptedTiles: estado.corruptedTiles,
+            corruptionPurificationFor: estado.corruptionPurificationFor,
             ...(estado.raid ? { raid: estado.raid } : {}),
             players: estado.players,
             boss: estado.boss,
+            enemiesRemaining: estado.enemiesRemaining,
             turnoDe: 'oponente',
             ultimaAcao: {
                 tipo: 'turno_criador',
@@ -2100,6 +2181,23 @@ function coopAplicarEstadoDoRoom(room) {
                 tile.innerHTML = '<div class="corruption-fx"></div>';
             });
         }
+        if (typeof room.estadoJogo.corruptionPurificationFor !== 'undefined') {
+            window._corruptionPurificationFor = room.estadoJogo.corruptionPurificationFor || null;
+            const podePurificar = ['selados', 'nacoes'].includes(room.coopContent?.type)
+                && window._corruptionPurificationFor === coopRole
+                && window._corruptedTiles.length > 0;
+            window._corruptionPurificationPending = podePurificar;
+            window._purifyEligibleTiles = podePurificar ? [...window._corruptedTiles] : [];
+            document.querySelectorAll('#grid .tile').forEach((tile, idx) => {
+                tile.classList.toggle('purify-eligible', podePurificar
+                    && window._purifyEligibleTiles.includes(idx));
+            });
+            if (podePurificar && !window._coopPurificationNoticeShown) {
+                window._coopPurificationNoticeShown = true;
+                if (typeof addLog === 'function') addLog('🌪️ Seu parceiro ativou a corrupção. Purifique um tile gratuitamente.');
+            }
+            if (!podePurificar) window._coopPurificationNoticeShown = false;
+        }
     }
 
     if (room.estadoJogo.players && players.length >= 2) {
@@ -2441,7 +2539,10 @@ function coopInstalarListener() {
 
     coopLog('Instalando listener da sala', coopRoomId);
 
-    let ultimoEventoHash = '';
+    if (coopReplayRoomId !== coopRoomId) {
+        coopReplayRoomId = coopRoomId;
+        coopUltimoEventoHash = '';
+    }
 
     coopListenerUnsub = fbDb.collection(COOP_ROOMS).doc(coopRoomId)
         .onSnapshot(async doc => {
@@ -2518,12 +2619,12 @@ function coopInstalarListener() {
             const eventos = data.estadoJogo?.eventosTurno || [];
             const eventosHash = JSON.stringify(eventos);
 
-            if (eventos.length > 0 && eventosHash !== ultimoEventoHash) {
+            if (eventos.length > 0 && eventosHash !== coopUltimoEventoHash) {
                 while (coopReplayRodando && window._coopMode) {
                     await coopSleep(100);
                 }
-                if (eventosHash !== ultimoEventoHash && window._coopMode) {
-                    ultimoEventoHash = eventosHash;
+                if (eventosHash !== coopUltimoEventoHash && window._coopMode) {
+                    coopUltimoEventoHash = eventosHash;
                     await coopReproduzirEventos(eventos);
                 }
             }
@@ -2689,10 +2790,14 @@ function coopAtualizarUI() {
         banner.classList.add('waiting');
         banner.classList.remove('active');
     } else {
+        const hint = window._corruptionPurificationPending
+            && window._corruptionPurificationFor === coopRole
+            ? 'Seu parceiro ativou a corrupção: clique em um tile negro para purificar grátis.'
+            : 'Jogue seu turno e clique em "JOGAR TURNO"';
         banner.innerHTML = `
             <span class="coop-banner-icon">🎯</span>
             <span class="coop-banner-text">SEU TURNO</span>
-            <span class="coop-banner-hint">Jogue seu turno e clique em "JOGAR TURNO"</span>
+            <span class="coop-banner-hint">${hint}</span>
         `;
         banner.classList.add('active');
         banner.classList.remove('waiting');
@@ -2891,6 +2996,8 @@ async function coopSairParaAldeia() {
     coopBufferEventosBoss = [];
     coopCapturandoEventosBoss = false;
     coopEnemyAlreadyDead = false;
+    window._corruptionPurificationFor = null;
+    window._coopPurificationNoticeShown = false;
     coopBossTurnoArmado = false;
     coopUltimoTurnoBossKey = null;
 
@@ -2992,6 +3099,8 @@ async function coopContinuarSala(roomId) {
     coopBufferEventosBoss = [];
     coopCapturandoEventosBoss = false;
     coopEnemyAlreadyDead = false;
+    window._corruptionPurificationFor = null;
+    window._coopPurificationNoticeShown = false;
     coopBossTurnoArmado = false;
     coopUltimoTurnoBossKey = null;
 
@@ -3162,6 +3271,8 @@ async function coopFinalizar(vitoria) {
     coopBufferEventosBoss = [];
     coopCapturandoEventosBoss = false;
     coopEnemyAlreadyDead = false;
+    window._corruptionPurificationFor = null;
+    window._coopPurificationNoticeShown = false;
 
     ['coopBanner', 'coopOverlay', 'coopResumo'].forEach(id => {
         const el = document.getElementById(id);
@@ -6401,7 +6512,7 @@ console.log('✅ coop.js V8.5 (boss não renasce + skills sem duplicata + IA rod
 // -----------------------------------------------------------------
 // 1. Nações/eventos: skills com snapshot (para replay do P2)
 // 2. corruptedTiles no publish (V8.7 dropava)
-// 3. Só P1 dispara corrupção em coop (P2 espera sync)
+// 3. Só o jogador ativo dispara corrupção nos eventos coop.
 // 4. Reaplica corrupção após qualquer render
 // =================================================================
 (function coopV11() {
@@ -6517,6 +6628,7 @@ console.log('✅ coop.js V8.5 (boss não renasce + skills sem duplicata + IA rod
             'estadoJogo.grid': estado.grid,
             'estadoJogo.amulets': estado.amulets,
             'estadoJogo.corruptedTiles': estado.corruptedTiles || [], // ⭐ FIX
+            'estadoJogo.corruptionPurificationFor': estado.corruptionPurificationFor || null,
             'estadoJogo.players': estado.players,
             'estadoJogo.boss': estado.boss,
             'estadoJogo.enemiesRemaining': estado.enemiesRemaining || [],
@@ -6545,7 +6657,9 @@ console.log('✅ coop.js V8.5 (boss não renasce + skills sem duplicata + IA rod
         coopEventosTurno = [];
 
         if (update.status === 'turno_boss' && coopRole === 'oponente') {
-            setTimeout(() => coopRodarBossP2(), 800);
+            // O listener da sala é o único responsável por iniciar a IA.
+            // Disparar também aqui pode deixar um timer antigo rodar um
+            // segundo turno depois que o primeiro já publicou seu resultado.
             return;
         }
         if (update.status === 'concluida') {
@@ -6571,28 +6685,36 @@ console.log('✅ coop.js V8.5 (boss não renasce + skills sem duplicata + IA rod
                 return _orig.apply(this, arguments);
             }
 
-            // Coop: só o host (criador) dispara
-            if (coopRole !== 'criador') {
+            const coopEvento = ['selados', 'nacoes'].includes(coopContent?.type);
+            // Em eventos, só o cliente que está executando o turno detecta a
+            // transição de HP; o outro recebe a corrupção pelo estado da sala.
+            if (coopEvento ? !coopEhMeuTurno() : coopRole !== 'criador') {
                 if (typeof boss !== 'undefined' && boss) {
                     boss._corruptedTriggered = true; // trava monitor local
                 }
-                console.log('[V11] P2 bloqueou trigger local (espera sync do P1).');
+                console.log('[V11] Trigger local ignorado; aguardando o cliente ativo.');
                 return;
             }
 
-            // P1 dispara normalmente
             const r = _orig.apply(this, arguments);
 
-            // Publica corrupção IMEDIATAMENTE (sem mudar turno)
+            if (coopEvento && window._corruptedTiles?.length > 0) {
+                window._corruptionPurificationFor = coopRole === 'criador' ? 'oponente' : 'criador';
+                window._corruptionPurificationPending = false;
+                window._purifyEligibleTiles = [];
+            }
+
+            // Publica corrupção imediatamente (sem mudar turno).
             if (window._corruptedTiles && window._corruptedTiles.length > 0) {
                 setTimeout(async () => {
                     if (window._coopMode && coopRoomId && !coopPartidaConcluida) {
                         try {
                             await fbDb.collection(COOP_ROOMS).doc(coopRoomId).update({
                                 'estadoJogo.corruptedTiles': [...window._corruptedTiles],
+                                'estadoJogo.corruptionPurificationFor': window._corruptionPurificationFor || null,
                                 'estadoJogo.boss._corruptedTriggered': true,
                             });
-                            console.log('[V11] P1 publicou corrupção:', window._corruptedTiles.length, 'tiles');
+                            console.log('[V11] Corrupção publicada:', window._corruptedTiles.length, 'tiles');
                         } catch (e) {
                             console.warn('[V11] Erro ao publicar corrupção:', e);
                         }
@@ -6858,7 +6980,28 @@ console.log('✅ coop.js V8.5 (boss não renasce + skills sem duplicata + IA rod
     if (typeof _curPM === 'function' && !_curPM._v111) {
         window.coopProcessarMorteBoss = async function() {
             if (!window._coopMode) return _curPM.apply(this, arguments);
-            if (coopRole === 'oponente') return _curPM.apply(this, arguments);
+            if (coopRole === 'oponente') {
+                const resultado = await _curPM.apply(this, arguments);
+                const temProximo = Array.isArray(storyEnemiesRemaining)
+                    && storyEnemiesRemaining.length > 1;
+                if (temProximo && boss && !boss.dead && coopRoomId) {
+                    const estado = coopCapturarEstado();
+                    await fbDb.collection(COOP_ROOMS).doc(coopRoomId).update({
+                        status: 'turno_joao',
+                        'estadoJogo.turnoDe': 'criador',
+                        'estadoJogo.boss': estado.boss,
+                        'estadoJogo.enemiesRemaining': estado.enemiesRemaining,
+                        'estadoJogo.grid': estado.grid,
+                        'estadoJogo.amulets': estado.amulets,
+                        'estadoJogo.corruptedTiles': estado.corruptedTiles,
+                        'estadoJogo.corruptionPurificationFor': estado.corruptionPurificationFor,
+                        'estadoJogo.players': estado.players,
+                        atualizadaEm: firebase.firestore.FieldValue.serverTimestamp(),
+                    });
+                    console.log('[V11.1] Próximo inimigo publicado; turno do criador.');
+                }
+                return resultado;
+            }
 
             const r = await _curPM.apply(this, arguments);
             if (!coopRoomId) return r;
@@ -6868,25 +7011,21 @@ console.log('✅ coop.js V8.5 (boss não renasce + skills sem duplicata + IA rod
 
             try {
                 if (coopPartidaConcluida) {
+                    const estadoFinal = coopCapturarEstado();
                     // Último boss — garante 'concluida'
                     await fbDb.collection(COOP_ROOMS).doc(coopRoomId).update({
                         status: 'concluida',
                         vencedor: 'jogadores',
+                        'estadoJogo.boss': estadoFinal.boss,
+                        'estadoJogo.enemiesRemaining': estadoFinal.enemiesRemaining,
                         atualizadaEm: firebase.firestore.FieldValue.serverTimestamp(),
                     });
                     console.log('[V11.1] Re-publish: concluida (vitória final).');
                 } else if (temProximo && boss && !boss.dead) {
-                    // Avançou — P2 precisa rodar o próximo boss
-                    await fbDb.collection(COOP_ROOMS).doc(coopRoomId).update({
-                        status: 'turno_boss',
-                        'estadoJogo.turnoDe': 'boss',
-                        'estadoJogo.boss': {
-                            x: boss.x, y: boss.y, hp: boss.hp, maxHp: boss.maxHp,
-                            type: boss.type, dead: false,
-                        },
-                        atualizadaEm: firebase.firestore.FieldValue.serverTimestamp(),
-                    });
-                    console.log('[V11.1] Re-publish: turno_boss (próximo boss).');
+                    // A publicação normal já avançou o estado e passou o
+                    // turno ao outro jogador. Forçar turno_boss aqui pulava
+                    // a ação desse jogador e podia saltar inimigos da fila.
+                    console.log('[V11.1] Próximo inimigo publicado; preservando o turno cooperativo.');
                 }
             } catch (e) { console.error('[V11.1]', e); }
 
@@ -8205,7 +8344,7 @@ console.log('✅ coop.js V8.5 (boss não renasce + skills sem duplicata + IA rod
         if (!window._coopMode) return;
         if (_finalizada || _emAndamento) return;
         if (!players || players.length < 2) return;
-        if (players.some(p => p && p.dead)) {
+        if (players.every(p => p && p.dead)) {
             _finalizar('monitor');
         }
     }, 500);
