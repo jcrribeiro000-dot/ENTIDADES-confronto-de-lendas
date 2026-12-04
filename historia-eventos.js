@@ -4411,7 +4411,7 @@
                 
                 // Se ainda não tem, usa fallback
                 if (!url || url.trim() === '') {
-                    url = 'https://i.imgur.com/L5V84tS.gif'; 
+                    url = SPRITES.Tupa;
                 }
                 
                 SPRITES[inimigoDaFase.toUpperCase()] = url;

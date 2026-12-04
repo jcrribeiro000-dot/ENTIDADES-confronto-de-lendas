@@ -33,6 +33,7 @@
         videoSkipAfter: 1500,
         skipParam: 'skipIntro',
     };
+    window.INTRO_ASSETS = CFG;
 
     // ═══════════════════════════════════════════════════════════
     // HELPERS

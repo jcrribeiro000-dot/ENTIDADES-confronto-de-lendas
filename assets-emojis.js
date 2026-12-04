@@ -2,17 +2,17 @@
 //    Para conferir, abra o JOGO (index.html). O Chrome lê este arquivo
 //    como windows-1252 quando aberto sozinho e os acentos viram lixo.
 // ================================================================
-// assets-emojis.js — TABELA DE EMOJI → SPRITE (é só aqui que você mexe)
+// assets-emojis.js — Compatibilidade/fallback da tabela de emoji → sprite
 // ----------------------------------------------------------------
 // COMO USAR:
-//   1) Cole a URL da imagem entre as aspas vazias do emoji,
-//      logo depois dos dois pontos.
+//   1) Para trocar URLs, edite assets.js (A_EMOJIS_SPRITES).
 //   2) Deixar '' vazio = o emoji continua aparecendo como emoji.
 //   3) Não apague as vírgulas do fim da linha.
-//   4) Salve e recarregue o jogo. Vale em TODAS as telas.
+//   4) Este arquivo permanece como fallback; assets.js, carregado depois,
+//      prevalece quando ambos estão disponíveis.
 //
-// Emoji que não estiver aqui não é substituído. Se precisar de um
-// emoji novo, copie a linha dele e cole no grupo certo.
+// Para adicionar um emoji novo, inclua a chave e a URL no assets.js.
+// Esta tabela é mantida apenas para compatibilidade/fallback.
 //
 // Este arquivo é carregado ANTES do assets.js (veja o index.html).
 // ================================================================

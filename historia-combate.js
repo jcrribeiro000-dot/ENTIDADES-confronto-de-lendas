@@ -7645,17 +7645,20 @@ if (heroAgora.class === 'Anhanga-Mirim' && heroAgora.hp < heroAgora.maxHp) {
     // ═══════════════════════════════════════════════════════════
     // SPRITES (cole os links aqui depois — deixe vazio pra emoji)
     // ═══════════════════════════════════════════════════════════
-    const SPRITE_SEMENTE = 'https://i.imgur.com/iGSbGX6.png'; // ← colar link do PNG do item aqui
-    const SPRITE_BOTAO   = 'https://i.imgur.com/l3S6ixw.png'; // ← colar link do ícone do botão (24x24)
-    const EMOJI_SEMENTE = '🌪️';
+    const SEMENTE_ASSETS = {
+        sprite: 'https://i.imgur.com/iGSbGX6.png',
+        button: 'https://i.imgur.com/l3S6ixw.png',
+        emoji: '🌪️',
+    };
+    window.SEMENTE_VENTO_ASSETS = SEMENTE_ASSETS;
 
-    const _sementeIconHTML = () => SPRITE_SEMENTE
-        ? `<img src="${SPRITE_SEMENTE}" style="width:100%;height:100%;object-fit:contain;" alt="Semente">`
-        : `<span style="font-size:3rem;line-height:1;">${EMOJI_SEMENTE}</span>`;
+    const _sementeIconHTML = () => SEMENTE_ASSETS.sprite
+        ? `<img src="${SEMENTE_ASSETS.sprite}" style="width:100%;height:100%;object-fit:contain;" alt="Semente">`
+        : `<span style="font-size:3rem;line-height:1;">${SEMENTE_ASSETS.emoji}</span>`;
 
-    const _sementeBotaoHTML = () => SPRITE_BOTAO
-        ? `<img src="${SPRITE_BOTAO}" style="width:100%;height:100%;object-fit:contain;pointer-events:none;" alt="Semente">`
-        : `<span style="pointer-events:none;">${EMOJI_SEMENTE}</span>`;
+    const _sementeBotaoHTML = () => SEMENTE_ASSETS.button
+        ? `<img src="${SEMENTE_ASSETS.button}" style="width:100%;height:100%;object-fit:contain;pointer-events:none;" alt="Semente">`
+        : `<span style="pointer-events:none;">${SEMENTE_ASSETS.emoji}</span>`;
 
     // ═══════════════════════════════════════════════════════════
     // 1. REGISTRAR O ITEM (pra Tesouraria/Loja não quebrar)
@@ -7664,11 +7667,11 @@ if (heroAgora.class === 'Anhanga-Mirim' && heroAgora.hp < heroAgora.maxHp) {
         STORY_MATERIALS['semente_vento'] = {
             id: 'semente_vento',
             name: 'Semente do Vento',
-            emoji: EMOJI_SEMENTE,
+            emoji: SEMENTE_ASSETS.emoji,
         };
     }
     if (typeof STORY_MATERIAL_SPRITES !== 'undefined' && !('semente_vento' in STORY_MATERIAL_SPRITES)) {
-        STORY_MATERIAL_SPRITES['semente_vento'] = ''; // ← trocar por SPRITE_SEMENTE depois
+        STORY_MATERIAL_SPRITES['semente_vento'] = '';
     }
     if (typeof STORY_MATERIAL_PRICES !== 'undefined') {
         STORY_MATERIAL_PRICES['semente_vento'] = 0; // não vendável

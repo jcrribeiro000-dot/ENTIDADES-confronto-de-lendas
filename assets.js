@@ -204,6 +204,7 @@ const A_CENARIOS = {
     bg_11_1:'https://i.imgur.com/ng5p9I9.jpeg', bg_11_2:'https://i.imgur.com/mpjAdwu.jpeg', bg_11_3:'', bg_11_4:'https://i.imgur.com/ZcGX6EM.jpeg', bg_11_boss:'https://i.imgur.com/ON12mrt.jpeg', // ⬜
     bg_12_1:'https://i.imgur.com/0uA0EmJ.jpeg', bg_12_2:'https://i.imgur.com/TNiYIOW.jpeg', bg_12_3:'https://i.imgur.com/DVpLGlv.jpeg', bg_12_4:'https://i.imgur.com/Z2m51qR.jpeg', bg_12_boss:'https://i.imgur.com/uU42bT0.jpeg', // ⬜
     bg_13_1:'https://i.imgur.com/rkJEdJp.jpeg', bg_13_2:'https://i.imgur.com/S5eE3KZ.jpeg', bg_13_3:'https://i.imgur.com/WBaIVqS.jpeg', bg_13_4:'https://i.imgur.com/Ch1ScWr.jpeg', // ⬜
+    anhanga_fase2: 'https://i.imgur.com/y3owdBe.gif',
 
     // ---- Capas (Atos) ----
     capa_ato1: 'https://i.imgur.com/pEXoYe0.jpeg',  // ✓
@@ -289,6 +290,7 @@ const A_ICONS = {
     turno:           'https://i.imgur.com/IxwGkhV.png',  // ✓
     vitoria:         'https://i.imgur.com/XiWkjxX.png',  // ✓
     derrota:         'https://i.imgur.com/gsGOKMB.png',  // ✓
+    muiraquita:      'https://i.imgur.com/WAWqKeB.png',  // ✓
 };
 
 
@@ -390,6 +392,7 @@ const A_MATERIALS = {
     pele_sucuri:        'https://i.imgur.com/TQAUp0L.png',  // ✓
     pelo_mapinguari:    'https://i.imgur.com/Mgy0IG8.png',  // ✓
     amuleto_mapinguari: 'https://i.imgur.com/grxwdL7.png',  // ✓
+    semente_vento: 'https://i.imgur.com/iGSbGX6.png',
 
     // ---- Ato 3 ----
     escama_piranha:  'https://i.imgur.com/kgoUTpU.png',  // ✓
@@ -681,6 +684,68 @@ const A_HERO_PA_IMAGES = {
     "Tapyra'yawara": '',
 };
 
+const A_STORY_FX = {
+    spike_burst: 'https://i.imgur.com/tJ3dO1s.png',
+    spike_roll: 'https://i.imgur.com/QttcQrj.png',
+    jaw_snap: 'https://i.imgur.com/xSvWvNx.png',
+    tail_whip: 'https://i.imgur.com/KkzGAY1.png',
+    antler_charge: 'https://i.imgur.com/jSLWgto.png',
+    hoof_stomp: 'https://i.imgur.com/bbViaiw.png',
+    pounce_arc: 'https://i.imgur.com/r3KQ85p.png',
+    claw_slash: 'https://i.imgur.com/r3KQ85p.png',
+    fang_bite: 'https://i.imgur.com/LGPJ1nD.png',
+    wing_gust: 'https://i.imgur.com/ZLoFtuS.png',
+    peck_beak: 'https://i.imgur.com/7DnDATC.png',
+    coil_wrap: 'https://i.imgur.com/CR7b6qJ.png',
+    sting_venom: 'https://i.imgur.com/WDr1mko.png',
+    splash_wave: 'https://i.imgur.com/s6lL5PM.png',
+    fin_slash: 'https://i.imgur.com/HbejI8O.png',
+    ground_crack: 'https://i.imgur.com/vKBQ0EW.png',
+    shockwave: 'https://i.imgur.com/ASN5fHQ.png',
+    fog_cloud: 'https://i.imgur.com/VKFJ2j6.png',
+    swarm_cloud: 'https://i.imgur.com/9btzF9A.png',
+    heal_orb: 'https://i.imgur.com/bD8E4Z2.png',
+    element_pulse: 'https://i.imgur.com/9Zxsavx.png',
+    flame_short: 'https://i.imgur.com/V1MTCcM.png',
+    impact: 'https://i.imgur.com/JRRftVF.png',
+    heavy_slash: 'https://i.imgur.com/pHVNBWZ.png',
+};
+
+const A_SEMENTE_VENTO = {
+    sprite: 'https://i.imgur.com/iGSbGX6.png',
+    button: 'https://i.imgur.com/l3S6ixw.png',
+};
+
+const A_STORY_ASSETS = {
+    anhangaImage: 'https://i.ibb.co/cSr7cZG2/anhanga.png',
+};
+
+const A_INTRO_ASSETS = {
+    logo: 'https://i.imgur.com/LbVLpE8.png',
+    devWide: 'dev16.jpg',
+    devMobile: 'dev9.jpg',
+    videoWide: 'intro16.mp4',
+    videoMobile: 'intro9.mp4',
+};
+
+const A_EXPLORATION_BGM = {
+    aldeia: 'faldeia.mp3',
+    menu: 'fmenu.wav',
+};
+
+const A_ALDEIA_MOBILE_BACKGROUND = 'https://i.imgur.com/OtQ6odm.png';
+
+const A_RAID_SPRITES = {
+    tacape_lampiao: 'https://i.imgur.com/jjgVWxa.png',
+    flecha_lampiao: 'https://i.imgur.com/g97eCH4.png',
+    cajado_lampiao: 'https://i.imgur.com/g97eCH4.png',
+};
+
+const A_RAID_TEMA_SPRITES = {
+    curupira: 'https://i.imgur.com/OOwIHgB.gif',
+    natal: 'https://i.imgur.com/8yfJYHW.gif',
+};
+
 
 // ================================================================
 // 🔊 A_SFX — Sons curtos (via CUSTOM_SFX)
@@ -809,61 +874,67 @@ const A_EMOJIS = {};
     });
 });
 
-// -----------------------------------------------------------------
-// ⬇️ As URLs agora ficam no arquivo assets-emojis.js (é só lá).
-//    Bloco abaixo é só reserva: se o assets-emojis.js não carregar,
-//    o que estiver preenchido aqui ainda vale.
-//    Deixe as linhas comentadas (com //) para não brigar com o outro.
-// -----------------------------------------------------------------
+// URLs de emoji são mantidas aqui; assets-emojis.js só preenche lacunas.
 const A_EMOJIS_SPRITES = {
-    // Navegação, tempo e estado
-    // '💾': '', '⏳': '', '▶️': '', '🔔': '', '🚪': '',
-
-    // Alertas, controles e símbolos
-    // '✅': '', '❌': '', '⚠️': 'https://i.imgur.com/p1w8rbr.png', '⭐': 'https://i.imgur.com/2sAWf9l.png', '❤️': '',
-
-    // Elementos, clima e natureza
-    // '🌊': '', '🌋': '', '🌎': '', '🌑': '', '🌕': '', '🌙': '',
-    // '🌪️': '', '🌱': '', '🌲': '', '🌿': '', '🍄': '', '🗺️': 'https://i.imgur.com/1XbKc43.png', '🗿': '',
-
-    // Animais e criaturas
-    // '🐊': '', '🐉': '', '🐺': '', '🦅': '', '🦌': '', '🦜': '', '😈': '', '👻': '',
-
-    // Heróis, pessoas e relações
-    // '👑': 'https://i.imgur.com/Ejd2WD1.png', '🦸': '', '🧙': '', '🤝': '',
-
-    // Combate, magia e recompensas
-    // '⚔️': 'https://i.imgur.com/ez6BPlh.png', '⚡': '', '✨': 'https://i.imgur.com/ksXPDMa.png', '💀': '', '💎': '', '🔥': '',
-    // '🔮': '', '🗡️': '', '🛡️': '', '🪄': 'https://i.imgur.com/yIazf0k.png', '🪓': 'https://i.imgur.com/vcd54H6.png', '🪙': '',
-
-    // Interface, mapas, itens e comunicação
-    // '🎉': 'https://i.imgur.com/xHkPS6Y.png',  ← TÍTULO "🎉 EVENTOS" (hub, Sete Nações, Semana das Sombras).
-    //                                            A tela da Aldeia usa A_ALDEIA_SPRITES.evento, que é outra chave:
-    //                                            por isso trocar lá NÃO trocava o emoji do cabeçalho.
-    // '🛠️': '',  ← FORJA DE RAID (raid.js, título e botão)
-    // '☠️': '',  ← drop cranio_menor (raid.js)
-    // '💜': '',  ← drop nucleo_do_pesadelo (raid.js)
-    // '🧶': '',  ← drop la_negra (raid.js)
-    // '🌈': '',  ← drop pluma_arco_iris (raid.js)
-    // '🌬️': '', ← drop presa_do_vento + chefe Minuano (raid.js / raid-solo.js)
-    // '🦀': '',  ← chefe Guajará (raid-solo.js)
-    // '⛩️': 'https://i.imgur.com/aL5KByZ.png', '🎁': '', '🎒': '', '🎯': '', '🎲': '',
-    // '🏅': '', '🏆': 'https://i.imgur.com/2OX9sYX.png', '🏛️': '', '🏹': 'https://i.imgur.com/zuBrBm1.png', '📅': '', '📜': 'https://i.imgur.com/aL5KByZ.png',
-    // '📦': '', '📜': 'https://i.imgur.com/aL5KByZ.png', '🔑': 'https://i.imgur.com/Y4OvSQc.png', '🔒': 'https://i.imgur.com/ocjUX5Z.png', '🧪': '', '🧭': '', '🛒': '',
+    '⏳': 'https://i.imgur.com/ATHrjVR.png',
+    '🔍': 'https://i.imgur.com/A91jk8B.png',
+    '🔔': 'https://i.imgur.com/Pjn8ZfV.png',
+    '💾': 'https://i.imgur.com/1fBwYMZ.png',
+    '♻️': 'https://i.imgur.com/12PFW5I.png',
+    '⚙️': 'https://i.imgur.com/ZhRNrZt.png',
+    '⚠️': 'https://i.imgur.com/p1w8rbr.png',
+    '✅': 'https://i.imgur.com/f9OAlJd.png',
+    '❌': 'https://i.imgur.com/F72M8JW.png',
+    '⬆️': 'https://i.imgur.com/5dAVu7r.png',
+    '🚨': 'https://i.imgur.com/p1w8rbr.png',
+    '🚫': 'https://i.imgur.com/ADdK8fY.png',
+    '⭐': 'https://i.imgur.com/2sAWf9l.png',
+    '🌎': 'https://i.imgur.com/xHkPS6Y.png',
+    '🌑': 'https://i.imgur.com/TqmooRN.png',
+    '🌪️': 'https://i.imgur.com/f1iVHmr.png',
+    '🗺️': 'https://i.imgur.com/1XbKc43.png',
+    '👑': 'https://i.imgur.com/Ejd2WD1.png',
+    '👤': 'https://i.imgur.com/kGN9Nc2.png',
+    '👥': 'https://i.imgur.com/aGXYS03.png',
+    '🦸': 'https://i.imgur.com/sEHq1wH.png',
+    '🧙‍♀️': 'https://i.imgur.com/PMv9L5h.png',
+    '⚔️': 'https://i.imgur.com/ez6BPlh.png',
+    '✨': 'https://i.imgur.com/ksXPDMa.png',
+    '💀': 'https://i.imgur.com/gsGOKMB.png',
+    '🔥': 'https://i.imgur.com/V1MTCcM.png',
+    '🔮': 'https://i.imgur.com/In94p8v.png',
+    '🪄': 'https://i.imgur.com/ektoPWs.png',
+    '🪓': 'https://i.imgur.com/JeMUGif.png',
+    '🧿': 'https://i.imgur.com/9BRRudo.png',
+    '☠️': 'https://i.imgur.com/gsGOKMB.png',
+    '⛩️': 'https://i.imgur.com/CE4tweu.png',
+    '🎉': 'https://i.imgur.com/xHkPS6Y.png',
+    '🎒': 'https://i.imgur.com/9p9bEqx.png',
+    '🎖️': 'https://i.imgur.com/hjkcQaX.png',
+    '🎮': 'https://i.imgur.com/4mQ21Ne.png',
+    '🏅': 'https://i.imgur.com/hjkcQaX.png',
+    '🏆': 'https://i.imgur.com/2OX9sYX.png',
+    '🏚️': 'https://i.imgur.com/0fanUU2.png',
+    '🏛️': 'https://i.imgur.com/F5cRhqX.png',
+    '🏜️': 'https://i.imgur.com/pTFfiKi.png',
+    '🏠': 'https://i.imgur.com/0fanUU2.png',
+    '🏹': 'https://i.imgur.com/6GlUJ3S.png',
+    '🏺': 'https://i.imgur.com/dtnbWnN.png',
+    '📅': 'https://i.imgur.com/Vbb4ZoZ.png',
+    '📕': 'https://i.imgur.com/CwEbMiO.png',
+    '📖': 'https://i.imgur.com/6RhjpOb.png',
+    '📗': 'https://i.imgur.com/51r8JZl.png',
+    '📦': 'https://i.imgur.com/YFdu3bf.png',
+    '🔑': 'https://i.imgur.com/Y4OvSQc.png',
+    '🔒': 'https://i.imgur.com/7udy5E7.png',
 };
 
-// ================================================================
-// 🔗 TABELA DE EMOJI → SPRITE (vem do assets-emojis.js)
-// ----------------------------------------------------------------
-// ⚠️ NÃO coloque URLs aqui: este arquivo SOBRESCREVE a tabela.
-//    A tabela de verdade é o arquivo assets-emojis.js (carregado
-//    antes deste). Aqui só juntamos as duas, para nada se perder.
-// ================================================================
-(function juntarTabelaDeEmojis() {
+// Preenche apenas lacunas com o catálogo legado; URLs definidas aqui prevalecem.
+(function importarEmojisLegados() {
     const tabelaDoEspelho = window.A_EMOJIS_SPRITES || {};
     Object.keys(tabelaDoEspelho).forEach(emoji => {
         const url = tabelaDoEspelho[emoji];
-        if (url && String(url).trim() !== '') {
+        if (!A_EMOJIS_SPRITES[emoji] && url && String(url).trim() !== '') {
             A_EMOJIS_SPRITES[emoji] = String(url).trim();
         }
     });
@@ -878,8 +949,7 @@ Object.keys(A_EMOJIS_SPRITES).forEach(emoji => {
     }
 });
 
-// (a antiga linha `window.A_EMOJIS_SPRITES = A_EMOJIS_SPRITES;` saiu:
-//  era ela que apagava a sua tabela do assets-emojis.js)
+window.A_EMOJIS_SPRITES = A_EMOJIS_SPRITES;
 
 // ================================================================
 // 🌎 A_NACAO_* — Assets próprios de Nações (nacoes.js)
@@ -971,6 +1041,17 @@ const A_NACAO_FRAGMENTS = {
     fragmento_nacao_mapuches: 'https://i.imgur.com/CVlMP9R.png',
     fragmento_nacao_chibchas: 'https://i.imgur.com/AiXAuyL.png',
     fragmento_nacao_navajos: 'https://i.imgur.com/N70E8gG.png',
+};
+
+const A_NACAO_BACKGROUNDS = {
+    evento: { desktop: 'https://i.imgur.com/T1TsRdi.jpeg', mobile: 'https://i.imgur.com/c3ToOWA.jpeg' },
+    tainos: { desktop: 'https://i.imgur.com/4AcwFkH.jpeg', mobile: 'https://i.imgur.com/e6gWJAl.jpeg' },
+    astecas: { desktop: 'https://i.imgur.com/jPVCZqh.jpeg', mobile: 'https://i.imgur.com/iWk1dGR.jpeg' },
+    maias: { desktop: 'https://i.imgur.com/XjIC7Qc.jpeg', mobile: 'https://i.imgur.com/OIGo51j.jpeg' },
+    incas: { desktop: 'https://i.imgur.com/3N81mN4.jpeg', mobile: 'https://i.imgur.com/p1M0Gbz.jpeg' },
+    mapuches: { desktop: 'https://i.imgur.com/5EMgV8I.jpeg', mobile: 'https://i.imgur.com/P183zrN.jpeg' },
+    chibchas: { desktop: 'https://i.imgur.com/KqlUmqT.jpeg', mobile: 'https://i.imgur.com/ubOUWzH.jpeg' },
+    navajos: { desktop: 'https://i.imgur.com/6AwL4WC.jpeg', mobile: 'https://i.imgur.com/oKBPTmA.jpeg' },
 };
 
 // These icons already accept either an emoji or an image URL.
@@ -1066,7 +1147,30 @@ const A_EVENTOS_HUB = {
 };
 window.A_EVENTOS_HUB = A_EVENTOS_HUB;
 
+const A_INDEX_IMAGES = {
+    logo: A_INTRO_ASSETS.logo,
+    arrowFx: 'https://cdn-icons-png.flaticon.com/512/95/95460.png',
+    muiraquita: A_SPRITES.Muiraquita,
+    bossCard: A_SPRITES.BOITATA,
+    bestiaryBosses: {
+        SACI: A_SPRITES.SACI,
+        MAPINGUARI: A_SPRITES.MAPINGUARI,
+        IARA: A_SPRITES.IARA,
+        BOITATA: A_SPRITES.BOITATA,
+        MULA: A_SPRITES.MULA,
+        CORPOSECO: A_SPRITES.CORPOSECO,
+        LOBISOMEM: A_SPRITES.LOBISOMEM,
+        CUCA: A_SPRITES.CUCA,
+        BOTO: A_SPRITES.BOTO,
+        BOI: A_SPRITES.BOI,
+        JACI: A_SPRITES.JACI,
+        GUARACI: A_SPRITES.GUARACI,
+    },
+};
+
 window.A_EMOJIS = A_EMOJIS;
+window.A_INDEX_IMAGES = A_INDEX_IMAGES;
+window.A_NACAO_BACKGROUNDS = A_NACAO_BACKGROUNDS;
 window.A_NACAO_SPRITES = A_NACAO_SPRITES;
 window.A_NACAO_EMOJIS = A_NACAO_EMOJIS;
 window.A_NACAO_WEAPONS = A_NACAO_WEAPONS;
@@ -1078,6 +1182,8 @@ window.A_ALDEIA_SPRITES = A_ALDEIA_SPRITES;
 window.A_ALDEIA_EMOJIS = A_ALDEIA_EMOJIS;
 window.A_ALDEIA_BACKGROUND = A_ALDEIA_BACKGROUND;
 window.A_INTERFACE_BACKGROUNDS = A_INTERFACE_BACKGROUNDS;
+window.A_SEMENTE_VENTO = A_SEMENTE_VENTO;
+window.A_STORY_FX = A_STORY_FX;
 window.getAssetEmojiHTML = function(emoji, className) {
     const sprite = Object.prototype.hasOwnProperty.call(A_EMOJIS, emoji)
         ? A_EMOJIS[emoji]
@@ -1263,6 +1369,47 @@ window.showLootNotification = function(title, items) {
     aplicarObj(A_EVENTO, window.EVENTO_SPRITES);
     aplicarObj(A_BRAVELY, typeof STORY_BRAVELY_GIFS !== 'undefined' ? STORY_BRAVELY_GIFS : null);
     aplicarObj(A_HERO_PA_IMAGES, typeof STORY_HERO_PA_IMAGES !== 'undefined' ? STORY_HERO_PA_IMAGES : null);
+    aplicarObj(A_STORY_FX, typeof STORY_FX_SPRITES !== 'undefined' ? STORY_FX_SPRITES : null);
+    aplicarConfiguracao(A_SEMENTE_VENTO, window.SEMENTE_VENTO_ASSETS);
+    aplicarConfiguracao(A_EXPLORATION_BGM, window.EXPEDITION_AUDIO_ASSETS);
+    if (window.INTRO_ASSETS) Object.assign(window.INTRO_ASSETS, A_INTRO_ASSETS);
+    if (window.LORE) Object.assign(window.LORE, A_STORY_ASSETS);
+    if (window.ALDEIA_CONFIG) window.ALDEIA_CONFIG.mobileBgImage = A_ALDEIA_MOBILE_BACKGROUND;
+    if (window.NACAO_BACKGROUNDS) {
+        Object.keys(A_NACAO_BACKGROUNDS).forEach(key => {
+            const target = window.NACAO_BACKGROUNDS[key] || (window.NACAO_BACKGROUNDS[key] = {});
+            Object.assign(target, A_NACAO_BACKGROUNDS[key]);
+        });
+    }
+
+    if (window.RAID_SPRITES) Object.assign(window.RAID_SPRITES, A_RAID_SPRITES);
+    if (Array.isArray(window.RAIDS_TEMATICAS)) {
+        window.RAIDS_TEMATICAS.forEach(theme => {
+            const sprite = A_RAID_TEMA_SPRITES[theme.id];
+            if (!sprite) return;
+            theme.spriteUrl = sprite;
+            if (window.RAID_SPRITES) window.RAID_SPRITES['tema_' + theme.id] = sprite;
+            if (window.STORY_RAID_CONFIG && window.STORY_RAID_CONFIG['tema_' + theme.id]) {
+                window.STORY_RAID_CONFIG['tema_' + theme.id].spriteUrl = sprite;
+            }
+        });
+    }
+
+    document.querySelectorAll('link[rel="icon"]').forEach(icon => {
+        icon.href = A_INDEX_IMAGES.logo;
+    });
+    document.querySelectorAll('.intro-logo, .title-logo-image, .challenge-boss-image').forEach(image => {
+        image.src = A_INDEX_IMAGES.logo;
+    });
+    const muiraquitaIcon = document.querySelector('.mechanic-icon-inline');
+    if (muiraquitaIcon) muiraquitaIcon.src = A_INDEX_IMAGES.muiraquita;
+    const bossCardImage = document.getElementById('bossCardSprite');
+    if (bossCardImage) bossCardImage.src = A_INDEX_IMAGES.bossCard;
+    document.querySelectorAll('.bestiary-boss-image').forEach((image, index) => {
+        const sprite = Object.values(A_INDEX_IMAGES.bestiaryBosses)[index];
+        if (sprite) image.src = sprite;
+    });
+    document.documentElement.style.setProperty('--asset-arrow-fx', `url("${A_INDEX_IMAGES.arrowFx}")`);
 
     // RAID_ASSETS nunca é criado em outro arquivo (o que existe é A_RAID_ASSETS).
     // Sem isso, o bloco abaixo nunca rodava e as armas/amuletos de raid
@@ -1382,21 +1529,31 @@ window._debugAssets = function() {
         'A_MATERIALS': A_MATERIALS,
         'A_EVENTO': A_EVENTO,
         'A_RAID_ASSETS': A_RAID_ASSETS,
+        'A_RAID_SPRITES': A_RAID_SPRITES,
+        'A_RAID_TEMA_SPRITES': A_RAID_TEMA_SPRITES,
+        'A_STORY_FX': A_STORY_FX,
+        'A_SEMENTE_VENTO': A_SEMENTE_VENTO,
+        'A_STORY_ASSETS': A_STORY_ASSETS,
+        'A_INTRO_ASSETS': A_INTRO_ASSETS,
+        'A_EXPLORATION_BGM': A_EXPLORATION_BGM,
         'A_BRAVELY': A_BRAVELY,
         'A_HERO_PA_IMAGES': A_HERO_PA_IMAGES,
         'A_SFX': A_SFX,
         'A_BGM': A_BGM,
         'A_EMOJIS': A_EMOJIS,
+        'A_EMOJIS_SPRITES': A_EMOJIS_SPRITES,
         'A_NACAO_SPRITES': A_NACAO_SPRITES,
         'A_NACAO_EMOJIS': A_NACAO_EMOJIS,
         'A_NACAO_WEAPONS': A_NACAO_WEAPONS,
         'A_NACAO_AMULETS': A_NACAO_AMULETS,
         'A_NACAO_FRAGMENTS': A_NACAO_FRAGMENTS,
+        'A_NACAO_BACKGROUNDS': A_NACAO_BACKGROUNDS,
         'A_CONQUISTA_ICONS': A_CONQUISTA_ICONS,
         'A_ACHIEVEMENT_SOUNDS': A_ACHIEVEMENT_SOUNDS,
         'A_ALDEIA_SPRITES': A_ALDEIA_SPRITES,
         'A_ALDEIA_EMOJIS': A_ALDEIA_EMOJIS,
         'A_INTERFACE_BACKGROUNDS': A_INTERFACE_BACKGROUNDS,
+        'A_INDEX_IMAGES': A_INDEX_IMAGES,
     };
     let totalGeral = 0, totalVazios = 0;
     for (const [nome, obj] of Object.entries(tabelas)) {
@@ -1591,7 +1748,13 @@ iniciarEmojisGlobais();
             window._tabelaEmojisRecebida = 1;
             Object.keys(window.A_EMOJIS_SPRITES || {}).forEach(e => {
                 const u = window.A_EMOJIS_SPRITES[e];
-                if (u && String(u).trim()) A_EMOJIS[e] = String(u).trim();
+                if (!A_EMOJIS_SPRITES[e] && u && String(u).trim()) {
+                    A_EMOJIS_SPRITES[e] = String(u).trim();
+                }
+            });
+            window.A_EMOJIS_SPRITES = A_EMOJIS_SPRITES;
+            Object.keys(A_EMOJIS_SPRITES).forEach(e => {
+                if (A_EMOJIS_SPRITES[e]) A_EMOJIS[e] = A_EMOJIS_SPRITES[e];
             });
             if (typeof window.reaplicarEmojis === 'function') window.reaplicarEmojis();
         };

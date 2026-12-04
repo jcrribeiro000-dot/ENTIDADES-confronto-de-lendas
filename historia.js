@@ -1655,6 +1655,7 @@ const STORY_FX_SPRITES = {
     impact:'https://i.imgur.com/sOtm43e.png',
     heavy_slash:'https://i.imgur.com/pHVNBWZ.png',
 };
+window.STORY_FX_SPRITES = STORY_FX_SPRITES;
 // =================================================================
 // 🎬 GIFs do PODER ANCESTRAL dos heróis
 // -----------------------------------------------------------------

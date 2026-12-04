@@ -223,38 +223,38 @@ function icon(nome, extraCls) {
 
 // ================= SPRITES DE ENTIDADES =================
 let SPRITES = {
-    Tupa: "https://i.imgur.com/L5V84tS.gif",
-    Sume: "https://i.imgur.com/qoKCarB.gif",
-    Caipora: "https://i.imgur.com/eBfmPl5.gif",
+    Tupa: "https://i.imgur.com/R2WKPky.gif",
+    Sume: "https://i.imgur.com/xXwuVKW.gif",
+    Caipora: "https://i.imgur.com/3bayQJu.gif",
     BOITATA: "https://i.imgur.com/4PEG3BL.gif",
-    MAPINGUARI: "https://i.imgur.com/TWRsZmS.gif",
-    SACI: "https://i.imgur.com/zpVmIss.gif",
+    MAPINGUARI: "https://i.imgur.com/oIhDjT8.gif",
+    SACI: "https://i.imgur.com/NTcI6G2.gif",
     IARA: "https://i.imgur.com/NxMl4Cj.gif",
     MULA: "https://i.imgur.com/SpEsN9P.gif",
     CORPOSECO: "https://i.imgur.com/5Tkoqxg.gif",
-    LOBISOMEM: "https://i.imgur.com/9DJBxmg.gif",
-    CUCA: "https://i.imgur.com/v6SowAl.gif",
-    BOTO: "https://i.imgur.com/InSAq1W.gif",
-    BOI: "https://i.imgur.com/tP2hyxJ.gif",
-    JACI: "https://i.imgur.com/vnRilxj.gif",
-    GUARACI: "https://i.imgur.com/ThXOwpQ.gif",
-    ANHANGA: "https://i.imgur.com/BfWrmfP.gif",
+    LOBISOMEM: "https://i.imgur.com/EL12OX1.gif",
+    CUCA: "https://i.imgur.com/ubm1PCp.gif",
+    BOTO: "https://i.imgur.com/Soc8uvn.gif",
+    BOI: "https://i.imgur.com/EOLfnHU.gif",
+    JACI: "https://i.imgur.com/h1BTjLU.gif",
+    GUARACI: "https://i.imgur.com/ViX8EKj.gif",
+    ANHANGA: "https://i.imgur.com/q43m2km.gif",
     
     Muiraquita: "https://i.imgur.com/WAWqKeB.png",
-    VortexFX: "https://i.imgur.com/XHq6PVm.png",
+    VortexFX: "https://i.imgur.com/gbmTzUR.png",
     SwordFX: "https://i.imgur.com/pHVNBWZ.png",
     ArrowFX: "https://i.imgur.com/3Vxt7Ri.png",
     MagicFX: "https://i.imgur.com/XKRYqtf.png",
     BiteFX: "https://i.imgur.com/NzruuNb.png",
-    RockFX: "https://cdn-icons-png.flaticon.com/128/12912/12912366.png",
-    FireballFX: "https://cdn-icons-png.flaticon.com/512/1163/1163657.png",
+    RockFX: "https://i.imgur.com/QPE9w4W.png",
+    FireballFX: "https://i.imgur.com/hfFrcgP.png",
     ClawFX: "https://i.imgur.com/g49gBYb.png",
     PotionFX: "https://i.imgur.com/1ngilGX.png",
     PoisonFX: "https://i.imgur.com/1ngilGX.png",
-    BrokenHeartFX: "https://i.imgur.com/gFlYuI5.png",
-    ScaryFaceFX: "https://i.imgur.com/ao8mHA6.png",
-    MoonFX: "https://i.imgur.com/fFNsTAu.png",
-    SunFX: "https://i.imgur.com/CKWHQa3.png",
+    BrokenHeartFX: "https://i.imgur.com/GoLjr2u.png",
+    ScaryFaceFX: "https://i.imgur.com/Dcszl1f.png",
+    MoonFX: "https://i.imgur.com/RiNuyUX.png",
+    SunFX: "https://i.imgur.com/xG9F4lW.png",
     BRAVELY_TUPA: "https://i.imgur.com/pCrboAh.gif",
     BRAVELY_SUME: "https://i.imgur.com/jDxEk8j.gif",
     BRAVELY_CAIPORA: "https://i.imgur.com/xPUhbKG.gif"
@@ -335,6 +335,7 @@ const LORE = {
     },
     anhangáImage: 'https://i.ibb.co/cSr7cZG2/anhanga.png'
 };
+window.LORE = LORE;
 
 // ================= EPÍLOGOS DE VITÓRIA =================
 const BOSS_EPILOGOS = {

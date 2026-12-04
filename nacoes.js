@@ -6036,6 +6036,7 @@
             mobile:  'https://i.imgur.com/oKBPTmA.jpeg',
         },
     };
+    window.NACAO_BACKGROUNDS = NACAO_BACKGROUNDS;
 
     // ─────────────────────────────────────────────────────────────
     // Utilitários

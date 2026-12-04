@@ -5724,6 +5724,11 @@
 })();
 
 // =================================================================
+window.EXPEDITION_AUDIO_ASSETS = {
+    aldeia: 'faldeia.mp3',
+    menu: 'fmenu.wav',
+};
+
 // historia.js — V90 — Temas dos Menus (Baseado no V87.2)
 // =================================================================
 (function temasMenusV90() {
@@ -5733,8 +5738,7 @@
     // ═══════════════════════════════════════════════════════════
     // 🎵 CONFIGURAÇÃO DE MÚSICAS
     // ═══════════════════════════════════════════════════════════
-    const MUSIC_ALDEIA = 'faldeia.mp3'; 
-    const MUSIC_MENU   = 'fmenu.wav'; // ⚠️ Lembre-se de ter esse arquivo na pasta
+    const MUSIC_ASSETS = window.EXPEDITION_AUDIO_ASSETS;
     const AMBIENT_MULTIPLIER = 0.6; 
 
     // ═══════════════════════════════════════════════════════════
@@ -5789,9 +5793,9 @@
         const titleTxt = titleEl.textContent.toUpperCase();
         
         // Define qual música deve tocar
-        let novoSrc = MUSIC_MENU; // Fallback padrão para menus
+        let novoSrc = MUSIC_ASSETS.menu; // Fallback padrão para menus
         if (titleTxt.includes('ALDEIA')) {
-            novoSrc = MUSIC_ALDEIA;
+            novoSrc = MUSIC_ASSETS.aldeia;
         }
 
         // Se mudou de tema, troca o arquivo
@@ -5981,8 +5985,7 @@
     window._fixMusicaAldeiaV91_1 = true;
 
     // ─── CONFIG ───
-    const MUSIC_ALDEIA = 'faldeia.mp3';
-    const MUSIC_MENU   = 'fmenu.wav';
+    const MUSIC_ASSETS = window.EXPEDITION_AUDIO_ASSETS;
     const AMBIENT_MULT = 0.6;
 
     // ─── Interação do usuário (autoplay) ───
@@ -6073,7 +6076,7 @@
 
         // 2. Aldeia → faldeia.mp3
         if (estaNaAldeia()) {
-            trocarFonte(bgm, MUSIC_ALDEIA);
+            trocarFonte(bgm, MUSIC_ASSETS.aldeia);
             atualizarVolume(bgm);
             tocar(bgm);
             return;
@@ -6081,7 +6084,7 @@
 
         // 3. Menus → fmenu.wav
         if (estaEmMenu()) {
-            trocarFonte(bgm, MUSIC_MENU);
+            trocarFonte(bgm, MUSIC_ASSETS.menu);
             atualizarVolume(bgm);
             tocar(bgm);
             return;
