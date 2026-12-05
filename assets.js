@@ -48,7 +48,7 @@ const A_SPRITES = {
     ScaryFaceFX:   'https://i.imgur.com/Dcszl1f.png',  // ✓
     MoonFX:        'https://i.imgur.com/RiNuyUX.png',  // ✓
     SunFX:         'https://i.imgur.com/xG9F4lW.png',  // ✓
-    VortexFX:      'https://i.imgur.com/gbmTzUR.png',  // ✓
+    VortexFX:      'https://i.imgur.com/sx368z4.png',  // ✓
     Muiraquita:    'https://i.imgur.com/WAWqKeB.png',  // ✓
 
     // ---- Bravely (base) ----
