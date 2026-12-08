@@ -1382,7 +1382,45 @@ window.showLootNotification = function(title, items) {
         });
     }
 
-    if (window.RAID_SPRITES) Object.assign(window.RAID_SPRITES, A_RAID_SPRITES);
+    if (window.RAID_SPRITES) {
+        Object.assign(window.RAID_SPRITES, A_RAID_SPRITES);
+        Object.keys(A_RAID_ASSETS.bosses).forEach(key => {
+            const asset = A_RAID_ASSETS.bosses[key];
+            if (!asset || !asset.sprite || !String(asset.sprite).trim()) return;
+            window.RAID_SPRITES[key] = asset.sprite;
+        });
+    }
+    if (window.RAID_EMOJIS) {
+        Object.keys(A_RAID_ASSETS.bosses).forEach(key => {
+            const asset = A_RAID_ASSETS.bosses[key];
+            if (asset && asset.emoji) window.RAID_EMOJIS[key] = asset.emoji;
+        });
+    }
+    if (window.STORY_RAID_CONFIG) {
+        Object.keys(A_RAID_ASSETS.bosses).forEach(key => {
+            const asset = A_RAID_ASSETS.bosses[key];
+            const config = window.STORY_RAID_CONFIG[key];
+            if (asset && asset.sprite && String(asset.sprite).trim() && config) {
+                config.spriteUrl = asset.sprite;
+            }
+        });
+    }
+    if (window.STORY_WEAPONS) {
+        Object.keys(A_RAID_ASSETS.weapons).forEach(key => {
+            const sprite = A_RAID_ASSETS.weapons[key];
+            if (sprite && String(sprite).trim() && window.STORY_WEAPONS[key]) {
+                window.STORY_WEAPONS[key].sprite = sprite;
+            }
+        });
+    }
+    if (window.STORY_AMULETS) {
+        Object.keys(A_RAID_ASSETS.amulets).forEach(key => {
+            const sprite = A_RAID_ASSETS.amulets[key];
+            if (sprite && String(sprite).trim() && window.STORY_AMULETS[key]) {
+                window.STORY_AMULETS[key].sprite = sprite;
+            }
+        });
+    }
     if (Array.isArray(window.RAIDS_TEMATICAS)) {
         window.RAIDS_TEMATICAS.forEach(theme => {
             const sprite = A_RAID_TEMA_SPRITES[theme.id];
