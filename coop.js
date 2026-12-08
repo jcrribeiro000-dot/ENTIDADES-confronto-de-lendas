@@ -1001,6 +1001,8 @@ function coopRebuildPlayers() {
         skillUsed: estadoP0?.skillUsed || false,
         dead: estadoP0?.dead || false,
         bonusAtk: estadoP0?.bonusAtk || 0,
+        _seloDivinoHpAplicado: estadoP0?._seloDivinoHpAplicado ?? 0,
+        _seloDivinoAtkAplicado: estadoP0?._seloDivinoAtkAplicado ?? 0,
         placeholder: false,
     });
 
@@ -1016,6 +1018,8 @@ function coopRebuildPlayers() {
         skillUsed: estadoP1?.skillUsed || false,
         dead: estadoP1?.dead || false,
         bonusAtk: estadoP1?.bonusAtk || 0,
+        _seloDivinoHpAplicado: estadoP1?._seloDivinoHpAplicado ?? 0,
+        _seloDivinoAtkAplicado: estadoP1?._seloDivinoAtkAplicado ?? 0,
         placeholder: p2EhPlaceholder,
     });
 
@@ -1067,13 +1071,14 @@ function coopRebuildPlayers() {
     // Aplica bônus de nível + equipamento
     if (typeof applyHeroLevelBonus === 'function' || typeof applyHeroEquipment === 'function') {
         players.forEach(p => {
-            if (typeof getHeroBonusFromLevel === 'function') {
+            if (!p.levelBonusApplied && typeof getHeroBonusFromLevel === 'function') {
                 const bonus = getHeroBonusFromLevel(p.class);
                 if (bonus.hp > 0 && !p.levelBonusApplied) {
                     p.maxHp += bonus.hp;
                     p.hp = p.maxHp;
-                    p.levelBonusApplied = true;
                 }
+                p.bonusAtk = (p.bonusAtk || 0) + (bonus.atk || 0);
+                p.levelBonusApplied = true;
             }
             if (typeof applyHeroEquipment === 'function' && !p.equipApplied) {
                 try { applyHeroEquipment(p); p.equipApplied = true; } catch(e) {}
@@ -1279,6 +1284,7 @@ async function coopExecuteAction() {
 
     if (!path || path.length === 0) {
         coopLog('Path vazio, passando turno');
+        coopAplicarCurasFimDeTurno(active);
         await coopPublicarEstado();
         return;
     }
@@ -1287,6 +1293,47 @@ async function coopExecuteAction() {
         await coopExecutarAcaoManual(active);
     } catch (e) {
         console.error('[coop] Erro na execução:', e);
+    }
+}
+
+function coopAplicarCurasFimDeTurno(player) {
+    if (!player || player.dead || player.hp >= player.maxHp) return;
+
+    const levelBonus = typeof getHeroBonusFromLevel === 'function'
+        ? (getHeroBonusFromLevel(player.class) || {}) : {};
+    const passive = typeof STORY_HERO_CLASSES !== 'undefined'
+        ? STORY_HERO_CLASSES[player.class]?.passive : null;
+    let cura = Math.max(0, Number(levelBonus.healPerTurn) || 0);
+
+    if ((player.class === 'Anhanga-Mirim' || passive === 'anhanga_mirim_regen')
+        && player.hp < Math.floor(player.maxHp * 0.5)) {
+        cura += 1;
+    }
+    if ((player.class === 'Rudá' || passive === 'ruda_ar_regen')
+        && grid[player.y * 8 + player.x] === 'AR') {
+        cura += 1;
+    }
+
+    const amuleto = player.equippedAmulet;
+    const curaAmuletoBase = Number(amuleto?.efeito?.healPerTurn) || 0;
+    if (curaAmuletoBase > 0) {
+        const tier = Number(amuleto?.tier)
+            || (typeof getTierFromUid === 'function'
+                ? getTierFromUid(amuleto?.uid || amuleto?.id) : 0)
+            || 0;
+        const chance = [0.5, 0.6, 0.7][Math.max(0, Math.min(2, tier))];
+        if (Math.random() < chance) cura += curaAmuletoBase;
+    }
+
+    const restaurado = Math.min(cura, player.maxHp - player.hp);
+    if (restaurado <= 0) return;
+
+    player.hp += restaurado;
+    if (typeof showHealEffect === 'function') showHealEffect(player.x, player.y, restaurado);
+    if (typeof updateHeroCard === 'function') updateHeroCard();
+    if (typeof updateVisuals === 'function') updateVisuals();
+    if (typeof addLog === 'function') {
+        addLog(`💚 ${player.name} recuperou ${restaurado} HP no fim do turno.`);
     }
 }
 
@@ -1315,9 +1362,6 @@ async function coopExecutarAcaoManual(active) {
         }
         return Math.abs(x - target.x) + Math.abs(y - target.y) <= 1;
     };
-    const threshold = parseInt(document.getElementById('bravely_tiles')?.value) || 9;
-    const isBravely = usedPath.length >= threshold;
-
     let skillAtkBonus = 0;
     const shape = (typeof detectShape === 'function') ? detectShape(usedPath) : null;
     if (shape && RANKING.shapes[shape] !== undefined) {
@@ -1343,6 +1387,10 @@ async function coopExecutarAcaoManual(active) {
     if (typeof getHeroBonusFromLevel === 'function') {
         levelBonus = getHeroBonusFromLevel(active.class) || levelBonus;
     }
+    const minTiles = Math.max(0, (info.min || 0) + (levelBonus.range || 0));
+    const baseThreshold = parseInt(document.getElementById('bravely_tiles')?.value) || 9;
+    const threshold = Math.max(3, baseThreshold + (levelBonus.paThreshold || 0));
+    const isBravely = usedPath.length >= threshold;
 
     // ----- BÔNUS ELEMENTAL DA ARMA -----
     let weaponElementBonus = 0;
@@ -1366,11 +1414,17 @@ async function coopExecutarAcaoManual(active) {
 
     const titleAtkBonus = active.titleBonus?.ATK || 0;
     const tileBonus = (usedPath.length > 0 && grid[usedPath[0]] === active.element) ? 1 : 0;
+    const formAtkBonus = shape ? (levelBonus.formAtk || 0) : 0;
+    const elementAtkBonus = usedPath.length > 0
+        && grid[usedPath[0]] === active.element
+        ? (levelBonus.bonusElemento || 0) : 0;
+    // O bônus de nível já está em bonusAtk e é sincronizado no estado coop.
     const totalAtk = info.atk
                    + (active.bonusAtk || 0)
-                   + (levelBonus.atk || 0)
                    + tileBonus
                    + skillAtkBonus
+                   + formAtkBonus
+                   + elementAtkBonus
                    + titleAtkBonus
                    + weaponElementBonus;
 
@@ -1426,8 +1480,8 @@ async function coopExecutarAcaoManual(active) {
             if (isOccupied(active.x, active.y, active.id)) break;
             await coopSleep(100);
         }
-        if (usedPath.length >= (info.min || 0) && !target.dead) {
-            const extra = usedPath.length - (info.min || 0);
+        if (usedPath.length >= minTiles && !target.dead) {
+            const extra = usedPath.length - minTiles;
             if (heroData.role === 'Arqueiro') {
                 if (typeof spawnArrowProjectile === 'function') await spawnArrowProjectile(active, target);
                 if (typeof playSfx === 'function') playSfx('atka');
@@ -1454,7 +1508,9 @@ async function coopExecutarAcaoManual(active) {
         if (typeof showBravelyAnimation === 'function') await showBravelyAnimation(active.class);
         const hpAntesPA = Number(target.hp) || 0;
         const eventosAntesPA = coopEventosTurno.length;
-        if (typeof triggerBravelyChain === 'function') await triggerBravelyChain(active, target, totalAtk);
+        if (typeof triggerBravelyChain === 'function') {
+            await triggerBravelyChain(active, target, totalAtk);
+        }
 
         coopRegistrarEvento({
             tipo: 'bravely',
@@ -1469,6 +1525,8 @@ async function coopExecutarAcaoManual(active) {
             em: Date.now(),
         });
     }
+
+    coopAplicarCurasFimDeTurno(active);
 
     path = [];
     if (typeof renderPath === 'function') renderPath();
@@ -1753,6 +1811,8 @@ function coopCapturarEstado() {
             id: p.id, x: p.x, y: p.y, hp: p.hp, maxHp: p.maxHp,
             class: p.class, element: p.element, name: p.name,
             skillUsed: p.skillUsed, dead: p.dead, bonusAtk: p.bonusAtk || 0,
+            _seloDivinoHpAplicado: p._seloDivinoHpAplicado || 0,
+            _seloDivinoAtkAplicado: p._seloDivinoAtkAplicado || 0,
         })),
         enemiesRemaining: Array.isArray(storyEnemiesRemaining) ? [...storyEnemiesRemaining] : [],
         boss: {
@@ -6208,7 +6268,7 @@ console.log('✅ coop.js V8.5 (boss não renasce + skills sem duplicata + IA rod
 // -----------------------------------------------------------------
 // 1. Desativa o V10.24 (que quebrou o ATK).
 // 2. Remove o Título de todos os heróis no PVP e Coop.
-// 3. Força a soma do Bônus de Nível e Equipamento no ATK.
+// 3. Aplica nível e equipamento uma vez, evitando ATK de nível duplicado.
 // =================================================================
 
 (function onlineFixStatsV1025() {
@@ -6233,10 +6293,14 @@ console.log('✅ coop.js V8.5 (boss não renasce + skills sem duplicata + IA rod
                     // 1. DESTRUIR O TÍTULO
                     p.titleBonus = null;
 
-                    // 2. APLICAR O BÔNUS DE NÍVEL NO ATK
+                    // 2. Aplicar os bônus de nível uma vez. O ATK fica em
+                    // bonusAtk, que já é sincronizado entre os jogadores.
                     if (!p.levelBonusApplied && typeof getHeroBonusFromLevel === 'function') {
                         const b = getHeroBonusFromLevel(p.class) || {};
-                        // Soma o ATK do nível direto no bonusAtk
+                        if (window._coopMode && b.hp > 0) {
+                            p.maxHp += b.hp;
+                            p.hp = p.maxHp;
+                        }
                         p.bonusAtk = (p.bonusAtk || 0) + (b.atk || 0);
                         p.levelBonusApplied = true;
                     }
@@ -6250,7 +6314,7 @@ console.log('✅ coop.js V8.5 (boss não renasce + skills sem duplicata + IA rod
                     }
                 });
 
-                // Atualiza a tela para mostrar os valores corretos (3 + 6.5 = 9.5)
+                // Atualiza a tela após aplicar os bônus do modo.
                 if (typeof updateHeroCard === 'function') updateHeroCard();
                 if (typeof updateVisuals === 'function') updateVisuals();
             }
@@ -6258,7 +6322,7 @@ console.log('✅ coop.js V8.5 (boss não renasce + skills sem duplicata + IA rod
         };
     }
 
-    console.log('✅ [V10.25] Status calculados (sem Título, com Nível e Arma).');
+    console.log('✅ [V10.25] Status calculados (sem Título, com progressão e equipamento).');
 })();
 // =================================================================
 // ⚔️ ONLINE V10.32 — O ISOLAMENTO DO HP DO P2 (O Fim do Fantasma 15)

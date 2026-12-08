@@ -142,12 +142,13 @@
         return !!(SELOS[classe] && p && p.leader === classe && window.seloDivinoAtivo(classe));
     }
 
-    function modoHistoriaAtivo() {
-        return window._storyMode === true && !window._coopMode && !window._pvpMode;
+    function modoBonusDivinoAtivo() {
+        return window._pvpMode !== true
+            && (window._storyMode === true || window._coopMode === true || window._raidMode === true);
     }
 
     window.seloDivinoLiderAtivo = function (classe) {
-        return modoHistoriaAtivo() && liderDivinoEscolhido(classe);
+        return modoBonusDivinoAtivo() && liderDivinoEscolhido(classe);
     };
 
     window.seloDivinoInfo = function (classe) {
@@ -245,9 +246,9 @@
     };
 
     function garantirStats(p) {
-        if (!p || !p.class) return;
+        if (!p || !p.class || p.placeholder) return;
         const cfg = SELOS[p.class];
-        const aplicarBonus = modoHistoriaAtivo();
+        const aplicarBonus = modoBonusDivinoAtivo();
         const proprioAtivo = !!(aplicarBonus && cfg && liderDivinoEscolhido(p.class));
         const lider = aplicarBonus ? bonusLideranca(p) : { hp: 0, atk: 0, fontes: [] };
         const hpTotal = (proprioAtivo ? cfg.hp : 0) + lider.hp;
@@ -724,7 +725,7 @@
 
     // ─────────────────────────────────────────────────────────────
     // 7. HOOKS DE AÇÃO — sincronizam unlocks em todos os modos; a função
-    //    seloDivinoLiderAtivo limita bônus e passivas à História.
+    //    seloDivinoLiderAtivo habilita bônus na História, Coop e Raid, nunca no PvP.
     // ─────────────────────────────────────────────────────────────
     function instalarHookAcao(nome, obterAtivo) {
         const orig = window[nome];
@@ -785,11 +786,20 @@
                 const flags = {};
                 if (preservar) {
                     try {
+                        const rd = nome === 'coopRebuildPlayers'
+                            ? ((typeof coopRoomData !== 'undefined') ? coopRoomData : null)
+                            : ((typeof pvpRoomData !== 'undefined') ? pvpRoomData : null);
+                        const estadoPlayers = rd && rd.estadoJogo && Array.isArray(rd.estadoJogo.players)
+                            ? rd.estadoJogo.players : [];
                         if (typeof players !== 'undefined' && Array.isArray(players)) {
                             players.forEach(p => {
-                                if (p && p.id != null) flags[p.id] = {
-                                    hp: p._seloDivinoHpAplicado || 0,
-                                    atk: p._seloDivinoAtkAplicado || 0,
+                                if (!p || p.id == null) return;
+                                const estado = estadoPlayers.find(item => item && item.id === p.id);
+                                flags[p.id] = {
+                                    hp: estado && estado._seloDivinoHpAplicado != null
+                                        ? estado._seloDivinoHpAplicado : 0,
+                                    atk: estado && estado._seloDivinoAtkAplicado != null
+                                        ? estado._seloDivinoAtkAplicado : 0,
                                 };
                             });
                         }

@@ -2611,6 +2611,31 @@ async function raidIniciarSoloViaCoop(raidId, options = {}) {
         await _origInitGame.apply(this, arguments);
         window.initGame = _origInitGame;
         await new Promise(r => requestAnimationFrame(() => requestAnimationFrame(r)));
+        if (!multiplayer && Array.isArray(players)) {
+            players.forEach(player => {
+                if (!player.levelBonusApplied) {
+                    if (typeof applyHeroLevelBonus === 'function') {
+                        applyHeroLevelBonus(player);
+                        player.levelBonusApplied = true;
+                        if (typeof applyHeroEquipment === 'function') player.equipApplied = true;
+                    } else if (typeof getHeroBonusFromLevel === 'function') {
+                        const bonus = getHeroBonusFromLevel(player.class) || {};
+                        if (bonus.hp > 0) {
+                            player.maxHp += bonus.hp;
+                            player.hp = player.maxHp;
+                        }
+                        player.levelBonusAtk = bonus.atk || 0;
+                        player.levelBonusFormAtk = bonus.formAtk || 0;
+                        player.levelBonusPaAtk = bonus.paAtk || 0;
+                        player.levelBonusApplied = true;
+                    }
+                }
+                if (!player.equipApplied && typeof applyHeroEquipment === 'function') {
+                    applyHeroEquipment(player);
+                    player.equipApplied = true;
+                }
+            });
+        }
         raidConfigurarBossGlobal(cfg);
         raidRenderBosses();
         if (typeof updateHeroCard === 'function') updateHeroCard();
