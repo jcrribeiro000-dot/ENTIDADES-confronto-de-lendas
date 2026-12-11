@@ -1,5 +1,8 @@
 /* =================================================================
  * calendario-tematico.js — V203 + V204 (Calendário de Anhangá)
+ * Reformulação das missões diárias: 18 missões de objetivo único,
+ * contagem por contexto/save, resgate no card da missão/dia e
+ * compensação dos dias de dezembro/2026 até 11/12/2026.
  * -----------------------------------------------------------------
  * • 1 missão por dia, igual para todos os jogadores (seed da data)
  * • recompensa diária sorteada pela data (nunca fixa)
@@ -31,16 +34,31 @@
     // "resgatar conquista" (podem esgotar) e nada de boss fixo.
     // ─────────────────────────────────────────────────────────────
     const MISSOES = [
-        { id: 'atos2',   tipo: 'inimigos', meta: 2, texto: 'Derrote 2 inimigos nos atos',              icone: '⚔️' },
-        { id: 'atos3',   tipo: 'inimigos', meta: 3, texto: 'Derrote 3 inimigos nos atos',              icone: '⚔️' },
-        { id: 'atos5',   tipo: 'inimigos', meta: 5, texto: 'Derrote 5 inimigos nos atos',              icone: '⚔️' },
-        { id: 'boss1',   tipo: 'boss',     meta: 1, texto: 'Derrote 1 boss (ato ou evento)',           icone: '👹' },
-        { id: 'todos3',  tipo: 'qualquer', meta: 3, texto: 'Derrote 3 inimigos em qualquer conteúdo',  icone: '💀' },
-        { id: 'todos5',  tipo: 'qualquer', meta: 5, texto: 'Derrote 5 inimigos em qualquer conteúdo',  icone: '💀' },
-        { id: 'todos8',  tipo: 'qualquer', meta: 8, texto: 'Derrote 8 inimigos em qualquer conteúdo',  icone: '💀' },
-        { id: 'craft1',  tipo: 'craft',    meta: 1, texto: 'Crie 1 arma em qualquer ato',              icone: '🔨' },
-        { id: 'ato3',    tipo: 'ato',      meta: 3, texto: 'Derrote 3 inimigos de um mesmo ato',       icone: '🗺️' },
+        { id: 'inimigos_qualquer3', tipo: 'inimigos_qualquer', meta: 3,  categoria: 'combate',   texto: 'Derrote 3 inimigos',                              icone: '⚔️' },
+        { id: 'inimigos_qualquer5', tipo: 'inimigos_qualquer', meta: 5,  categoria: 'combate',   texto: 'Derrote 5 inimigos',                              icone: '💀' },
+        { id: 'boss1',              tipo: 'boss',              meta: 1,  categoria: 'combate',   texto: 'Derrote 1 boss (ato, evento ou raid)',            icone: '👹' },
+        { id: 'mesmo_ato3',         tipo: 'mesmo_ato',         meta: 3,  categoria: 'combate',   texto: 'Derrote 3 inimigos de um mesmo ato',              icone: '🗺️' },
+        { id: 'inimigos_atos3',     tipo: 'inimigos_atos',     meta: 3,  categoria: 'atos',      texto: 'Derrote 3 inimigos nos atos',                     icone: '⚔️' },
+        { id: 'inimigos_atos5',     tipo: 'inimigos_atos',     meta: 5,  categoria: 'atos',      texto: 'Derrote 5 inimigos nos atos',                     icone: '⚔️' },
+        { id: 'fase_ato1',          tipo: 'fases_ato',         meta: 1,  categoria: 'atos',      texto: 'Conclua 1 fase de ato',                           icone: '🏁' },
+        { id: 'fases_ato2',         tipo: 'fases_ato',         meta: 2,  categoria: 'atos',      texto: 'Conclua 2 fases de ato',                          icone: '🏁' },
+        { id: 'fases_qualquer2',    tipo: 'fases_qualquer',    meta: 2,  categoria: 'progresso', texto: 'Conclua 2 fases em qualquer conteúdo',            icone: '🧭' },
+        { id: 'batalhas2',          tipo: 'batalhas',          meta: 2,  categoria: 'progresso', texto: 'Jogue 2 batalhas até o fim',                      icone: '🎲' },
+        { id: 'vitoria_de_pe1',     tipo: 'vitoria_de_pe',     meta: 1,  categoria: 'progresso', texto: 'Vença 1 fase com todos os heróis de pé',          icone: '🛡️' },
+        { id: 'materiais5',         tipo: 'materiais',         meta: 5,  categoria: 'coleta',    texto: 'Colete 5 materiais em batalhas',                  icone: '🎒' },
+        { id: 'materiais10',        tipo: 'materiais',         meta: 10, categoria: 'coleta',    texto: 'Colete 10 materiais em batalhas',                 icone: '🎒' },
+        { id: 'forma1',             tipo: 'formas',            meta: 1,  categoria: 'mecanica',  texto: 'Faça 1 forma de 4 tiles',                         icone: '🔷' },
+        { id: 'formas2',            tipo: 'formas',            meta: 2,  categoria: 'mecanica',  texto: 'Faça 2 formas de 4 tiles',                        icone: '🔶' },
+        { id: 'poder_ancestral1',   tipo: 'poder_ancestral',   meta: 1,  categoria: 'mecanica',  texto: 'Use o Poder Ancestral 1 vez',                     icone: '✨' },
+        { id: 'solo_sagrado1',      tipo: 'solo_sagrado',      meta: 1,  categoria: 'mecanica',  texto: 'Use o Solo Sagrado 1 vez',                        icone: '🌿' },
+        { id: 'turnos12',           tipo: 'turnos',            meta: 12, categoria: 'mecanica',  texto: 'Jogue 12 turnos',                                 icone: '⏳' },
     ];
+
+    // Compensação pelos bugs de contagem: saves existentes até o fim de
+    // 11/12/2026 recebem os dias de dezembro até essa data como concluídos.
+    // A data é fixa de propósito: abrir o jogo depois não gera dias grátis
+    // novos, e save criado depois do corte não recebe a compensação.
+    const COMPENSACAO_MISSOES = { id: 'bugs-missoes-2026-12-11', mes: '2026-12', ate: '2026-12-11' };
 
     // ─────────────────────────────────────────────────────────────
     // RECOMPENSAS DIÁRIAS — sorteadas pela data. Materiais sempre
@@ -231,35 +249,55 @@
         return (h ^ (h >>> 16)) >>> 0;
     }
 
-    function embaralharCiclo(ciclo) {
-        const arr = MISSOES.slice();
-        let s = hashInt((ciclo | 0) + 0x6d2b79f5);
-        for (let i = arr.length - 1; i > 0; i--) {
-            s = (Math.imul(s, 1664525) + 1013904223) >>> 0;
-            const j = s % (i + 1);
-            const t = arr[i]; arr[i] = arr[j]; arr[j] = t;
+    // Permutação determinística do ciclo sem categoria repetida em dias
+    // seguidos: a cada posição, entre as categorias diferentes da anterior,
+    // escolhe uma das que ainda têm mais missões restantes (desempate pela
+    // semente do ciclo). Como a maior categoria tem 5 de 18, sempre há
+    // escolha válida; a categoria final do ciclo anterior entra como
+    // "anterior" inicial, então a virada de ciclo também não repete.
+    function embaralharCiclo(ciclo, categoriaAnterior) {
+        const restantes = MISSOES.slice();
+        let seed = hashInt((ciclo | 0) + 0x6d2b79f5);
+        const proximo = () => {
+            seed = (Math.imul(seed, 1664525) + 1013904223) >>> 0;
+            return seed;
+        };
+        // Embaralha a ordem interna primeiro para o desempate variar por ciclo.
+        for (let i = restantes.length - 1; i > 0; i--) {
+            const j = proximo() % (i + 1);
+            const t = restantes[i]; restantes[i] = restantes[j]; restantes[j] = t;
         }
-        return arr;
+        const ordem = [];
+        let anterior = categoriaAnterior || null;
+        while (restantes.length) {
+            const contagem = {};
+            restantes.forEach(m => { contagem[m.categoria] = (contagem[m.categoria] || 0) + 1; });
+            let maior = 0;
+            Object.keys(contagem).forEach(cat => {
+                if (cat !== anterior && contagem[cat] > maior) maior = contagem[cat];
+            });
+            let idx = restantes.findIndex(m => m.categoria !== anterior && contagem[m.categoria] === maior);
+            if (idx < 0) idx = 0; // inalcançável com o pool atual; nunca trava
+            const escolhida = restantes.splice(idx, 1)[0];
+            ordem.push(escolhida);
+            anterior = escolhida.categoria;
+        }
+        return ordem;
     }
 
     const _ciclosMissao = [];
-    let _ultimaDoCiclo = null;
 
     function missaoDoCiclo(ciclo) {
-        if (ciclo < 0) return embaralharCiclo(ciclo);
-        if (!_ciclosMissao.length) {
-            const primeiro = embaralharCiclo(0);
-            _ciclosMissao.push(primeiro);
-            _ultimaDoCiclo = primeiro[primeiro.length - 1];
-        }
+        // Ciclos são construídos em ordem desde o 0 para a categoria final
+        // de cada um alimentar o próximo. São ~1.2 mil ciclos até hoje e
+        // cada um tem 18 itens: custo desprezível e fica em cache.
+        if (ciclo < 0) return embaralharCiclo(ciclo, null);
         while (_ciclosMissao.length <= ciclo) {
             const n = _ciclosMissao.length;
-            const perm = embaralharCiclo(n);
-            if (perm.length > 1 && perm[0].id === _ultimaDoCiclo.id) {
-                const troca = perm[0]; perm[0] = perm[1]; perm[1] = troca;
-            }
-            _ciclosMissao.push(perm);
-            _ultimaDoCiclo = perm[perm.length - 1];
+            const anterior = n > 0
+                ? _ciclosMissao[n - 1][_ciclosMissao[n - 1].length - 1].categoria
+                : null;
+            _ciclosMissao.push(embaralharCiclo(n, anterior));
         }
         return _ciclosMissao[ciclo];
     }
@@ -461,7 +499,7 @@
     }
 
     function completarMissao(c) {
-        if (!c.missao || c.missao.concluidaEm || c.recompensaCreditada || c.recompensaPendente) return;
+        if (!c.missao || c.missao.concluidaEm || c.recompensaCreditada) return;
         c.missao.concluidaEm = Date.now();
         if (!c.recompensa) c.recompensa = getRecompensaDoDia();
         prepararSeNecessario(c);
@@ -483,6 +521,7 @@
                 icone: c.missao.icone,
                 concluidaEm: Date.now(),
                 recompensaTexto: c.recompensa.texto,
+                recompensa: c.recompensa,
                 recompensaCreditada: false,
             };
             mes.concluidas = Object.keys(mes.dias).filter(k => mes.dias[k] && mes.dias[k].concluidaEm).length;
@@ -508,95 +547,690 @@
     }
 
     // ─────────────────────────────────────────────────────────────
-    // DETECÇÃO POR DELTA — um único wrapper, cobre atos/evento/craft
+    // CONTAGEM POR CONTEXTO E POR SAVE
+    // Antes a detecção era por diferença de listas únicas
+    // (bossesDefeated.length etc.): repetir boss não contava, evento
+    // contava como ato e trocar de save creditava a diferença.
+    // Agora cada evento do jogo incrementa contadores do dia que
+    // vivem dentro do checkin do próprio save.
     // ─────────────────────────────────────────────────────────────
-    function snapshot() {
-        if (typeof STORY_PROGRESS === 'undefined' || !STORY_PROGRESS) return null;
-        const p = STORY_PROGRESS;
-        let eventBoss = 0, eventFases = 0;
+    let _dentroSave = false;
+    let _garantindoMissao = false;
+    let _creditandoRecompensa = false;
+    let _finalizandoFase = 0;
+    const _resgatandoDias = new Set();
+    const _hooksInstalados = {};
+
+    function nomeSaveAtual() {
         try {
-            Object.values(p.eventoProgresso || {}).forEach(x => {
-                const f = Array.isArray(x.fasesConcluidas) ? x.fasesConcluidas : [];
-                if (f.includes('boss')) eventBoss++;
-                eventFases += f.length;
-            });
+            if (typeof STORY_CURRENT_SAVE_NAME !== 'undefined' && STORY_CURRENT_SAVE_NAME) {
+                return String(STORY_CURRENT_SAVE_NAME);
+            }
         } catch (e) {}
-        const cap = (typeof storyCurrentPhase !== 'undefined' && storyCurrentPhase && storyCurrentPhase.chapter)
-            || p.currentChapter || 1;
+        try {
+            if (typeof STORY_PROGRESS !== 'undefined' && STORY_PROGRESS && STORY_PROGRESS.saveName) {
+                return String(STORY_PROGRESS.saveName);
+            }
+        } catch (e) {}
+        return '';
+    }
+
+    function contadoresPadrao(dia, saveNome) {
         return {
-            inimigos: p.enemiesDefeated || 0,
-            chefes: Array.isArray(p.bossesDefeated) ? p.bossesDefeated.length : 0,
-            eventBoss, eventFases,
-            armas: Array.isArray(p.craftedWeapons) ? p.craftedWeapons.length : 0,
-            cap,
+            dia: dia,
+            saveNome: saveNome || '',
+            inimigos_qualquer: 0,
+            inimigos_atos: 0,
+            boss: 0,
+            fases_ato: 0,
+            fases_qualquer: 0,
+            batalhas: 0,
+            vitoria_de_pe: 0,
+            materiais: 0,
+            formas: 0,
+            poder_ancestral: 0,
+            solo_sagrado: 0,
+            turnos: 0,
+            atos: {},
         };
     }
 
-    function processarDelta(antes, depois) {
-        const c = garantirCheckin();
-        if (!c || !c.missao || c.missao.concluidaEm || c.missao.dia !== hojeStr()) return;
-        const m = c.missao;
-        const din = Math.max(0, depois.inimigos - antes.inimigos);
-        const dchefe = Math.max(0, depois.chefes - antes.chefes) + Math.max(0, depois.eventBoss - antes.eventBoss);
-        const darmas = Math.max(0, depois.armas - antes.armas);
-        const dfases = Math.max(0, depois.eventFases - antes.eventFases);
-        let prog = m.progresso || 0;
-
-        if (m.tipo === 'inimigos' || m.tipo === 'qualquer') prog += din + (m.tipo === 'qualquer' ? dfases : 0);
-        else if (m.tipo === 'boss') prog += dchefe;
-        else if (m.tipo === 'craft') prog += darmas;
-        else if (m.tipo === 'ato') {
-            if (din > 0) {
-                const chave = String(depois.cap);
-                c.atos[chave] = (c.atos[chave] || 0) + din;
+    function garantirContadores(c) {
+        const hoje = hojeStr();
+        const saveNome = nomeSaveAtual();
+        if (!c.contadores || c.contadores.dia !== hoje) {
+            const novos = contadoresPadrao(hoje, saveNome);
+            // Migra a contagem antiga por ato se ela era de hoje.
+            if (c.atosDia === hoje && c.atos && typeof c.atos === 'object') {
+                novos.atos = Object.assign({}, c.atos);
             }
-            prog = Math.max(prog, ...Object.values(c.atos || {}).map(v => Number(v) || 0), 0);
+            c.contadores = novos;
         }
-
-        if (prog > 0) {
-            m.progresso = Math.min(m.meta, prog);
-            renderizarSeAberto();
-        }
-        if (m.progresso >= m.meta) completarMissao(c);
+        if (!c.contadores.atos || typeof c.contadores.atos !== 'object') c.contadores.atos = {};
+        // O checkin já é do save carregado; só registra a quem pertence.
+        // Trocar de save carrega outro checkin, nunca mistura contadores.
+        if (!c.contadores.saveNome) c.contadores.saveNome = saveNome;
+        return c.contadores;
     }
 
-    let _ultimoSnapshot = null;
+    function progressoDoContador(c, tipo) {
+        const cont = garantirContadores(c);
+        if (tipo === 'mesmo_ato') {
+            return Math.max(0, ...Object.values(cont.atos).map(v => Number(v) || 0));
+        }
+        return Number(cont[tipo]) || 0;
+    }
+
+    function atualizarProgressoMissao(c) {
+        if (!c || !c.missao) return;
+        const atual = progressoDoContador(c, c.missao.tipo);
+        // Nunca regride o progresso já exibido (ex.: missão antiga migrada).
+        c.missao.progresso = Math.min(c.missao.meta, Math.max(c.missao.progresso || 0, atual));
+        if (!c.missao.concluidaEm && c.missao.progresso >= c.missao.meta) {
+            completarMissao(c);
+        }
+    }
+
+    // mapa: { tipo: quantidade, ... }; capAto: capítulo para mesmo_ato.
+    function registrarContadores(mapa, capAto) {
+        try {
+            if (!nomeSaveAtual()) return; // sem save carregado, nada conta
+            const c = garantirMissaoDoDia();
+            if (!c) return;
+            const cont = garantirContadores(c);
+            let mudou = false;
+            Object.keys(mapa || {}).forEach(tipo => {
+                const qtd = Number(mapa[tipo]) || 0;
+                if (qtd <= 0) return;
+                if (tipo === 'mesmo_ato') {
+                    const chave = String(capAto || 1);
+                    cont.atos[chave] = (Number(cont.atos[chave]) || 0) + qtd;
+                    c.atos = cont.atos;
+                    c.atosDia = cont.dia;
+                } else if (tipo in cont) {
+                    cont[tipo] = (Number(cont[tipo]) || 0) + qtd;
+                } else {
+                    return;
+                }
+                mudou = true;
+            });
+            if (!mudou) return;
+            atualizarProgressoMissao(c);
+            renderizarSeAberto();
+            atualizarIndicador();
+            // Dentro do wrapper de save quem persiste é o save original;
+            // durante garantirMissaoDoDia ela mesma salva no fim.
+            if (!_dentroSave && !_garantindoMissao) salvar();
+        } catch (e) {
+            console.warn('[calendário] registrarContadores:', e);
+        }
+    }
+
+    function contextoAtual() {
+        let phase = null;
+        try { phase = (typeof storyCurrentPhase !== 'undefined') ? storyCurrentPhase : null; } catch (e) {}
+        let enemyId = null, restantes = 0;
+        try {
+            if (typeof storyEnemiesRemaining !== 'undefined' && Array.isArray(storyEnemiesRemaining)) {
+                enemyId = storyEnemiesRemaining[0] || null;
+                restantes = storyEnemiesRemaining.length;
+            }
+        } catch (e) {}
+        const eb = window._eventoBatalha || null;
+        const nb = window._nacaoBatalha || null;
+        const emRaid = !!window._raidMode;
+        const emNacao = !!(window._nacaoAtivo || (nb && nb.ativa));
+        const emEvento = !!(window._eventoAtivo || window._eventoMode || (eb && eb.ativa));
+        const emPvp = !!window._pvpMode;
+        const tipo = emRaid ? 'raid' : emNacao ? 'nacao' : emEvento ? 'evento'
+            : emPvp ? 'pvp' : (phase ? 'ato' : 'qualquer');
+        const cap = (phase && phase.chapter)
+            || (typeof STORY_PROGRESS !== 'undefined' && STORY_PROGRESS && STORY_PROGRESS.currentChapter)
+            || 1;
+        let isBoss = false;
+        if (emRaid) {
+            isBoss = !!window.raidAtual && (enemyId === window.raidAtual || restantes <= 1);
+        } else if (emNacao) {
+            isBoss = !!(nb && nb.isFinal && restantes <= 1);
+        } else if (emEvento) {
+            isBoss = !!(eb && eb.faseId === 'boss'
+                && (enemyId === eb.bossId || eb.isPesadelo || restantes <= 1));
+        } else if (phase && phase.isBoss) {
+            const fila = Array.isArray(phase.enemies) ? phase.enemies : [];
+            isBoss = restantes <= 1 || (fila.length > 0 && enemyId === fila[fila.length - 1]);
+        }
+        return { tipo, cap, phase, enemyId, restantes, isBoss };
+    }
+
+    function emBatalha() {
+        try {
+            if (typeof storyBattleActive !== 'undefined' && storyBattleActive) return true;
+        } catch (e) {}
+        return !!(window._storyMode || window._raidMode || window._nacaoAtivo
+            || window._eventoAtivo || window._eventoMode
+            || (window._eventoBatalha && window._eventoBatalha.ativa)
+            || (window._nacaoBatalha && window._nacaoBatalha.ativa));
+    }
+
+    function algumHeroiCaido() {
+        try {
+            if (typeof players !== 'undefined' && Array.isArray(players)) {
+                return players.some(p => p && p.dead);
+            }
+        } catch (e) {}
+        return false;
+    }
+
+    // ─────────────────────────────────────────────────────────────
+    // COMPENSAÇÃO (dezembro/2026 até 11/12) + RESGATE POR DIA
+    // ─────────────────────────────────────────────────────────────
+    function recompensaPreparadaParaDia(dia) {
+        return prepararRecompensa(getRecompensaDoDia(dataDeStr(dia)), dia);
+    }
+
+    function sincronizarRegHoje(c) {
+        if (!c || !c.missao || !c.diaAtual) return;
+        const mes = garantirMes(c, dataDeStr(c.diaAtual));
+        if (!mes) return;
+        let reg = mes.dias[c.diaAtual];
+        if (c.missao.concluidaEm && !reg) {
+            reg = mes.dias[c.diaAtual] = {
+                dia: c.diaAtual,
+                missaoId: c.missao.id,
+                missaoTexto: c.missao.texto,
+                icone: c.missao.icone,
+                concluidaEm: c.missao.concluidaEm,
+                recompensaTexto: c.recompensa ? c.recompensa.texto : '',
+                recompensa: c.recompensa || recompensaPreparadaParaDia(c.diaAtual),
+                recompensaCreditada: !!c.recompensaCreditada,
+            };
+        }
+        if (reg) {
+            if (c.recompensaCreditada) reg.recompensaCreditada = true;
+            if (!reg.recompensa && !reg.recompensaCreditada) {
+                reg.recompensa = (c.diaAtual === hojeStr() && c.recompensa)
+                    ? c.recompensa : recompensaPreparadaParaDia(c.diaAtual);
+                reg.recompensaTexto = reg.recompensa.texto;
+            }
+        }
+        mes.concluidas = Object.keys(mes.dias)
+            .filter(k => mes.dias[k] && mes.dias[k].concluidaEm).length;
+    }
+
+    function aplicarCompensacao(c) {
+        if (!c || c.compensacaoMissoes === COMPENSACAO_MISSOES.id) return false;
+        if (!nomeSaveAtual()) return false; // progresso padrão, sem save
+        let criadoEm = null;
+        try {
+            criadoEm = (typeof STORY_PROGRESS !== 'undefined' && STORY_PROGRESS)
+                ? Number(STORY_PROGRESS.createdAt) : null;
+        } catch (e) {}
+        const fimDoCorte = dataDeStr(COMPENSACAO_MISSOES.ate);
+        fimDoCorte.setHours(23, 59, 59, 999);
+        if (Number.isFinite(criadoEm) && criadoEm > fimDoCorte.getTime()) {
+            return false; // save criado depois dos bugs: sem compensação
+        }
+        const mes = garantirMes(c, dataDeStr(COMPENSACAO_MISSOES.mes + '-01'));
+        if (!mes) return false;
+        const ultimoDia = Number(COMPENSACAO_MISSOES.ate.slice(8, 10));
+        let novos = 0;
+        for (let diaNum = 1; diaNum <= ultimoDia; diaNum++) {
+            const dia = COMPENSACAO_MISSOES.mes + '-' + pad2(diaNum);
+            let reg = mes.dias[dia];
+            if (reg && reg.concluidaEm) {
+                if (!reg.recompensa && !reg.recompensaCreditada) {
+                    reg.recompensa = (dia === c.diaAtual && c.recompensa)
+                        ? c.recompensa : recompensaPreparadaParaDia(dia);
+                    reg.recompensaTexto = reg.recompensa.texto;
+                }
+                continue;
+            }
+            const base = getMissaoDoDia(dataDeStr(dia));
+            const rec = (dia === c.diaAtual && c.recompensa)
+                ? c.recompensa : recompensaPreparadaParaDia(dia);
+            // Hoje mantém a missão que já estava aberta no save (pode ser
+            // do pool antigo); a grade e o card principal mostram o mesmo.
+            const missaoDia = (dia === c.diaAtual && c.missao) ? c.missao : base;
+            reg = mes.dias[dia] = {
+                dia: dia,
+                missaoId: missaoDia.id,
+                missaoTexto: missaoDia.texto,
+                icone: missaoDia.icone,
+                concluidaEm: Date.now(),
+                recompensaTexto: rec.texto,
+                recompensa: rec,
+                recompensaCreditada: false,
+                compensacao: true,
+            };
+            novos++;
+            if (!c.historico.some(h => h && h.dia === dia)) {
+                c.historico.push({ dia: dia, missao: base.id, recompensa: rec.texto, concluidaEm: reg.concluidaEm });
+            }
+        }
+        if (c.historico.length > 90) c.historico = c.historico.slice(-90);
+        c.diarias = (c.diarias || 0) + novos;
+        mes.concluidas = Object.keys(mes.dias)
+            .filter(k => mes.dias[k] && mes.dias[k].concluidaEm).length;
+
+        // Hoje dentro do período compensado: missão do dia já nasce concluída.
+        if (c.diaAtual && c.diaAtual <= COMPENSACAO_MISSOES.ate
+            && c.diaAtual.slice(0, 7) === COMPENSACAO_MISSOES.mes && c.missao) {
+            const regHoje = mes.dias[c.diaAtual];
+            if (regHoje && regHoje.concluidaEm) {
+                c.missao.progresso = c.missao.meta;
+                if (!c.missao.concluidaEm) c.missao.concluidaEm = regHoje.concluidaEm;
+                if (!c.recompensa) c.recompensa = regHoje.recompensa;
+                if (regHoje.recompensaCreditada || c.recompensaCreditada) {
+                    regHoje.recompensaCreditada = true;
+                    c.recompensaCreditada = true;
+                    c.recompensaPendente = false;
+                } else {
+                    c.recompensaPendente = true;
+                    c.recompensaCreditada = false;
+                }
+            }
+        }
+
+        // Baú só se o mês inteiro estiver concluído (não é o caso do corte
+        // em 11/12). Aura/semana temática NÃO é concedida pela compensação:
+        // ela continua exigindo o fluxo normal de missões concluídas jogando.
+        if (mes.concluidas >= mes.total && !mes.bau) {
+            const premio = sortearPonderado(PREMIOS_BAU,
+                (seedData(dataDeStr(mes.mes + '-01')) ^ (mes.concluidas * 7919)) >>> 0);
+            definirBau(c, { prontoEm: Date.now(), premioId: premio.id, girado: false, resgatadoEm: null, mes: mes.mes });
+        }
+
+        c.compensacaoMissoes = COMPENSACAO_MISSOES.id;
+        if (novos > 0) {
+            aviso('📅 MISSÕES COMPENSADAS',
+                'Os dias de dezembro até 11/12 foram concluídos pelos bugs de contagem. Resgate clicando nos cards dos dias.',
+                '📅');
+        }
+        return true;
+    }
+
+    function diasResgataveis(c) {
+        if (!c) return [];
+        const lista = [];
+        Object.keys(c.meses || {}).forEach(ym => {
+            const mes = c.meses[ym];
+            Object.keys((mes && mes.dias) || {}).forEach(dia => {
+                const reg = mes.dias[dia];
+                if (reg && reg.concluidaEm && !reg.recompensaCreditada) {
+                    lista.push({ dia: dia, reg: reg });
+                }
+            });
+        });
+        // Pendência antiga de hoje sem registro no mês (saves muito antigos).
+        if (c.recompensaPendente && !c.recompensaCreditada && c.missao
+            && c.missao.concluidaEm && c.diaAtual
+            && !lista.some(x => x.dia === c.diaAtual)) {
+            lista.push({ dia: c.diaAtual, reg: null });
+        }
+        return lista.sort((a, b) => a.dia < b.dia ? -1 : 1);
+    }
+
+    function resgatarDia(dia) {
+        if (!dia || _resgatandoDias.has(dia)) return false;
+        const c = garantirMissaoDoDia();
+        if (!c) return false;
+        sincronizarRegHoje(c);
+        const mes = garantirMes(c, dataDeStr(dia));
+        const reg = mes && mes.dias[dia];
+        const ehHoje = dia === c.diaAtual;
+        if (ehHoje && c.recompensaCreditada) {
+            if (reg) reg.recompensaCreditada = true;
+            return false;
+        }
+        if (!reg || !reg.concluidaEm || reg.recompensaCreditada) return false;
+        const rec = reg.recompensa
+            || (ehHoje && c.recompensa ? c.recompensa : recompensaPreparadaParaDia(dia));
+        _resgatandoDias.add(dia);
+        try {
+            // Marca antes de creditar: clique duplo nunca paga duas vezes.
+            reg.recompensa = rec;
+            reg.recompensaCreditada = true;
+            reg.creditadaEm = Date.now();
+            if (ehHoje) {
+                c.recompensa = rec;
+                c.recompensaCreditada = true;
+                c.recompensaPendente = false;
+                c.resgatadaEm = Date.now();
+            }
+            _creditandoRecompensa = true;
+            try { creditarRecompensaDiaria(Object.assign({}, rec)); }
+            finally { _creditandoRecompensa = false; }
+            salvar();
+            som('win');
+            aviso('🎁 RECOMPENSA RECEBIDA', rec.texto, '📅');
+            atualizarIndicador();
+            renderizarSeAberto();
+            return true;
+        } finally {
+            _resgatandoDias.delete(dia);
+        }
+    }
+    window.calendarioResgatarDia = resgatarDia;
+
+    // ─────────────────────────────────────────────────────────────
+    // MATERIAIS POR DELTA DE INVENTÁRIO (amarrado ao save)
+    // Só conta aumento de materiais durante batalha; o resgate da
+    // própria recompensa é excluído pela flag _creditandoRecompensa
+    // e compras na aldeia ficam fora por não haver batalha ativa.
+    // ─────────────────────────────────────────────────────────────
+    function totalMateriais() {
+        try {
+            if (typeof STORY_PROGRESS === 'undefined' || !STORY_PROGRESS) return 0;
+            const inv = STORY_PROGRESS.inventory || {};
+            const ids = Array.from(new Set(
+                ((typeof STORY_MATERIALS !== 'undefined' && STORY_MATERIALS)
+                    ? Object.keys(STORY_MATERIALS) : [])
+                .concat(MAT_COMUNS, MAT_RAROS)));
+            return ids.reduce((soma, id) => soma + (Number(inv[id]) || 0), 0);
+        } catch (e) { return 0; }
+    }
+
+    let _snapshotMateriais = null; // { saveNome, total }
     const _origSave = window.saveStoryProgress;
     window.saveStoryProgress = function () {
-        const agora = snapshot();
-        if (_ultimoSnapshot && agora) {
-            try { processarDelta(_ultimoSnapshot, agora); } catch (e) { console.warn('[calendário] delta:', e); }
+        const saveNome = nomeSaveAtual();
+        const total = totalMateriais();
+        if (_snapshotMateriais && _snapshotMateriais.saveNome === saveNome
+            && saveNome && !_creditandoRecompensa && !_garantindoMissao
+            && emBatalha() && total > _snapshotMateriais.total) {
+            _dentroSave = true;
+            try {
+                registrarContadores({ materiais: total - _snapshotMateriais.total });
+            } finally { _dentroSave = false; }
         }
-        _ultimoSnapshot = agora;
+        // Troca de save (ou primeiro save): só reinicia a base, sem crédito.
+        _snapshotMateriais = { saveNome: saveNome, total: totalMateriais() };
         return typeof _origSave === 'function' ? _origSave.apply(this, arguments) : undefined;
+    };
+    if (_origSave) Object.assign(window.saveStoryProgress, _origSave);
+
+    // ─────────────────────────────────────────────────────────────
+    // MISSÃO DO DIA
+    // ─────────────────────────────────────────────────────────────
+    const TIPOS_ANTIGOS = {
+        inimigos: 'inimigos_atos',
+        qualquer: 'inimigos_qualquer',
+        boss: 'boss',
+        ato: 'mesmo_ato',
     };
 
     function garantirMissaoDoDia() {
-        const c = garantirCheckin();
-        if (!c) return null;
-        const hoje = hojeStr();
-        // Kills por ato são contados por dia. O marcador também limpa saves
-        // antigos (criados antes deste campo) sem depender da troca de missão.
-        if (c.atosDia !== hoje) {
-            c.atos = {};
-            c.atosDia = hoje;
+        if (_garantindoMissao) return garantirCheckin();
+        _garantindoMissao = true;
+        try {
+            const c = garantirCheckin();
+            if (!c) return null;
+            const hoje = hojeStr();
+            let mudou = false;
+            if (c.atosDia !== hoje) {
+                c.atos = {};
+                c.atosDia = hoje;
+                mudou = true;
+            }
+            garantirMes(c);
+            garantirContadores(c);
+            if (!c.diaAtual || c.diaAtual !== hoje || !c.missao || c.missao.dia !== hoje) {
+                const base = getMissaoDoDia();
+                c.diaAtual = hoje;
+                c.missao = {
+                    id: base.id, tipo: base.tipo, categoria: base.categoria,
+                    meta: base.meta, progresso: 0, dia: hoje,
+                    concluidaEm: null, texto: base.texto, icone: base.icone,
+                };
+                c.recompensa = prepararRecompensa(getRecompensaDoDia(), hoje);
+                c.recompensaCreditada = false;
+                c.recompensaPendente = false;
+                c.resgatadaEm = null;
+                mudou = true;
+            } else {
+                const base = MISSOES.find(m => m.id === c.missao.id);
+                if (base) {
+                    c.missao.tipo = base.tipo;
+                    c.missao.categoria = base.categoria;
+                    c.missao.meta = base.meta;
+                    c.missao.texto = base.texto;
+                    c.missao.icone = base.icone;
+                } else if (TIPOS_ANTIGOS[c.missao.tipo]) {
+                    // Missão do pool antigo ainda aberta hoje: mantém texto e
+                    // progresso, só traduz o tipo para o contador novo.
+                    c.missao.tipo = TIPOS_ANTIGOS[c.missao.tipo];
+                } else {
+                    // Ex.: antiga missão de craft: troca pela missão nova do
+                    // dia carregando o progresso que já existia.
+                    const nova = getMissaoDoDia();
+                    const progressoAntes = c.missao.progresso || 0;
+                    const concluidaAntes = c.missao.concluidaEm || null;
+                    c.missao = {
+                        id: nova.id, tipo: nova.tipo, categoria: nova.categoria,
+                        meta: nova.meta, progresso: Math.min(nova.meta, progressoAntes),
+                        dia: hoje, concluidaEm: concluidaAntes,
+                        texto: nova.texto, icone: nova.icone,
+                    };
+                    mudou = true;
+                }
+                if (prepararSeNecessario(c)) mudou = true;
+            }
+            // Progresso já contado hoje entra no contador (migração) e o
+            // contador manda no progresso exibido daqui em diante.
+            const cont = garantirContadores(c);
+            if (c.missao.tipo === 'mesmo_ato') {
+                const maior = Math.max(0, ...Object.values(cont.atos).map(v => Number(v) || 0));
+                if ((c.missao.progresso || 0) > maior && c.atosDia === hoje) {
+                    cont.atos[String((typeof STORY_PROGRESS !== 'undefined' && STORY_PROGRESS.currentChapter) || 1)] = c.missao.progresso;
+                }
+            } else if (c.missao.tipo in cont) {
+                cont[c.missao.tipo] = Math.max(Number(cont[c.missao.tipo]) || 0, c.missao.progresso || 0);
+            }
+            sincronizarRegHoje(c);
+            if (aplicarCompensacao(c)) mudou = true;
+            sincronizarRegHoje(c);
+            if (!c.missao.concluidaEm) atualizarProgressoMissao(c);
+            if (mudou) salvar();
+            return c;
+        } finally {
+            _garantindoMissao = false;
         }
-        garantirMes(c);
-        if (!c.diaAtual || c.diaAtual !== hoje || !c.missao || c.missao.dia !== hoje) {
-            const base = getMissaoDoDia();
-            c.diaAtual = hoje;
-            c.missao = { id: base.id, tipo: base.tipo, meta: base.meta, progresso: 0, dia: hoje, concluidaEm: null, texto: base.texto, icone: base.icone };
-            c.recompensa = prepararRecompensa(getRecompensaDoDia(), hoje);
-            c.recompensaCreditada = false;
-            c.recompensaPendente = false;
-            c.resgatadaEm = null;
-            salvar();
-        } else if (prepararSeNecessario(c)) {
-            salvar(); // migra saves antigos para o formato com prévia detalhada
-        }
-        return c;
     }
     window.calendarioGarantirHoje = garantirMissaoDoDia;
+
+    // ─────────────────────────────────────────────────────────────
+    // HOOKS DE DETECÇÃO (instalados uma vez; copiam as flags dos
+    // wrappers anteriores para os reinstaladores deles não duplicarem)
+    // ─────────────────────────────────────────────────────────────
+    function embrulhar(nome, fabrica) {
+        if (_hooksInstalados[nome]) return;
+        const orig = window[nome];
+        if (typeof orig !== 'function') return; // tenta de novo no próximo tick
+        const wrapper = fabrica(orig);
+        try { Object.assign(wrapper, orig); } catch (e) {}
+        wrapper._calMissaoHook = true;
+        window[nome] = wrapper;
+        _hooksInstalados[nome] = true;
+    }
+
+    function instalarHooksMissao() {
+        embrulhar('handleStoryBossDefeat', orig => async function () {
+            const ctx = contextoAtual();
+            const saveNome = nomeSaveAtual();
+            let inimigosAntes = 0;
+            try { inimigosAntes = Number(STORY_PROGRESS.enemiesDefeated) || 0; } catch (e) {}
+            try {
+                return await orig.apply(this, arguments);
+            } finally {
+                try {
+                    let inimigosDepois = inimigosAntes;
+                    try { inimigosDepois = Number(STORY_PROGRESS.enemiesDefeated) || 0; } catch (e) {}
+                    const delta = inimigosDepois - inimigosAntes;
+                    // Só conta se o abate realmente aconteceu neste save:
+                    // chamada duplicada barrada pelo jogo tem delta zero.
+                    if (delta > 0 && saveNome && saveNome === nomeSaveAtual()) {
+                        const mapa = { inimigos_qualquer: delta };
+                        if (ctx.tipo === 'ato') {
+                            mapa.inimigos_atos = delta;
+                            mapa.mesmo_ato = delta;
+                        }
+                        if (ctx.isBoss) mapa.boss = 1;
+                        registrarContadores(mapa, ctx.cap);
+                    }
+                } catch (e) { console.warn('[calendário] hook derrota:', e); }
+            }
+        });
+
+        embrulhar('finishStoryPhase', orig => function (victory) {
+            let batalhaAtiva = false;
+            try { batalhaAtiva = typeof storyBattleActive !== 'undefined' && !!storyBattleActive; } catch (e) {}
+            const ctx = contextoAtual();
+            const saveNome = nomeSaveAtual();
+            const caidoAntes = algumHeroiCaido();
+            _finalizandoFase++;
+            try {
+                return orig.apply(this, arguments);
+            } finally {
+                _finalizandoFase--;
+                try {
+                    if (batalhaAtiva && saveNome && saveNome === nomeSaveAtual()) {
+                        const mapa = { batalhas: 1 };
+                        if (victory) {
+                            mapa.fases_qualquer = 1;
+                            if (ctx.tipo === 'ato') mapa.fases_ato = 1;
+                            if (!caidoAntes) mapa.vitoria_de_pe = 1;
+                        }
+                        registrarContadores(mapa);
+                    }
+                } catch (e) { console.warn('[calendário] hook fim de fase:', e); }
+            }
+        });
+
+        embrulhar('eventoFinalizarPartida', orig => async function (vitoria, saindo) {
+            const estavaAtivo = emBatalha();
+            const saveNome = nomeSaveAtual();
+            const caidoAntes = algumHeroiCaido();
+            try {
+                return await orig.apply(this, arguments);
+            } finally {
+                try {
+                    // Se veio via finishStoryPhase, ele já contou.
+                    if (_finalizandoFase === 0 && estavaAtivo && !saindo
+                        && saveNome && saveNome === nomeSaveAtual()) {
+                        const mapa = { batalhas: 1 };
+                        if (vitoria) {
+                            mapa.fases_qualquer = 1;
+                            if (!caidoAntes) mapa.vitoria_de_pe = 1;
+                        }
+                        registrarContadores(mapa);
+                    }
+                } catch (e) { console.warn('[calendário] hook fim de evento:', e); }
+            }
+        });
+
+        let ultimoFimRaid = '';
+        embrulhar('raidMostrarTelaFinal', orig => function (vitoria) {
+            const emRaid = !!window._raidMode;
+            const saveNome = nomeSaveAtual();
+            const caidoAntes = algumHeroiCaido();
+            try {
+                return orig.apply(this, arguments);
+            } finally {
+                try {
+                    const chave = saveNome + '|' + (window.raidAtual || '') + '|' + Math.floor(Date.now() / 3000);
+                    if (emRaid && saveNome && saveNome === nomeSaveAtual() && chave !== ultimoFimRaid) {
+                        ultimoFimRaid = chave;
+                        const mapa = { batalhas: 1 };
+                        if (vitoria) {
+                            mapa.boss = 1;
+                            mapa.inimigos_qualquer = 1;
+                            mapa.fases_qualquer = 1;
+                            if (!caidoAntes) mapa.vitoria_de_pe = 1;
+                        }
+                        registrarContadores(mapa);
+                    }
+                } catch (e) { console.warn('[calendário] hook fim de raid:', e); }
+            }
+        });
+
+        embrulhar('executeAction', orig => async function () {
+            let valido = false, forma = null, tiles = 0, limiarPA = 9, turnosAntes = 0;
+            const saveNome = nomeSaveAtual();
+            try {
+                const emTutorial = typeof tutorialMode !== 'undefined' && !!tutorialMode;
+                const executando = typeof isExecutingAction !== 'undefined' && !!isExecutingAction;
+                const bossAgindo = typeof bossAIIsRunning !== 'undefined' && !!bossAIIsRunning;
+                const replayCoop = (typeof coopReplayRodando !== 'undefined' && !!coopReplayRodando)
+                    || !!window._coopReplaySkillActive;
+                const ativo = typeof gameActive === 'undefined' || !!gameActive;
+                if (ativo && !emTutorial && !executando && !bossAgindo && !replayCoop
+                    && typeof path !== 'undefined' && Array.isArray(path) && path.length > 0) {
+                    valido = true;
+                    tiles = path.length;
+                    try { forma = typeof detectShape === 'function' ? detectShape(path.slice()) : null; } catch (e) {}
+                    try {
+                        const el = document.getElementById('bravely_tiles');
+                        limiarPA = parseInt(el && el.value) || 9;
+                    } catch (e) {}
+                }
+                try { turnosAntes = Number(RANKING.turns) || 0; } catch (e) {}
+            } catch (e) {}
+            try {
+                return await orig.apply(this, arguments);
+            } finally {
+                try {
+                    let turnosDepois = turnosAntes;
+                    try { turnosDepois = Number(RANKING.turns) || 0; } catch (e) {}
+                    const deltaTurnos = turnosDepois - turnosAntes;
+                    // Só conta turno que o jogo realmente executou.
+                    if (valido && deltaTurnos > 0 && saveNome && saveNome === nomeSaveAtual()) {
+                        const mapa = { turnos: deltaTurnos };
+                        if (forma) mapa.formas = 1;
+                        if (tiles >= limiarPA) mapa.poder_ancestral = 1;
+                        registrarContadores(mapa);
+                    }
+                } catch (e) { console.warn('[calendário] hook ação:', e); }
+            }
+        });
+
+        embrulhar('handleSelect', orig => function () {
+            let soloArmado = false, jogador = null;
+            const saveNome = nomeSaveAtual();
+            try {
+                const emTutorial = typeof tutorialMode !== 'undefined' && !!tutorialMode;
+                soloArmado = !emTutorial
+                    && typeof skillActive !== 'undefined' && !!skillActive
+                    && (typeof gameActive === 'undefined' || !!gameActive);
+                if (typeof players !== 'undefined' && Array.isArray(players)) {
+                    jogador = players[currentPlayerIdx] || null;
+                }
+            } catch (e) {}
+            try {
+                return orig.apply(this, arguments);
+            } finally {
+                try {
+                    const consumiu = soloArmado && jogador && jogador.skillUsed
+                        && typeof skillActive !== 'undefined' && !skillActive;
+                    if (consumiu && saveNome && saveNome === nomeSaveAtual()) {
+                        registrarContadores({ solo_sagrado: 1 });
+                    }
+                } catch (e) { console.warn('[calendário] hook solo sagrado:', e); }
+            }
+        });
+
+        const aoTrocarSave = orig => function () {
+            const r = orig.apply(this, arguments);
+            try {
+                // Base nova para o save carregado: nada da diferença conta.
+                _snapshotMateriais = { saveNome: nomeSaveAtual(), total: totalMateriais() };
+                garantirMissaoDoDia();
+                atualizarIndicador();
+            } catch (e) {}
+            return r;
+        };
+        embrulhar('loadStoryProgressByName', aoTrocarSave);
+        embrulhar('createNewStorySave', aoTrocarSave);
+    }
 
     // ─────────────────────────────────────────────────────────────
     // API PÚBLICA (usada pelo módulo de auras e por testes)
@@ -650,14 +1284,17 @@
             grade.push({
                 dia,
                 data,
-                missaoId: base.id,
-                nome: base.texto,
-                icone: base.icone,
+                missaoId: (reg && reg.missaoId) || base.id,
+                nome: (reg && reg.missaoTexto) || base.texto,
+                icone: (reg && reg.icone) || base.icone,
                 concluida,
                 hoje: data === hojeRef,
                 perdida: !concluida && data < hojeRef,
                 futura: !concluida && data > hojeRef,
                 recompensaCreditada: !!(reg && reg.recompensaCreditada),
+                resgatavel: !!(concluida && reg && !reg.recompensaCreditada),
+                recompensaTexto: (reg && reg.recompensaTexto) || '',
+                compensacao: !!(reg && reg.compensacao),
             });
         }
         return grade;
@@ -693,13 +1330,16 @@
         return true;
     };
 
+    // Qualquer dia concluído e não resgatado (hoje ou anterior).
     function temRecompensaParaResgatar() {
         const c = garantirCheckin();
-        return !!(c && c.recompensaPendente && !c.recompensaCreditada
-            && c.missao && c.missao.concluidaEm
-            && c.diaAtual === hojeStr() && c.missao.dia === c.diaAtual);
+        return !!(c && diasResgataveis(c).length);
     }
     window.calendarioTemRecompensa = temRecompensaParaResgatar;
+    window.calendarioDiasResgataveis = function () {
+        const c = garantirMissaoDoDia();
+        return c ? diasResgataveis(c).map(x => x.dia) : [];
+    };
     window.calendarioRecompensaPendente = function () {
         const c = garantirCheckin();
         if (!c || !c.recompensa) return null;
@@ -708,38 +1348,35 @@
             texto: c.recompensa.texto,
             detalhes: (c.recompensa.detalhes || []).map(d => Object.assign({}, d)),
             pendente: temRecompensaParaResgatar(),
+            diasResgataveis: diasResgataveis(c).map(x => x.dia),
             creditada: !!c.recompensaCreditada,
             resgatadaEm: c.resgatadaEm || null,
         };
     };
 
+    // Compatibilidade: resgatar a recompensa de hoje.
     function resgatarRecompensa() {
         const c = garantirMissaoDoDia();
-        if (!c || !temRecompensaParaResgatar()) return false;
-        const rec = Object.assign({}, c.recompensa); // exatamente o que foi mostrado na prévia
-        creditarRecompensaDiaria(rec);
-        c.recompensaCreditada = true;
-        c.recompensaPendente = false;
-        c.resgatadaEm = Date.now();
-        const mes = garantirMes(c);
-        const reg = mes && mes.dias[c.diaAtual];
-        if (reg) reg.recompensaCreditada = true;
-        salvar();
-        som('win');
-        aviso('🎁 RECOMPENSA RECEBIDA', rec.texto, '📅');
-        atualizarIndicador();
-        renderizarSeAberto();
-        return true;
+        if (!c || !c.diaAtual) return false;
+        return resgatarDia(c.diaAtual);
     }
     window.calendarioResgatarRecompensa = resgatarRecompensa;
+    window.calendarioResgatarHojeTecla = function (ev) {
+        if (ev && (ev.key === 'Enter' || ev.key === ' ')) {
+            ev.preventDefault();
+            resgatarRecompensa();
+        }
+    };
 
     function resgatarBau() {
         const c = garantirCheckin();
         const ba = bauAtual(c);
         if (!c || !ba || !ba.girado || ba.resgatadoEm) return false;
         const premio = PREMIOS_BAU.find(p => p.id === ba.premioId);
-        creditarPremioBau(premio);
         ba.resgatadoEm = Date.now();
+        _creditandoRecompensa = true;
+        try { creditarPremioBau(premio); }
+        finally { _creditandoRecompensa = false; }
         salvar();
         som('win');
         aviso('🎁 PRÊMIO RESGATADO', premio ? premio.nome : '', '🎁');
@@ -796,6 +1433,16 @@
       .cal-dia.hoje{border-color:#ffd54f;box-shadow:0 0 0 2px rgba(255,213,79,.35),0 0 16px rgba(255,179,0,.35);background:rgba(255,179,0,.16)}
       .cal-dia.perdida{opacity:.5;background:rgba(120,0,0,.16);border-color:rgba(255,80,80,.25)}
       .cal-dia.futura{opacity:.68}
+      .cal-missao-card.resgatavel{cursor:pointer;border-color:#ffd54f;background:rgba(255,179,0,.16);box-shadow:0 0 0 2px rgba(255,213,79,.35),0 0 18px rgba(255,179,0,.35)}
+      .cal-missao-card.resgatavel:hover{filter:brightness(1.12)}
+      .cal-missao-card.resgatavel:focus-visible{outline:3px solid #ffd54f;outline-offset:2px}
+      .cal-resgatar-cta{margin-top:9px;padding:10px 12px;border-radius:12px;background:linear-gradient(135deg,#ffb300,#ff6f00);color:#1a1200;font-weight:900;text-align:center}
+      button.cal-dia{color:#fff;font:inherit;text-align:left;width:100%}
+      .cal-dia.resgatavel{cursor:pointer;border-color:#ffd54f;background:rgba(255,179,0,.22);box-shadow:0 0 0 1px rgba(255,213,79,.5)}
+      .cal-dia.resgatavel:hover{filter:brightness(1.15)}
+      .cal-dia.resgatavel:focus-visible{outline:3px solid #ffd54f;outline-offset:2px}
+      .cal-dia.recebida{background:rgba(0,200,120,.12)}
+      .cal-pendentes-antigos{display:flex;flex-wrap:wrap;gap:6px;margin-top:9px}
       .cal-legenda{display:flex;flex-wrap:wrap;gap:4px 12px;font-size:10px;opacity:.82;margin-top:9px}
       .cal-versao{font-size:10px;opacity:.65;text-align:center;margin-top:10px}
       .perfil-versao-v206{display:inline-block;margin-left:8px;padding:2px 7px;border-radius:99px;background:linear-gradient(135deg,#7c4dff,#00e5ff);color:#fff;font-size:10px;font-weight:900;letter-spacing:.5px;vertical-align:middle}
@@ -844,7 +1491,9 @@
         const premio = ba ? PREMIOS_BAU.find(p => p.id === ba.premioId) : null;
         const infoMes = (typeof window.calendarioInfoMes === 'function') ? window.calendarioInfoMes() : null;
         const gradeMes = (typeof window.calendarioGradeDoMes === 'function') ? window.calendarioGradeDoMes() : [];
-        const pendente = temRecompensaParaResgatar();
+        const resgataveis = diasResgataveis(c);
+        const pendenteHoje = resgataveis.some(x => x.dia === c.diaAtual);
+        const pendentesOutrosMeses = resgataveis.filter(x => x.dia.slice(0, 7) !== chaveMes());
         const creditada = !!c.recompensaCreditada;
         const detalhes = (c.recompensa && Array.isArray(c.recompensa.detalhes)) ? c.recompensa.detalhes : [];
         atualizarIndicador();
@@ -853,9 +1502,45 @@
         html += '<h3>' + (tema ? tema.icone + ' Calendário de Anhangá — ' + tema.nome : '📅 Calendário de Anhangá') + '</h3>';
         html += '<div class="cal-sub">Missão única por dia · igual para todos os jogadores · grade do mês inteiro</div>';
 
-        html += '<div class="cal-card"><div class="cal-missao"><span class="icone">' + m.icone + '</span><span>' + m.texto + '</span></div>';
+        // Card principal da missão: concluída e não resgatada, o próprio
+        // card é o botão de resgate (sem card separado abaixo da grade).
+        html += '<div class="cal-card cal-missao-card' + (pendenteHoje ? ' resgatavel' : '') + '"'
+            + (pendenteHoje
+                ? ' role="button" tabindex="0" title="Clique para resgatar a recompensa de hoje"'
+                  + ' aria-label="Missão concluída. Clique para resgatar a recompensa de hoje"'
+                  + ' onclick="window.calendarioResgatarRecompensa()"'
+                  + ' onkeydown="window.calendarioResgatarHojeTecla(event)"'
+                : '')
+            + '><div class="cal-missao"><span class="icone">' + m.icone + '</span><span>' + m.texto + '</span></div>';
         html += '<div class="cal-barra"><i style="width:' + pct + '%"></i></div>';
-        html += '<div class="cal-pequeno">' + (feita ? '✅ Concluída hoje' : prog + ' / ' + m.meta) + '</div></div>';
+        html += '<div class="cal-pequeno">' + (feita ? '✅ Concluída hoje' : prog + ' / ' + m.meta) + '</div>';
+        if (!feita) {
+            html += '<div class="cal-pequeno">🎁 Recompensa surpresa ao concluir.</div>';
+        } else {
+            if (detalhes.length) {
+                html += '<div class="cal-detalhes">';
+                detalhes.forEach(d => { html += '<div class="cal-detalhe"><span>' + d.icone + '</span><span>' + d.texto + '</span></div>'; });
+                html += '</div>';
+            }
+            if (pendenteHoje) {
+                html += '<div class="cal-resgatar-cta">🎁 CLIQUE NESTE CARD PARA RESGATAR</div>';
+            } else if (creditada) {
+                html += '<div class="cal-pequeno">✅ Recompensa recebida' + (c.resgatadaEm ? ' hoje' : '') + ' · ' + c.recompensa.texto + '</div>';
+            }
+        }
+        html += '</div>';
+
+        if (pendentesOutrosMeses.length) {
+            html += '<div class="cal-card"><b>🎁 Recompensas de dias anteriores</b>';
+            html += '<div class="cal-pequeno">Clique num dia para resgatar a recompensa dele.</div>';
+            html += '<div class="cal-pendentes-antigos">';
+            pendentesOutrosMeses.forEach(x => {
+                html += '<button type="button" class="cal-btn" title="Resgatar recompensa de ' + x.dia + '"'
+                    + ' aria-label="Resgatar recompensa de ' + x.dia + '"'
+                    + ' onclick="window.calendarioResgatarDia(\'' + x.dia + '\')">🎁 ' + x.dia + '</button>';
+            });
+            html += '</div></div>';
+        }
 
         if (infoMes) {
             const pctMes = infoMes.total ? Math.round((infoMes.concluidas / infoMes.total) * 100) : 0;
@@ -866,36 +1551,31 @@
                 const cls = ['cal-dia'];
                 let status = '⏳ Futura';
                 if (dia.hoje) cls.push('hoje');
-                if (dia.concluida) { cls.push('concluida'); status = dia.hoje ? '📍 HOJE · ✅ Concluída' : '✅ Concluída'; }
+                if (dia.resgatavel) {
+                    cls.push('concluida', 'resgatavel');
+                    status = '🎁 Clique para resgatar';
+                } else if (dia.concluida) {
+                    cls.push('concluida', 'recebida');
+                    status = dia.hoje ? '📍 HOJE · ✅ Recebida' : '✅ Recebida';
+                }
                 else if (dia.hoje) { status = '📍 HOJE — disponível'; }
                 else if (dia.perdida) { cls.push('perdida'); status = '❌ Perdida'; }
                 else { cls.push('futura'); }
-                html += '<div class="' + cls.join(' ') + '" title="' + dia.data + ' — ' + dia.nome + '">';
-                html += '<b>' + dia.dia + '</b><span class="cal-dia-icone">' + dia.icone + '</span>' + dia.nome;
-                html += '<span class="cal-dia-status">' + status + '</span></div>';
+                const conteudo = '<b>' + dia.dia + '</b><span class="cal-dia-icone">' + dia.icone + '</span>' + dia.nome
+                    + '<span class="cal-dia-status">' + status + '</span>';
+                if (dia.resgatavel) {
+                    html += '<button type="button" class="' + cls.join(' ') + '"'
+                        + ' title="' + dia.data + ' — ' + dia.nome + '. Clique para resgatar: ' + (dia.recompensaTexto || '') + '"'
+                        + ' aria-label="Dia ' + dia.dia + ' concluído. Clique para resgatar a recompensa"'
+                        + ' onclick="window.calendarioResgatarDia(\'' + dia.data + '\')">' + conteudo + '</button>';
+                } else {
+                    html += '<div class="' + cls.join(' ') + '" title="' + dia.data + ' — ' + dia.nome + '">' + conteudo + '</div>';
+                }
             });
             html += '</div>';
-            html += '<div class="cal-legenda"><span>✅ Concluída</span><span>📍 Dia atual</span><span>❌ Perdida — não pode ser refeita</span><span>⏳ Futura</span></div>';
+            html += '<div class="cal-legenda"><span>🎁 Clique no dia para resgatar</span><span>✅ Recebida</span><span>📍 Dia atual</span><span>❌ Perdida — não pode ser refeita</span><span>⏳ Futura</span></div>';
             html += '</div>';
         }
-
-        html += '<div class="cal-card"><div class="cal-linha"><span>🎁 Recompensa de hoje</span><b>' + (!feita ? '??? surpresa' : (pendente ? 'PRONTA PARA RESGATE' : (creditada ? 'RECEBIDA' : c.recompensa.texto))) + '</b></div>';
-        if (!feita) {
-            html += '<div class="cal-pequeno">Conclua a missão para revelar e resgatar.</div>';
-        } else {
-            if (detalhes.length) {
-                html += '<div class="cal-detalhes">';
-                detalhes.forEach(d => { html += '<div class="cal-detalhe"><span>' + d.icone + '</span><span>' + d.texto + '</span></div>'; });
-                html += '</div>';
-            }
-            if (pendente) {
-                html += '<div class="cal-linha" style="margin-top:9px"><span>Você receberá tudo acima</span><button class="cal-btn cal-receber" onclick="window.calendarioResgatarRecompensa()">RECEBER</button></div>';
-            } else if (creditada) {
-                html += '<div class="cal-pequeno">✅ Recebida' + (c.resgatadaEm ? ' hoje' : '') + ' · ' + c.recompensa.texto + '</div>';
-            }
-        }
-        html += '<div class="cal-linha"><span>📆 Concluídas neste mês</span><b>' + (infoMes ? infoMes.concluidas + ' / ' + infoMes.total : '—') + '</b></div>';
-        html += '<div class="cal-pequeno">Dias passados sem conclusão ficam como perdidos e não podem ser refeitos.</div></div>';
 
         if (tema) {
             html += '<div class="cal-card"><div class="cal-linha"><span>✨ Semana temática</span><b>' + diasSemana + ' / 7 dias</b></div>';
@@ -989,9 +1669,10 @@
     window.calendarioGirar = girarBau;
 
     window.calendarioResgatarAura = function (temaId) {
+        _creditandoRecompensa = true;
         try {
             if (typeof window.aurasResgatar === 'function') window.aurasResgatar(temaId);
-        } catch (e) {}
+        } catch (e) {} finally { _creditandoRecompensa = false; }
         window.calendarioMarcarAuraResgatada(temaId);
         renderizarSeAberto();
     };
@@ -1002,11 +1683,13 @@
     function atualizarIndicador() {
         const b = document.querySelector('#btnCalendarioV206');
         if (!b) return;
-        const pendente = temRecompensaParaResgatar();
-        const ba = bauAtual(garantirCheckin());
+        const cInd = garantirCheckin();
+        const qtdResgataveis = cInd ? diasResgataveis(cInd).length : 0;
+        const pendente = qtdResgataveis > 0;
+        const ba = bauAtual(cInd);
         const bauPendente = !!(ba && !ba.resgatadoEm);
         b.classList.toggle('pendente', pendente || bauPendente);
-        const titulo = pendente ? 'Recompensa diária para resgatar — clique no calendário'
+        const titulo = pendente ? qtdResgataveis + ' recompensa(s) diária(s) para resgatar — clique no calendário'
             : (bauPendente ? 'Baú do mês disponível — clique no calendário' : 'Calendário de Anhangá');
         b.title = titulo;
         b.setAttribute('aria-label', titulo);
@@ -1072,13 +1755,15 @@
 
     // boot
     injetarCSS();
+    instalarHooksMissao();
     instalarHooksUI();
     document.addEventListener('DOMContentLoaded', () => setTimeout(garantirUI, 200));
     setTimeout(() => { try { garantirMissaoDoDia(); } catch (e) {} garantirUI(); atualizarIndicador(); }, 120);
 
     // A aldeia troca window.renderAldeiaScreen durante o init dela (que espera
     // SPRITES_STORY). Reinstalamos o hook e reinserimos o botão caso isso ocorra.
-    setInterval(() => {
+        setInterval(() => {
+        instalarHooksMissao();
         instalarHooksUI();
         garantirUI();
     }, 500);
