@@ -869,6 +869,8 @@ const A_EMOJIS = {};
     '⚔️|⚡|✨|💀|💊|💎|💔|💖|💚|💡|💧|💨|💫|💰|💸|🔥|🔮|🔴|🔵|🔷|🖤|🗡️|🛡️|🥇|🥈|🥉|🪄|🪓|🪙|🪬|🧿|☠️|💜',
     // Interface, mapas, itens e comunicação
     '⛩️|⛰️|⛺|🎁|🎉|🎒|🎓|🎖️|🎨|🎬|🎭|🎮|🎯|🎲|🎵|🏅|🏆|🏔️|🏘️|🏚️|🏛️|🏜️|🏞️|🏠|🏪|🏷️|🏹|🏺|📅|📆|📊|📋|📌|📒|📓|📔|📕|📖|📗|📘|📙|📚|📜|📝|📢|📦|📱|📸|📿|🔑|🔒|🔤|🔧|🔨|🖼️|🗂️|🗑️|🧠|🧣|🧪|🧭|🧲|🩹|🪞|🛒|🛠️|🧶|🟠|🟡|🟢|🟣|🟤|🟦|🟨|🟩|🟪|🟫',
+    // Sazonais, temas e interface nova (mapeados aqui mesmo sem ícone ainda)
+    '💗|🍃|🎈|🎆|💘|🇧🇷|🎄|🐰|🎊|🌸|🌷|🎺|🫧|🍂|🤠|🔪|🎩|🔫|🧍|💥|📍|🏁|🔶|🧜',
 ].forEach(group => {
     group.split('|').forEach(emoji => {
         A_EMOJIS[emoji] = '';
@@ -928,18 +930,113 @@ const A_EMOJIS_SPRITES = {
     '📦': 'assets/img/YFdu3bf.png',
     '🔑': 'assets/img/Y4OvSQc.png',
     '🔒': 'assets/img/7udy5E7.png',
+    // ---- Grupo A/B/C aprovado em 13/12/2026: direcionamento, ícones novos e criaturas ----
+    '💰': 'assets/img/eot4lpq.png',
+    '🪙': 'assets/img/LIfKWB8.png',
+    '🎁': 'assets/img/a5t2pWl.png',
+    '▶': 'assets/img/EFtaaXG.png',
+    '▶️': 'assets/img/EFtaaXG.png',
+    '🔄': 'assets/img/12PFW5I.png',
+    '💎': 'assets/img/WAWqKeB.png',
+    '🌟': 'assets/img/Rigf9eE.png',
+    '🎯': 'assets/img/2IMTxPN.png',
+    '🎓': 'assets/img/CLLlmsL.png',
+    '❓': 'assets/img/YZvjiau.png',
+    '💧': 'assets/img/HkngnNK.png',
+    '⛰️': 'assets/img/mI0GiX5.png',
+    '⛺': 'assets/img/419FdCx.png',
+    '🧠': 'assets/img/RQn91EK.png',
+    '📜': 'assets/img/RQn91EK.png',
+    '👹': 'assets/img/q43m2km.gif',
+    '👾': 'assets/img/MNJszBU.png',
+    '⚡': 'assets/img/emoji-impacto.png',
+    '🛡️': 'assets/img/emoji-escudo.png',
+    '💡': 'assets/img/emoji-dica.png',
+    '🔨': 'assets/img/emoji-forja.png',
+    '💬': 'assets/img/emoji-dialogo.png',
+    '🛒': 'assets/img/emoji-loja.png',
+    '📊': 'assets/img/emoji-atributos.png',
+    '🎬': 'assets/img/emoji-animacoes.png',
+    '🔊': 'assets/img/emoji-audio.png',
+    '🚪': 'assets/img/emoji-sair.png',
+    '🗑️': 'assets/img/emoji-descartar.png',
+    '⏰': 'assets/img/emoji-tempo.png',
+    '🎲': 'assets/img/emoji-dado.png',
+    '🌀': 'assets/img/emoji-redemoinho.png',
+    '❤️': 'assets/img/emoji-coracao.png',
+    '💚': 'assets/img/emoji-coracao-verde.png',
+    '🖤': 'assets/img/emoji-coracao-negro.png',
+    '💔': 'assets/img/emoji-coracao-partido.png',
+    '🥇': 'assets/img/emoji-medalha-ouro.png',
+    '🥈': 'assets/img/emoji-medalha-prata.png',
+    '🥉': 'assets/img/emoji-medalha-bronze.png',
+    '🆕': 'assets/img/emoji-novidade.png',
+    '📆': 'assets/img/emoji-calendario.png',
+    '📍': 'assets/img/emoji-local.png',
+    '🏁': 'assets/img/emoji-chegada.png',
+    '🔶': 'assets/img/emoji-forma.png',
+    '💥': 'assets/img/emoji-impacto.png',
+    '🐍': 'assets/img/0dt6Jk2.gif',
+    '🦅': 'assets/img/0KCW5k4.gif',
+    '🐟': 'assets/img/KKOPhc5.gif',
+    '🦉': 'assets/img/QQoBAVC.gif',
+    '🐺': 'assets/img/f7KgIRB.gif',
+    '🐆': 'assets/img/jN7AuyW.gif',
+    '🐂': 'assets/img/YAGfZmd.gif',
+    '🐑': 'assets/img/UlmnSrt.gif',
+    '🦔': 'assets/img/vO5J9ft.gif',
+    '🦦': 'assets/img/wOHYX2a.gif',
+    '🐐': 'assets/img/vknDxdA.gif',
+    '🦝': 'assets/img/pFcDvhd.gif',
+    '🌊': 'assets/img/NxMl4Cj.gif',
+    '☀️': 'assets/img/xG9F4lW.png',
+    '🌙': 'assets/img/RiNuyUX.png',
+    '🌱': 'assets/img/MjcLAzy.gif',
+    '🧙': 'assets/img/ubm1PCp.gif',
+    '🐊': 'assets/img/oTZzXX2.gif',
+    '🦌': 'assets/img/iH2bRRx.gif',
+    '💨': 'assets/img/NTcI6G2.gif',
+    '🐜': 'assets/img/8Breoi9.gif',
+    '🦛': 'assets/img/0avAEnD.gif',
+    '🐗': 'assets/img/0fsGkKs.gif',
+    '🦥': 'assets/img/oIhDjT8.gif',
+    '🐠': 'assets/img/4dHWgkT.gif',
+    '🐢': 'assets/img/wr0u1rt.gif',
+    '🐏': 'assets/img/UlmnSrt.gif',
+    '🐎': 'assets/img/Y8LuBY1.gif',
+    '🐴': 'assets/img/SpEsN9P.gif',
+    '🐕': 'assets/img/easvBrN.gif',
+    '🦊': 'assets/img/rwNleG8.gif',
+    '🦇': 'assets/img/rC8e5DI.gif',
+    '🐸': 'assets/img/LyWtqKO.gif',
+    '🐦': 'assets/img/99uSnNa.gif',
+    '🦭': 'assets/img/7VtvsnP.gif',
+    '🐬': 'assets/img/Soc8uvn.gif',
+    '🐃': 'assets/img/TX4UTzH.gif',
+    '🐄': 'assets/img/ln3g7es.gif',
+    '🐈': 'assets/img/adS0y5o.gif',
+    '🦋': 'assets/img/WR5SQ3Z.gif',
+    '🐉': 'assets/img/0atgaFe.gif',
+    '🌳': 'assets/img/MjcLAzy.gif',
+    '🌋': 'assets/img/4PEG3BL.gif',
+    '🌕': 'assets/img/h1BTjLU.gif',
+    '👻': 'assets/img/5Tkoqxg.gif',
+    '🏔️': 'assets/img/mI0GiX5.png',
+    '🕷️': 'assets/img/arKbQji.gif',
+    '🪞': 'assets/img/BPObfz2.gif',
+    '🐚': 'assets/img/AeYbqVo.png',
+    '🪶': 'assets/img/rXrxotX.png',
+    '🦷': 'assets/img/yi9oRFy.png',
+    '🐾': 'assets/img/TLwSsmn.png',
+    '🦴': 'assets/img/yCGLbk6.png',
+    '🧜‍♀️': 'assets/img/NxMl4Cj.gif',
+    '🧜': 'assets/img/NxMl4Cj.gif',
+    '🌿': 'assets/img/MjcLAzy.gif',
+    '🍄': 'assets/img/MjcLAzy.gif',
+    '🌲': 'assets/img/MjcLAzy.gif',
 };
 
-// Preenche apenas lacunas com o catálogo legado; URLs definidas aqui prevalecem.
-(function importarEmojisLegados() {
-    const tabelaDoEspelho = window.A_EMOJIS_SPRITES || {};
-    Object.keys(tabelaDoEspelho).forEach(emoji => {
-        const url = tabelaDoEspelho[emoji];
-        if (!A_EMOJIS_SPRITES[emoji] && url && String(url).trim() !== '') {
-            A_EMOJIS_SPRITES[emoji] = String(url).trim();
-        }
-    });
-})();
+// assets.js é soberano: assets-emojis.js é apenas legado e não preenche nem sobrescreve esta tabela.
 
 // Aplica as substituições sobre o catálogo (chaves inexistentes são
 // adicionadas, então um emoji novo também funciona).
@@ -1186,8 +1283,13 @@ window.A_INTERFACE_BACKGROUNDS = A_INTERFACE_BACKGROUNDS;
 window.A_SEMENTE_VENTO = A_SEMENTE_VENTO;
 window.A_STORY_FX = A_STORY_FX;
 window.getAssetEmojiHTML = function(emoji, className) {
-    const sprite = Object.prototype.hasOwnProperty.call(A_EMOJIS, emoji)
-        ? A_EMOJIS[emoji]
+    const chave = Object.prototype.hasOwnProperty.call(A_EMOJIS, emoji)
+        ? emoji
+        : (Object.prototype.hasOwnProperty.call(A_EMOJIS, String(emoji).replace(/\uFE0F/g, ''))
+            ? String(emoji).replace(/\uFE0F/g, '')
+            : emoji + '\uFE0F');
+    const sprite = Object.prototype.hasOwnProperty.call(A_EMOJIS, chave)
+        ? A_EMOJIS[chave]
         : '';
     if (!sprite || !String(sprite).trim()) return emoji;
 
@@ -1679,7 +1781,10 @@ function iniciarEmojisGlobais() {
     // Se o emoji não tem sprite, devolve o próprio texto (não muda nada)
     const temSprite = emoji => {
         const atual = mapa();
-        return !!(atual[emoji] && String(atual[emoji]).trim());
+        const semVS = String(emoji).replace(/\uFE0F/g, '');
+        return !!((atual[emoji] && String(atual[emoji]).trim())
+            || (atual[semVS] && String(atual[semVS]).trim())
+            || (atual[semVS + '\uFE0F'] && String(atual[semVS + '\uFE0F']).trim()));
     };
 
     // Tags onde trocar o emoji quebraria o HTML
@@ -1737,21 +1842,21 @@ function iniciarEmojisGlobais() {
 
     // ---- 2. Observa telas montadas depois (innerHTML) ----
     let pendente = null;
+    const fila = new Set();
     const observer = new MutationObserver(mutacoes => {
-        let temTexto = false;
-        for (const m of mutacoes) {
-            if (m.type === 'childList' && m.addedNodes.length) { temTexto = true; break; }
-            if (m.type === 'characterData') { temTexto = true; break; }
-        }
-        if (!temTexto) return;
-        clearTimeout(pendente);
+        mutacoes.forEach(m => {
+            if (m.type === 'characterData') fila.add(m.target);
+            else m.addedNodes.forEach(no => fila.add(no));
+        });
+        if (!fila.size || pendente) return;
         pendente = setTimeout(() => {
-            mutacoes.forEach(m => {
-                if (m.type === 'characterData') { trocarNoTexto(m.target); return; }
-                m.addedNodes.forEach(no => {
-                    if (no.nodeType === 3) trocarNoTexto(no);
-                    else if (no.nodeType === 1) varrer(no);
-                });
+            pendente = null;
+            const lote = Array.from(fila);
+            fila.clear();
+            lote.forEach(no => {
+                if (!no.isConnected) return;
+                if (no.nodeType === 3) trocarNoTexto(no);
+                else if (no.nodeType === 1) varrer(no);
             });
         }, 16);
     });
@@ -1775,36 +1880,9 @@ function iniciarEmojisGlobais() {
 // Aplica no jogo. Para DESLIGAR tudo: troque A_EMOJIS_GLOBAIS_ATIVO para false.
 iniciarEmojisGlobais();
 
-// Rede de segurança 1: se a tabela do assets-emojis.js não chegou
-// (arquivo não encontrado, cache velho, ordem errada), busca e aplica na mão.
-(function garantirTabelaDeEmojis() {
-    if (window._tabelaEmojisRecebida) return;
-    const carregar = () => {
-        if (window._tabelaEmojisRecebida) return;
-        const tag = document.createElement('script');
-        tag.src = 'assets-emojis.js?v=' + Date.now();
-        tag.onload = () => {
-            window._tabelaEmojisRecebida = 1;
-            Object.keys(window.A_EMOJIS_SPRITES || {}).forEach(e => {
-                const u = window.A_EMOJIS_SPRITES[e];
-                if (!A_EMOJIS_SPRITES[e] && u && String(u).trim()) {
-                    A_EMOJIS_SPRITES[e] = String(u).trim();
-                }
-            });
-            window.A_EMOJIS_SPRITES = A_EMOJIS_SPRITES;
-            Object.keys(A_EMOJIS_SPRITES).forEach(e => {
-                if (A_EMOJIS_SPRITES[e]) A_EMOJIS[e] = A_EMOJIS_SPRITES[e];
-            });
-            if (typeof window.reaplicarEmojis === 'function') window.reaplicarEmojis();
-        };
-        tag.onerror = () => console.warn('[emojis] assets-emojis.js não carregou — usando só o catálogo do assets.js');
-        document.body.appendChild(tag);
-    };
-    if (document.readyState === 'complete') setTimeout(carregar, 0);
-    else window.addEventListener('load', carregar, { once: true });
-})();
+// Sem recarregar assets-emojis.js: a tabela soberana é a deste arquivo.
 
-// Rede de segurança 2: se a tabela chegar DEPOIS do assets.js (ordem trocada
+// Rede de segurança: se a tabela chegar DEPOIS do assets.js (ordem trocada
 // no index.html ou carregamento atrasado), religa o motor sozinho.
 window.addEventListener('load', () => {
     if (!window._emojisGlobaisAtivos) iniciarEmojisGlobais();

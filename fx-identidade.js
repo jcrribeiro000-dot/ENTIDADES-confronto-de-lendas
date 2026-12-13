@@ -97,6 +97,11 @@
         heroi_bicho: pick(T.story.heroi_BichoFolharal),
         nacao_spiderwoman: pick(T.nacao.nacao_spiderwoman),
         pombero_assobio: pick(T.raid.skills && T.raid.skills.pombero_assobio),
+        espinho: pick(T.baseMats.espinho, T.matsStory.espinho),
+        chocalho_cascavel: pick(T.baseMats.chocalho_cascavel, T.matsStory.chocalho_cascavel),
+        flor_boto: pick(T.baseMats.flor_boto, T.matsStory.flor_boto),
+        gorro_saci: pick(T.baseMats.gorro_saci, T.matsStory.gorro_saci),
+        broken_heart_fx: pick(T.baseSprites.BrokenHeartFX, T.sprites.BrokenHeartFX),
         lampiao_peixeira: pick(T.raid.skills && T.raid.skills.lampiao_peixeira),
     };
 
@@ -164,6 +169,25 @@
             .fx-id-signature-el-txt { font-size:8px; color:#e8b923; }
             @keyframes fxIdSig { 0%{transform:translateY(8px) scale(.85);opacity:0} 18%{transform:translateY(0) scale(1);opacity:1} 75%{opacity:1} 100%{transform:translateY(-10px) scale(.96);opacity:0} }
 
+            .fx-id-leaf { animation:fxIdLeaf var(--id-dur,620ms) ease-out both; }
+            @keyframes fxIdLeaf { 0%{transform:translateY(14px) rotate(-18deg) scale(.45);opacity:0} 45%{transform:translateY(-4px) rotate(10deg) scale(1.08);opacity:1} 100%{transform:translateY(-18px) rotate(28deg) scale(.9);opacity:0} }
+            .fx-id-residue { animation:fxIdResidue 900ms ease-out both; }
+            @keyframes fxIdResidue { 0%{transform:scale(.6);opacity:0} 25%{transform:scale(1);opacity:.75} 100%{transform:scale(1.18);opacity:0} }
+
+            .fx-boi-nevoa { position:absolute; inset:0; z-index:58; pointer-events:none;
+                background:radial-gradient(ellipse at center, rgba(10,8,18,.28), rgba(5,4,12,.78) 78%);
+                animation:fxBoiNevoa 1100ms ease-out both; }
+            @keyframes fxBoiNevoa { 0%{opacity:0} 25%{opacity:1} 75%{opacity:.92} 100%{opacity:0} }
+            .fx-anhanga-esfera { position:absolute; z-index:74; width:18px; height:18px; border-radius:50%;
+                pointer-events:none; background:radial-gradient(circle,#d8b4fe,#7e22ce 55%,rgba(30,0,60,0));
+                box-shadow:0 0 14px #a855f7,0 0 28px rgba(126,34,206,.7);
+                animation:fxAnhangaSuga 850ms cubic-bezier(.3,.7,.4,1) both; }
+            @keyframes fxAnhangaSuga { 0%{transform:translate(0,0) scale(.55);opacity:0}
+                20%{opacity:1} 100%{transform:translate(var(--dx),var(--dy)) scale(1.25);opacity:0} }
+            .fx-anhanga-coluna { position:absolute; top:0; height:100%; z-index:57; pointer-events:none;
+                background:linear-gradient(90deg,transparent,rgba(126,34,206,.55),rgba(46,16,101,.92) 45%,rgba(216,180,254,.85) 50%,rgba(46,16,101,.92) 55%,rgba(126,34,206,.55),transparent);
+                box-shadow:0 0 24px rgba(126,34,206,.75) inset; animation:fxBoiNevoa 900ms ease-out both; }
+
             @media (max-width:600px){
                 .fx-id { filter:none; }
                 .fx-id-burst,.fx-id-fall,.fx-id-wave,.fx-id-swirl,.fx-id-veil,.fx-id-heal { animation-duration:420ms; }
@@ -219,7 +243,7 @@
         araci_linha_horizontal: mk('arrow_fx', 'sweep', 'asas', { stagger: 16, duration: 460 }),
         pajeacu_linha: mk('elem_ar', 'sweep', 'skill1', { stagger: 16, duration: 460 }),
         andure_area2x2_cura: mk('potion_fx', 'heal', 'purificacao', { stagger: 30, duration: 620 }),
-        maedamata_area3x3_cura: mk('potion_fx', 'heal', 'purificacao', { stagger: 24, duration: 620, accent: 'sun_fx', maxTiles: 16 }),
+        maedamata_area3x3_cura: mk('flor_boto', 'leaf', 'purificacao', { stagger: 24, duration: 680, accent: 'muiraquita', maxTiles: 16 }),
         paje_coluna_fogo: mk('fireball_fx', 'fall', 'skill1', { stagger: 28, duration: 540, accent: 'elem_fogo' }),
         jurua_area_alvo_3x3: mk('claw_fx', 'pulse', 'felino', { stagger: 24, duration: 480, accent: 'garra_onca' }),
         // Prova conceitual: redemoinho LOCAL, só nos 15 tiles da cruz.
@@ -236,6 +260,11 @@
         mbaraka_salto_raio: mk('magic_fx', 'veil', 'chocalho', { stagger: 24, duration: 560, accent: 'elem_ar' }),
         negrinho_cruz_cura: mk('potion_fx', 'heal', 'purificacao', { stagger: 26, duration: 620, accent: 'sun_fx' }),
         ruda_flecha_amor: mk('arrow_fx', 'sweep', 'asas', { stagger: 22, duration: 480, accent: 'muiraquita', maxTiles: 15 }),
+        curupira_chuva_flechas: mk('arrow_fx', 'fall', 'asas', { stagger: 18, duration: 560, accent: 'espinho', maxTiles: 16 }),
+        abya_chamado_sete: mk('magic_fx', 'burst', 'purificacao', { stagger: 20, duration: 640, accent: 'muiraquita', maxTiles: 15 }),
+        base_coluna: mk('elem_terra', 'burst', 'skill1', { stagger: 20, duration: 560 }),
+        base_linha_cura: mk('potion_fx', 'heal', 'purificacao', { stagger: 24, duration: 620 }),
+        base_area_alvo: mk('arrow_fx', 'fall', 'asas', { stagger: 20, duration: 560 }),
     };
 
     const EVENTO_FX = {
@@ -286,7 +315,133 @@
         nacao_spiderwoman: 'veneno', nacao_hashchelti: 'sol',
     };
 
-    const SKILL_FX = Object.assign({}, ARCH, PA_FX, EVENTO_FX, RAID_FX);
+    // Assinatura da história: bosses e inimigos comuns, só visual.
+    const HISTORIA_FX = {
+        aguia_garras: mk('claw_fx', 'pulse', '', { stagger: 20, duration: 560 }),
+        aguia_mergulho: mk('vortex_fx', 'sweep', '', { stagger: 20, duration: 560 }),
+        anhanga_devora: mk('scary_face_fx', 'veil', '', { stagger: 20, duration: 560, accent: 'fragmento_abismo' }),
+        anhanga_fogo: mk('scary_face_fx', 'fall', '', { stagger: 20, duration: 560, accent: 'essencia_anhanga' }),
+        anta_atropelamento: mk('chifre_ancestral', 'sweep', '', { stagger: 20, duration: 560, accent: 'rock_fx' }),
+        anta_pisada: mk('rock_fx', 'burst', '', { stagger: 20, duration: 560 }),
+        ariranha_bote: mk('vortex_fx', 'sweep', '', { stagger: 20, duration: 560 }),
+        ariranha_matilha: mk('vortex_fx', 'sweep', '', { stagger: 20, duration: 560 }),
+        bode_cornada: mk('chifre_ancestral', 'sweep', '', { stagger: 20, duration: 560, accent: 'rock_fx' }),
+        bode_marrada: mk('chifre_ancestral', 'sweep', '', { stagger: 20, duration: 560, accent: 'rock_fx' }),
+        boi_empurrao: mk('rock_fx', 'sweep', '', { stagger: 20, duration: 560, accent: 'chifre_ancestral' }),
+        boi_face: mk('scary_face_fx', 'veil', '', { stagger: 20, duration: 560, accent: 'chifre_ancestral' }),
+        boitata_colunas: mk('fireball_fx', 'fall', '', { stagger: 20, duration: 560, accent: 'elem_fogo' }),
+        boitata_explosoes: mk('fireball_fx', 'burst', '', { stagger: 20, duration: 560, accent: 'elem_fogo' }),
+        boto_coracoes: mk('broken_heart_fx', 'leaf', '', { stagger: 20, duration: 560, accent: 'flor_boto' }),
+        boto_jatos: mk('elem_agua', 'burst', '', { stagger: 20, duration: 560, accent: 'flor_boto' }),
+        bufalo_marrada: mk('chifre_ancestral', 'sweep', '', { stagger: 20, duration: 560, accent: 'rock_fx' }),
+        bufalo_pisoteada: mk('rock_fx', 'burst', '', { stagger: 20, duration: 560 }),
+        cabra_bote: mk('vortex_fx', 'sweep', '', { stagger: 20, duration: 560 }),
+        cabra_cornada: mk('chifre_ancestral', 'sweep', '', { stagger: 20, duration: 560, accent: 'rock_fx' }),
+        cachorro_mordida: mk('claw_fx', 'pulse', '', { stagger: 20, duration: 560 }),
+        cachorro_rosnado: mk('vortex_fx', 'sweep', '', { stagger: 20, duration: 560 }),
+        carcara_garras: mk('claw_fx', 'pulse', '', { stagger: 20, duration: 560 }),
+        carcara_mergulho: mk('vortex_fx', 'sweep', '', { stagger: 20, duration: 560 }),
+        carneiro_pisada: mk('rock_fx', 'burst', '', { stagger: 20, duration: 560 }),
+        carneiro_trombada: mk('chifre_ancestral', 'sweep', '', { stagger: 20, duration: 560, accent: 'rock_fx' }),
+        cascavel_bote: mk('poison_fx', 'sweep', '', { stagger: 20, duration: 560, accent: 'chocalho_cascavel' }),
+        cascavel_chocalho: mk('chocalho_cascavel', 'pulse', '', { stagger: 20, duration: 560 }),
+        cavalo_coice: mk('rock_fx', 'sweep', '', { stagger: 20, duration: 560 }),
+        cavalo_relincho: mk('vortex_fx', 'pulse', '', { stagger: 20, duration: 560 }),
+        cervo_chifrada: mk('chifre_ancestral', 'sweep', '', { stagger: 20, duration: 560, accent: 'rock_fx' }),
+        cervo_investida: mk('chifre_ancestral', 'sweep', '', { stagger: 20, duration: 560, accent: 'rock_fx' }),
+        coral_aneis: mk('poison_fx', 'pulse', '', { stagger: 20, duration: 560 }),
+        coral_peconha: mk('poison_fx', 'sweep', '', { stagger: 20, duration: 560 }),
+        corpo_seco_garras: mk('claw_fx', 'sweep', '', { stagger: 20, duration: 560, accent: 'essencia_anhanga' }),
+        corpo_seco_vapor: mk('scary_face_fx', 'veil', '', { stagger: 20, duration: 560, accent: 'essencia_anhanga' }),
+        coruja_garras: mk('claw_fx', 'pulse', '', { stagger: 20, duration: 560 }),
+        coruja_voo: mk('asa_mariposa', 'sweep', '', { stagger: 20, duration: 560, accent: 'moon_fx' }),
+        cuca_cura: mk('potion_fx', 'heal', '', { stagger: 20, duration: 560, accent: 'muiraquita' }),
+        cuca_pocao: mk('poison_fx', 'fall', '', { stagger: 20, duration: 560, accent: 'potion_fx' }),
+        dourada_escamas: mk('elem_agua', 'pulse', '', { stagger: 20, duration: 560, accent: 'muiraquita' }),
+        dourada_nado: mk('vortex_fx', 'sweep', '', { stagger: 20, duration: 560 }),
+        falcao_garras: mk('claw_fx', 'pulse', '', { stagger: 20, duration: 560 }),
+        falcao_mergulho: mk('vortex_fx', 'sweep', '', { stagger: 20, duration: 560 }),
+        gato_mato_garras: mk('claw_fx', 'pulse', '', { stagger: 20, duration: 560 }),
+        gato_mato_salto: mk('vortex_fx', 'sweep', '', { stagger: 20, duration: 560 }),
+        gaviao_garras: mk('claw_fx', 'pulse', '', { stagger: 20, duration: 560 }),
+        gaviao_voo: mk('vortex_fx', 'sweep', '', { stagger: 20, duration: 560 }),
+        guaraci_onda: mk('sun_fx', 'wave', '', { stagger: 20, duration: 560, accent: 'coroa_solar' }),
+        guaraci_sol: mk('sun_fx', 'burst', '', { stagger: 20, duration: 560, accent: 'coroa_solar' }),
+        guaxinim_garras: mk('claw_fx', 'pulse', '', { stagger: 20, duration: 560 }),
+        guaxinim_surpresa: mk('scary_face_fx', 'veil', '', { stagger: 20, duration: 560 }),
+        iara_jatos: mk('elem_agua', 'burst', '', { stagger: 20, duration: 560, accent: 'muiraquita' }),
+        iara_tsunami: mk('elem_agua', 'wave', '', { stagger: 20, duration: 560, accent: 'flor_boto' }),
+        jacare_bocada: mk('claw_fx', 'pulse', '', { stagger: 20, duration: 560 }),
+        jacare_giro: mk('elem_agua', 'wave', '', { stagger: 20, duration: 560 }),
+        jaci_lua: mk('moon_fx', 'heal', '', { stagger: 20, duration: 560, accent: 'raio_lunar' }),
+        jaci_tempestade: mk('moon_fx', 'fall', '', { stagger: 20, duration: 560, accent: 'raio_lunar' }),
+        jaguatirica_garras: mk('claw_fx', 'pulse', '', { stagger: 20, duration: 560 }),
+        jaguatirica_salto: mk('vortex_fx', 'sweep', '', { stagger: 20, duration: 560 }),
+        jararaca_bote: mk('vortex_fx', 'sweep', '', { stagger: 20, duration: 560 }),
+        jararaca_enrolar: mk('poison_fx', 'swirl', '', { stagger: 20, duration: 560 }),
+        lobisomem_garras: mk('claw_fx', 'sweep', '', { stagger: 20, duration: 560, accent: 'moon_fx' }),
+        lobisomem_tremor: mk('rock_fx', 'burst', '', { stagger: 20, duration: 560, accent: 'moon_fx' }),
+        lobo_guara_bote: mk('vortex_fx', 'sweep', '', { stagger: 20, duration: 560 }),
+        lobo_guara_uivo: mk('vortex_fx', 'pulse', '', { stagger: 20, duration: 560 }),
+        lontra_garras: mk('claw_fx', 'pulse', '', { stagger: 20, duration: 560 }),
+        lontra_nado: mk('vortex_fx', 'sweep', '', { stagger: 20, duration: 560 }),
+        mapinguari_mordida: mk('claw_fx', 'pulse', '', { stagger: 20, duration: 560, accent: 'rock_fx' }),
+        mapinguari_pedras: mk('rock_fx', 'fall', '', { stagger: 20, duration: 560, accent: 'chifre_ancestral' }),
+        mariposa_po: mk('asa_mariposa', 'leaf', '', { stagger: 20, duration: 560, accent: 'moon_fx' }),
+        mariposa_voo: mk('vortex_fx', 'sweep', '', { stagger: 20, duration: 560 }),
+        morcego_eco: mk('asa_morcego', 'pulse', '', { stagger: 20, duration: 560, accent: 'scary_face_fx' }),
+        morcego_voo: mk('asa_morcego', 'sweep', '', { stagger: 20, duration: 560 }),
+        mula_bolas: mk('fireball_fx', 'fall', '', { stagger: 20, duration: 560, accent: 'elem_fogo' }),
+        mula_relincho: mk('fireball_fx', 'wave', '', { stagger: 20, duration: 560, accent: 'elem_fogo' }),
+        onca_garra_dupla: mk('claw_fx', 'pulse', '', { stagger: 20, duration: 560 }),
+        onca_salto: mk('vortex_fx', 'sweep', '', { stagger: 20, duration: 560 }),
+        peixe_boi_corpulencia: mk('rock_fx', 'burst', '', { stagger: 20, duration: 560 }),
+        peixe_boi_pancada: mk('rock_fx', 'burst', '', { stagger: 20, duration: 560 }),
+        piraiba_bocarra: mk('claw_fx', 'pulse', '', { stagger: 20, duration: 560 }),
+        piraiba_caudada: mk('elem_agua', 'wave', '', { stagger: 20, duration: 560 }),
+        piranha_cardume: mk('vortex_fx', 'sweep', '', { stagger: 20, duration: 560 }),
+        piranha_frenesi: mk('vortex_fx', 'sweep', '', { stagger: 20, duration: 560 }),
+        pirarucu_bocarra: mk('claw_fx', 'pulse', '', { stagger: 20, duration: 560 }),
+        pirarucu_caudada: mk('elem_agua', 'wave', '', { stagger: 20, duration: 560 }),
+        porco_espinho_bote: mk('espinho', 'sweep', '', { stagger: 20, duration: 560 }),
+        porco_espinho_espinhos: mk('espinho', 'burst', '', { stagger: 20, duration: 560 }),
+        quati_bote: mk('vortex_fx', 'sweep', '', { stagger: 20, duration: 560 }),
+        quati_garras: mk('claw_fx', 'pulse', '', { stagger: 20, duration: 560 }),
+        queixada_estouro: mk('chifre_ancestral', 'sweep', '', { stagger: 20, duration: 560, accent: 'rock_fx' }),
+        queixada_mordida: mk('claw_fx', 'pulse', '', { stagger: 20, duration: 560 }),
+        raposa_astucia: mk('scary_face_fx', 'veil', '', { stagger: 20, duration: 560 }),
+        raposa_bote: mk('vortex_fx', 'sweep', '', { stagger: 20, duration: 560 }),
+        saci_diagonais: mk('vortex_fx', 'sweep', '', { stagger: 20, duration: 560, accent: 'gorro_saci' }),
+        saci_vortices: mk('vortex_fx', 'swirl', '', { stagger: 20, duration: 560, accent: 'gorro_saci' }),
+        sapo_lingua: mk('poison_fx', 'sweep', '', { stagger: 20, duration: 560, accent: 'veneno_sapo' }),
+        sapo_veneno: mk('veneno_sapo', 'burst', '', { stagger: 20, duration: 560 }),
+        seriema_bicada: mk('claw_fx', 'pulse', '', { stagger: 20, duration: 560 }),
+        seriema_grito: mk('vortex_fx', 'pulse', '', { stagger: 20, duration: 560 }),
+        sucuarana_garra: mk('claw_fx', 'pulse', '', { stagger: 20, duration: 560 }),
+        sucuarana_salto: mk('vortex_fx', 'sweep', '', { stagger: 20, duration: 560 }),
+        sucuri_bocarra: mk('claw_fx', 'pulse', '', { stagger: 20, duration: 560 }),
+        sucuri_caudada: mk('elem_agua', 'wave', '', { stagger: 20, duration: 560 }),
+        tamandua_bicada: mk('claw_fx', 'pulse', '', { stagger: 20, duration: 560 }),
+        tamandua_garras: mk('claw_fx', 'pulse', '', { stagger: 20, duration: 560 }),
+        tartaruga_casco: mk('rock_fx', 'burst', '', { stagger: 20, duration: 560 }),
+        tartaruga_pancada: mk('rock_fx', 'burst', '', { stagger: 20, duration: 560 }),
+        tatu_casco: mk('rock_fx', 'burst', '', { stagger: 20, duration: 560 }),
+        tatu_cavar: mk('rock_fx', 'burst', '', { stagger: 20, duration: 560 }),
+        touro_cornada: mk('chifre_ancestral', 'sweep', '', { stagger: 20, duration: 560, accent: 'rock_fx' }),
+        touro_pisoteada: mk('rock_fx', 'burst', '', { stagger: 20, duration: 560 }),
+        tucunare_bote: mk('vortex_fx', 'sweep', '', { stagger: 20, duration: 560 }),
+        tucunare_cardume: mk('vortex_fx', 'sweep', '', { stagger: 20, duration: 560 }),
+        urubu_bicada: mk('claw_fx', 'pulse', '', { stagger: 20, duration: 560 }),
+        urubu_voo: mk('vortex_fx', 'sweep', '', { stagger: 20, duration: 560 }),
+        urutau_canto: mk('moon_fx', 'veil', '', { stagger: 20, duration: 560, accent: 'scary_face_fx' }),
+        urutau_voo: mk('asa_morcego', 'veil', '', { stagger: 20, duration: 560, accent: 'moon_fx' }),
+        vaca_coice: mk('rock_fx', 'sweep', '', { stagger: 20, duration: 560 }),
+        vaca_mugido: mk('vortex_fx', 'pulse', '', { stagger: 20, duration: 560 }),
+        zebu_marrada: mk('chifre_ancestral', 'sweep', '', { stagger: 20, duration: 560, accent: 'rock_fx' }),
+        zebu_pisada: mk('rock_fx', 'burst', '', { stagger: 20, duration: 560 }),
+    };
+
+    const SKILL_FX = Object.assign({}, ARCH, PA_FX, EVENTO_FX, RAID_FX, HISTORIA_FX);
 
     // 42 skills das Nações herdam o arquétipo do deus — sem 42 animações novas.
     const handlersNacao = window.NACAO_SKILL_HANDLERS || {};
@@ -405,6 +560,130 @@
     window._skillFxEnd = function (tok) {
         if (tok === _token) window._skillFxIdentityCurrent = null;
     };
+
+    // Protótipo história: troca impacto genérico pela assinatura da skill.
+    (function prototipoHistoria() {
+        const origApply = window.applyStorySkill;
+        const origSpawn = window.spawnFxAt;
+        if (typeof origApply !== 'function' || typeof origSpawn !== 'function') return;
+        if (origApply._fxProtoHistoria) return;
+        let atual = null;
+        let acentoUsado = 0;
+        function assinatura(x, y) {
+            const fx = atual && SKILL_FX[atual];
+            if (!fx || acentoUsado >= 8 || !fx.accent) return;
+            if (typeof STORY_FX_SPRITES === 'undefined' || !STORY_FX_SPRITES[fx.accent]) return;
+            acentoUsado++;
+            const el = origSpawn.call(window, fx.accent, 'fx-pulse', x, y,
+                { duration: 1000, scale: acentoUsado === 1 ? 1.35 : 1.05, extraClass: 'fx-id fx-id-residue' });
+            if (el && el.style) el.style.zIndex = '72';
+        }
+        window.spawnFxAt = function (fxKey, cssClass, x, y, opts) {
+            const fx = atual && SKILL_FX[atual];
+            if (fx && !(fxKey === 'impact' || fxKey === 'element_pulse' || fxKey === 'element')) assinatura(x, y);
+            if (fx && (fxKey === 'impact' || fxKey === 'element_pulse' || fxKey === 'element')) {
+                const el = origSpawn.call(this, fx.sprite, `fx-${fx.motion}`, x, y,
+                    Object.assign({}, opts || {}, { duration: fx.duration + 120, extraClass: `fx-id fx-id-${fx.motion}` }));
+                if (el && el.style) el.style.setProperty('--id-dur', fx.duration + 'ms');
+                if (fx.accent && acentoUsado < 8 && typeof STORY_FX_SPRITES !== 'undefined' && STORY_FX_SPRITES[fx.accent]) {
+                    acentoUsado++;
+                    origSpawn.call(this, fx.accent, 'fx-pulse', x, y,
+                        { duration: 900, extraClass: 'fx-id fx-id-residue' });
+                }
+                return el;
+            }
+            return origSpawn.apply(this, arguments);
+        };
+        // Bosses clássicos usam trigger* próprio e não passam por spawnFxAt.
+        // A assinatura entra por cima, sem trocar o efeito original.
+        const nomesTrigger = ['triggerVortex','triggerBite','triggerRocks','triggerTsunami',
+            'triggerWaterJet','triggerFireColumn','triggerFlare','triggerFireball',
+            'triggerPoisonGas','triggerClawSpin','triggerEarthquake','triggerPotion',
+            'triggerBrokenHeart','triggerScaryFace','triggerMoon','triggerMoonRay',
+            'triggerStorm','triggerSun','triggerSunRay','triggerHeatWave'];
+        nomesTrigger.forEach(nome => {
+            const orig = window[nome];
+            if (typeof orig !== 'function' || orig._fxAssinatura) return;
+            window[nome] = function () {
+                if (atual === 'boto_jatos' && nome === 'triggerWaterJet') {
+                    if (window._fxBotoJatoFeito) return;
+                    window._fxBotoJatoFeito = true;
+                    const bx = (typeof boss !== 'undefined' && boss) ? boss.x : arguments[0];
+                    const by = (typeof boss !== 'undefined' && boss) ? boss.y : arguments[1];
+                    assinatura(bx, by);
+                    return orig.call(this, bx, by);
+                }
+                if (atual === 'anhanga_devora' && nome === 'triggerPotion') return;
+                if (atual === 'anhanga_fogo' && nome === 'triggerFireColumn') {
+                    colunaAnhanga(arguments[0]);
+                    for (let y = 0; y < 8; y += 2) assinatura(arguments[0], y);
+                    return;
+                }
+                if (atual) {
+                    try {
+                        const a = arguments;
+                        let x = (typeof boss !== 'undefined' && boss) ? boss.x : 3;
+                        let y = (typeof boss !== 'undefined' && boss) ? boss.y : 3;
+                        if (nome === 'triggerFireColumn') { x = a[0]; }
+                        else if (nome === 'triggerFireball') { x = a[2]; y = a[3]; }
+                        else if (Number.isInteger(a[0]) && Number.isInteger(a[1])) { x = a[0]; y = a[1]; }
+                        assinatura(x, y);
+                    } catch (e) {}
+                }
+                return orig.apply(this, arguments);
+            };
+            window[nome]._fxAssinatura = true;
+        });
+        function nevoaBoi() {
+            const board = document.getElementById('board'); if (!board) return;
+            const el = document.createElement('div'); el.className = 'fx-boi-nevoa';
+            board.appendChild(el); setTimeout(() => el.remove(), 1150);
+        }
+        function sugarAnhanga() {
+            const board = document.getElementById('board');
+            if (!board || typeof boss === 'undefined' || !boss || typeof getStep !== 'function') return;
+            const step = getStep();
+            for (let i = 0; i < 16; i++) {
+                const x = Math.floor(Math.random() * 8), y = Math.floor(Math.random() * 8);
+                const el = document.createElement('div'); el.className = 'fx-anhanga-esfera';
+                el.style.left = (x * step + step / 2) + 'px';
+                el.style.top = (y * step + step / 2) + 'px';
+                el.style.setProperty('--dx', ((boss.x - x) * step) + 'px');
+                el.style.setProperty('--dy', ((boss.y - y) * step) + 'px');
+                el.style.animationDelay = (i * 35) + 'ms';
+                board.appendChild(el); setTimeout(() => el.remove(), 1500);
+            }
+        }
+        function colunaAnhanga(col) {
+            const board = document.getElementById('board');
+            if (!board || typeof getStep !== 'function') return;
+            const el = document.createElement('div'); el.className = 'fx-anhanga-coluna';
+            el.style.left = (col * getStep() + 8) + 'px'; el.style.width = getStep() + 'px';
+            board.appendChild(el); setTimeout(() => el.remove(), 950);
+        }
+        // Som do Boi: toca direto do arquivo, sem depender da tabela sfx.
+        const origPlaySfx = window.playSfx;
+        if (typeof origPlaySfx === 'function' && !origPlaySfx._fxBoi) {
+            window.playSfx = function (nome) {
+                if (nome === 'boi_skill1' || nome === 'boi_skill2') {
+                    try { const a = new Audio(nome + '.mp3'); a.volume = 0.75; a.play().catch(() => {}); return; }
+                    catch (e) {}
+                }
+                return origPlaySfx.apply(this, arguments);
+            };
+            window.playSfx._fxBoi = true;
+        }
+        window.applyStorySkill = async function (enemy, skill) {
+            atual = skill && skill.handler && HISTORIA_FX[skill.handler] ? skill.handler : null;
+            acentoUsado = 0;
+            window._fxBotoJatoFeito = false;
+            if (atual === 'boi_empurrao') nevoaBoi();
+            if (atual === 'anhanga_devora') sugarAnhanga();
+            try { return await origApply.apply(this, arguments); }
+            finally { atual = null; }
+        };
+        window.applyStorySkill._fxProtoHistoria = true;
+    })();
 
     // ═══════════════════════════════════════════════════════════
     // 5. DEBUG / TESTE

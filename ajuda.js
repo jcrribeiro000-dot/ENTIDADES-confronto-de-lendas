@@ -22,10 +22,10 @@
                 { id: 'o_que_e', titulo: 'O que é Confronto de Lendas?',
                   html: `É um jogo de estratégia por turnos onde você controla heróis de mitologias indígenas em uma jornada para restaurar o equilíbrio da natureza. Cada herói tem um papel (Guerreiro, Mago ou Arqueiro), um elemento (Fogo, Água, Terra ou Ar) e habilidades únicas.
                         <br><br>
-                        Sua missão principal é derrotar <b>Anhangá</b>, o Senhor do Abismo, que corrompeu doze entidades guardiãs — do Saci ao Guaraci.` },
+                        Sua missão principal é derrotar <b>Anhangá</b>, o Senhor do Abismo, que corrompeu as entidades guardiãs dos atos — do Saci ao confronto final.` },
 
                 { id: 'modos', titulo: 'Modos de jogo',
-                  html: `<b>🗺️ Modo História:</b> Jornada principal. 13 atos, 130 fases, 13 bosses. A fonte de ouro, XP e materiais. Desbloqueia heróis, armas e amuletos.
+                  html: `<b>🗺️ Modo História:</b> Jornada principal. 13 atos, 64 fases e os bosses de cada ato. A fonte de ouro, XP e materiais. Desbloqueia heróis, armas e amuletos.
                         <br><br>
                         <b>🌑 Evento Semanal (Sete Selados):</b> 7 bosses únicos, 1 por dia da semana. Boss final (Pesadelo) 1× ao mês. Dropa armas e fragmentos exclusivos.
                         <br><br>
@@ -95,7 +95,7 @@
                         <br><br>
                         As formas <b>se acumulam com o ATK base</b> — você não precisa sacrificar dano pra curar ou recarregar, ganha os dois.` },
 
-                { id: 'bravely', titulo: 'Poder Ancestral (PA)',
+                { id: 'bravely', titulo: '⚡ Poder Ancestral (PA)',
                   html: `Se você percorrer <b>9+ tiles</b> no caminho (ou o número configurado), o herói ativa o <b>Poder Ancestral</b>:
                         <br><br>
                         • Uma animação épica é mostrada
@@ -434,7 +434,7 @@
                         <br>
                         • <b>Soma para desbloqueios:</b> heróis por estrelas + slots de expedição
                         <br><br>
-                        <b>Total máximo:</b> 130 fases × 3 estrelas × 3 dificuldades = <b>1170 estrelas</b>.` },
+                        <b>Total máximo:</b> 64 fases × 3 estrelas × 3 dificuldades = <b>576 estrelas</b>.` },
 
                 { id: 'replay', titulo: 'Rejogar fases',
                   html: `Você pode <b>rejogar qualquer fase</b> completada pra:
@@ -683,6 +683,30 @@
                         <br><br>
                         <b>Bônus visual:</b> quando um inimigo é dominado, ele ganha badge dourado <b>🧠 DOMINADO</b>.` },
 
+                { id: 'missoes_diarias', titulo: '📆 Missões diárias e calendário',
+                  html: `Todo dia há <b>uma missão diária</b> com objetivo único e atingível desde o início: derrotar inimigos ou boss, concluir fases, coletar materiais, fazer formas de 4 tiles, usar Poder Ancestral ou Solo Sagrado, entre outras. A missão é a mesma para todos naquele dia e muda no dia seguinte.
+                        <br><br>
+                        Ao concluir, <b>clique no próprio card da missão</b> para resgatar. Missões concluídas de dias anteriores também podem ser resgatadas clicando no dia correspondente no calendário. O botão do calendário mostra quantas recompensas estão esperando.
+                        <br><br>
+                        Completar os dias do mês rende recompensas do calendário e pode liberar a <b>aura temática</b> do período pelo fluxo normal do evento.` },
+
+                { id: 'conquistas', titulo: '🏆 Conquistas e títulos',
+                  html: `São <b>77 conquistas</b> em 9 categorias: Jornada, Heróis, Coleção, Combate, Sete Selados, Sete Nações, Social, Raids Regionais e Secretas.
+                        <br><br>
+                        Conquista desbloqueada não credita sozinha: quando estiver pendente, clique em <b>🎁 RESGATAR</b> no próprio card. Depois do resgate, o card mostra <b>✅ RESGATADO</b>.
+                        <br><br>
+                        Algumas conquistas lendárias desbloqueiam <b>títulos cosméticos</b> para o perfil.` },
+
+                { id: 'raids', titulo: '🐉 Raids e raids temáticas',
+                  html: `As <b>raids</b> são confrontos contra bosses especiais, com recompensas próprias, armas e amuletos de raid. Há raid solo, raid cooperativa e <b>raids temáticas</b> ligadas a datas e celebrações.
+                        <br><br>
+                        Antes de entrar, confira o elemento do boss, a restrição da sala e o custo de entrada. Quem cria a sala cooperativa paga a entrada; quem entra como convidado não paga de novo.` },
+
+                { id: 'auras_encantos', titulo: '✨ Auras, encantos, heróis divinos e temas',
+                  html: `<b>Auras temáticas</b> mudam o visual e podem acompanhar eventos do calendário. <b>Encantos temáticos</b> são efeitos/colecionáveis ligados a períodos especiais. <b>Heróis divinos</b> são formas avançadas de progressão, com requisitos próprios na tela deles.
+                        <br><br>
+                        <b>Temas</b> sazonais mudam apresentação, aura e recompensas do período. Se um tema estiver ativo, o calendário e a aldeia mostram o período e o que pode ser obtido nele.` },
+
                 { id: 'ritual', titulo: 'Ritual de Ascensão',
                   html: `O <b>Ritual de Ascensão</b> é onde você sobe os níveis dos heróis.
                         <br><br>
@@ -790,7 +814,7 @@
                         <br>
                         • <b>?</b> = Botão de detalhes` },
 
-                { id: 'salvamento', titulo: 'Salvamento e saves',
+                { id: 'salvamento', titulo: '💾 Salvamento e saves',
                   html: `O jogo salva automaticamente a cada ação relevante (drop, up, kill, compra).
                         <br><br>
                         <b>Múltiplos saves:</b> você pode ter vários saves paralelos. Cada um tem seu próprio progresso, ouro, heróis e estrelas.
@@ -807,35 +831,15 @@
             label: '👥 Multiplayer',
             icon: '👥',
             topics: [
-                { id: 'pvp', titulo: 'PvP (Jogador vs Jogador)',
-                  html: `⚠️ <b>Tópicos em construção.</b>
+                { id: 'pvp', titulo: '⚔️ PvP (Jogador vs Jogador)',
+                  html: `No <b>PvP</b>, dois jogadores se enfrentam em turnos no mesmo tabuleiro, cada um controlando seus heróis. Crie uma sala ou entre numa sala aberta; quando for seu turno, monte o caminho, confira a prévia e clique em <b>▶ JOGAR TURNO</b>.
                         <br><br>
-                        O modo PvP existe, mas não foram fornecidos detalhes ainda. Informações pendentes:
-                        <br>
-                        • Como entrar no PvP
-                        • Regras específicas
-                        • Ranking
-                        • Recompensas
-                        <br><br>
-                        <b>Bônus conhecidos do PvP:</b>
-                        <br>
-                        • O <b>Coração do Vazio</b> NÃO funciona em PvP
-                        • O <b>Poder Ancestral</b> funciona normalmente` },
+                        O posicionamento importa ainda mais que contra boss: quem termina o turno exposto pode ser punido no turno seguinte. Poder Ancestral funciona normalmente. Confira na tela da sala se há aposta, recompensa ou regra especial antes de começar.` },
 
-                { id: 'coop', titulo: 'Coop (Cooperativo)',
-                  html: `⚠️ <b>Tópicos em construção.</b>
+                { id: 'coop', titulo: '👥 Coop (Cooperativo)',
+                  html: `No <b>Coop</b>, dois jogadores enfrentam o mesmo boss em turnos alternados. Quem cria a sala joga o primeiro turno e a sala fica aberta para um amigo entrar; o convidado não paga a entrada de novo.
                         <br><br>
-                        O modo Coop existe, mas não foram fornecidos detalhes ainda. Informações pendentes:
-                        <br>
-                        • Como entrar
-                        • Quantos jogadores
-                        • Sincronização
-                        • Recompensas
-                        <br><br>
-                        <b>Bônus conhecidos do Coop:</b>
-                        <br>
-                        • O <b>Coração do Vazio</b> NÃO funciona em Coop
-                        • O <b>Poder Ancestral</b> funciona normalmente` }
+                        Depois do seu turno, aguarde o turno do parceiro e o turno do boss. Herói caído fica no tabuleiro e é pulado até poder voltar. Combine quem vai curar, quem vai segurar o Solo Sagrado e quem vai guardar o Poder Ancestral para a janela certa.` }
             ]
         }
     };
