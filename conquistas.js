@@ -1569,7 +1569,7 @@
     // ─────────────────────────────────────────────────────────────
     window._conquistasIconHTML = function(key, size) {
         const raw = window.SPRITES_CONQUISTAS?.[key] || '?';
-        const isURL = /^(https?:|data:|\.\/|\/)/.test(raw);
+        const isURL = /^(https?:|data:|\.\/|\/|assets\/)/.test(raw) || /\.(png|jpe?g|gif|webp|svg)(\?.*)?$/i.test(raw);
         const px = size === 'large' ? '1.6em' : size === 'small' ? '0.9em' : '1.1em';
         if (isURL) {
             return `<img src="${raw}" style="width:${px};height:${px};object-fit:contain;vertical-align:-0.15em;display:inline-block;filter:drop-shadow(0 1px 2px rgba(0,0,0,0.6));" alt="${key}">`;
