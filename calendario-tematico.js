@@ -678,12 +678,18 @@
         } catch (e) {}
         const eb = window._eventoBatalha || null;
         const nb = window._nacaoBatalha || null;
-        const emRaid = !!window._raidMode;
-        const emNacao = !!(window._nacaoAtivo || (nb && nb.ativa));
-        const emEvento = !!(window._eventoAtivo || window._eventoMode || (eb && eb.ativa));
-        const emPvp = !!window._pvpMode;
-        const tipo = emRaid ? 'raid' : emNacao ? 'nacao' : emEvento ? 'evento'
-            : emPvp ? 'pvp' : (phase ? 'ato' : 'qualquer');
+        // Flags antigas (_eventoMode, _nacaoAtivo, _raidMode, _pvpMode)
+        // podem ficar ligadas depois de sair desses modos; quem manda é a
+        // batalha ativa de verdade. Fase de ato carregada + _storyMode é
+        // ato, mesmo com flag velha ligada — era isso que fazia a missão
+        // "Conclua 2 fases de ato" não contabilizar (13/12/2026).
+        const emEvento = !!(eb && eb.ativa);
+        const emNacao = !!(nb && nb.ativa);
+        const emAto = !!(phase && window._storyMode && !emEvento && !emNacao);
+        const emRaid = !!window._raidMode && !emAto;
+        const emPvp = !!window._pvpMode && !emAto;
+        const tipo = emAto ? 'ato' : emRaid ? 'raid' : emNacao ? 'nacao'
+            : emEvento ? 'evento' : emPvp ? 'pvp' : (phase ? 'ato' : 'qualquer');
         const cap = (phase && phase.chapter)
             || (typeof STORY_PROGRESS !== 'undefined' && STORY_PROGRESS && STORY_PROGRESS.currentChapter)
             || 1;
