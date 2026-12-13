@@ -13,20 +13,20 @@ let COLORS = ['FOGO', 'AGUA', 'TERRA', 'AR'];
 // =================================================================
 const ICONS = {
     // ---- Navegação / Ação ----
-    'tutorial':      'https://i.imgur.com/CLLlmsL.png',
-    'jogar_turno':   'https://i.imgur.com/EFtaaXG.png',
-    'continuar':     'https://i.imgur.com/EFtaaXG.png',
+    'tutorial':      'assets/img/CLLlmsL.png',
+    'jogar_turno':   'assets/img/EFtaaXG.png',
+    'continuar':     'assets/img/EFtaaXG.png',
     'pausar':        '',
-    'fechar':        'https://i.imgur.com/dSAFF6Z.png',
-    'menu':          'https://i.imgur.com/aRBr7IW.png',
-    'mecanicas':     'https://i.imgur.com/YZvjiau.png',
+    'fechar':        'assets/img/dSAFF6Z.png',
+    'menu':          'assets/img/aRBr7IW.png',
+    'mecanicas':     'assets/img/YZvjiau.png',
     'voltar':        '',
     'check':         '',
 
     // ---- Modos de Jogo ----
-    'modo_boss':     'https://i.imgur.com/MNJszBU.png',
+    'modo_boss':     'assets/img/MNJszBU.png',
     'modo_arcade':   '',
-    'modo_pvp':      'https://i.imgur.com/sl0XfJ0.png',
+    'modo_pvp':      'assets/img/sl0XfJ0.png',
 
     // ---- Configurações ----
     'config':        '',
@@ -42,18 +42,18 @@ const ICONS = {
 
     // ---- Mecânicas ----
     'solo_sagrado':  '',
-    'poder_ancestral':'https://i.imgur.com/2IMTxPN.png',
+    'poder_ancestral':'assets/img/2IMTxPN.png',
 
     // ---- Elementos ----
-    'elem_fogo':     'https://i.imgur.com/C83hieX.png',
-    'elem_agua':     'https://i.imgur.com/HkngnNK.png',
-    'elem_terra':    'https://i.imgur.com/mI0GiX5.png',
-    'elem_ar':       'https://i.imgur.com/f1iVHmr.png',
+    'elem_fogo':     'assets/img/C83hieX.png',
+    'elem_agua':     'assets/img/HkngnNK.png',
+    'elem_terra':    'assets/img/mI0GiX5.png',
+    'elem_ar':       'assets/img/f1iVHmr.png',
 
     // ---- Status de Combate ----
-    'espadas':       'https://i.imgur.com/ez6BPlh.png',
-    'muiraquita':    'https://i.imgur.com/9BRRudo.png',
-    'turno':         'https://i.imgur.com/IxwGkhV.png',
+    'espadas':       'assets/img/ez6BPlh.png',
+    'muiraquita':    'assets/img/9BRRudo.png',
+    'turno':         'assets/img/IxwGkhV.png',
     'dialogo':       '',
     'caveira':       '',
     'pocao':         '',
@@ -105,8 +105,8 @@ const ICONS = {
     'medalha_posicao':  '',
 
     // ---- Fim de Jogo ----
-    'vitoria':          'https://i.imgur.com/XiWkjxX.png',
-    'derrota':          'https://i.imgur.com/gsGOKMB.png',
+    'vitoria':          'assets/img/XiWkjxX.png',
+    'derrota':          'assets/img/gsGOKMB.png',
 
     // ---- Finais / Extras ----
     'tempestade':       '',
@@ -223,41 +223,41 @@ function icon(nome, extraCls) {
 
 // ================= SPRITES DE ENTIDADES =================
 let SPRITES = {
-    Tupa: "https://i.imgur.com/R2WKPky.gif",
-    Sume: "https://i.imgur.com/xXwuVKW.gif",
-    Caipora: "https://i.imgur.com/3bayQJu.gif",
-    BOITATA: "https://i.imgur.com/4PEG3BL.gif",
-    MAPINGUARI: "https://i.imgur.com/oIhDjT8.gif",
-    SACI: "https://i.imgur.com/NTcI6G2.gif",
-    IARA: "https://i.imgur.com/NxMl4Cj.gif",
-    MULA: "https://i.imgur.com/SpEsN9P.gif",
-    CORPOSECO: "https://i.imgur.com/5Tkoqxg.gif",
-    LOBISOMEM: "https://i.imgur.com/EL12OX1.gif",
-    CUCA: "https://i.imgur.com/ubm1PCp.gif",
-    BOTO: "https://i.imgur.com/Soc8uvn.gif",
-    BOI: "https://i.imgur.com/EOLfnHU.gif",
-    JACI: "https://i.imgur.com/h1BTjLU.gif",
-    GUARACI: "https://i.imgur.com/ViX8EKj.gif",
-    ANHANGA: "https://i.imgur.com/q43m2km.gif",
+    Tupa: "assets/img/R2WKPky.gif",
+    Sume: "assets/img/xXwuVKW.gif",
+    Caipora: "assets/img/3bayQJu.gif",
+    BOITATA: "assets/img/4PEG3BL.gif",
+    MAPINGUARI: "assets/img/oIhDjT8.gif",
+    SACI: "assets/img/NTcI6G2.gif",
+    IARA: "assets/img/NxMl4Cj.gif",
+    MULA: "assets/img/SpEsN9P.gif",
+    CORPOSECO: "assets/img/5Tkoqxg.gif",
+    LOBISOMEM: "assets/img/EL12OX1.gif",
+    CUCA: "assets/img/ubm1PCp.gif",
+    BOTO: "assets/img/Soc8uvn.gif",
+    BOI: "assets/img/EOLfnHU.gif",
+    JACI: "assets/img/h1BTjLU.gif",
+    GUARACI: "assets/img/ViX8EKj.gif",
+    ANHANGA: "assets/img/q43m2km.gif",
     
-    Muiraquita: "https://i.imgur.com/WAWqKeB.png",
-    VortexFX: "https://i.imgur.com/gbmTzUR.png",
-    SwordFX: "https://i.imgur.com/pHVNBWZ.png",
-    ArrowFX: "https://i.imgur.com/3Vxt7Ri.png",
-    MagicFX: "https://i.imgur.com/XKRYqtf.png",
-    BiteFX: "https://i.imgur.com/NzruuNb.png",
-    RockFX: "https://i.imgur.com/QPE9w4W.png",
-    FireballFX: "https://i.imgur.com/hfFrcgP.png",
-    ClawFX: "https://i.imgur.com/g49gBYb.png",
-    PotionFX: "https://i.imgur.com/1ngilGX.png",
-    PoisonFX: "https://i.imgur.com/1ngilGX.png",
-    BrokenHeartFX: "https://i.imgur.com/GoLjr2u.png",
-    ScaryFaceFX: "https://i.imgur.com/Dcszl1f.png",
-    MoonFX: "https://i.imgur.com/RiNuyUX.png",
-    SunFX: "https://i.imgur.com/xG9F4lW.png",
-    BRAVELY_TUPA: "https://i.imgur.com/pCrboAh.gif",
-    BRAVELY_SUME: "https://i.imgur.com/jDxEk8j.gif",
-    BRAVELY_CAIPORA: "https://i.imgur.com/xPUhbKG.gif"
+    Muiraquita: "assets/img/WAWqKeB.png",
+    VortexFX: "assets/img/gbmTzUR.png",
+    SwordFX: "assets/img/pHVNBWZ.png",
+    ArrowFX: "assets/img/3Vxt7Ri.png",
+    MagicFX: "assets/img/XKRYqtf.png",
+    BiteFX: "assets/img/NzruuNb.png",
+    RockFX: "assets/img/QPE9w4W.png",
+    FireballFX: "assets/img/hfFrcgP.png",
+    ClawFX: "assets/img/g49gBYb.png",
+    PotionFX: "assets/img/1ngilGX.png",
+    PoisonFX: "assets/img/1ngilGX.png",
+    BrokenHeartFX: "assets/img/GoLjr2u.png",
+    ScaryFaceFX: "assets/img/Dcszl1f.png",
+    MoonFX: "assets/img/RiNuyUX.png",
+    SunFX: "assets/img/xG9F4lW.png",
+    BRAVELY_TUPA: "assets/img/pCrboAh.gif",
+    BRAVELY_SUME: "assets/img/jDxEk8j.gif",
+    BRAVELY_CAIPORA: "assets/img/xPUhbKG.gif"
 };
 
 const BOSS_DISPLAY_NAMES = {

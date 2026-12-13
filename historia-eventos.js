@@ -68,55 +68,55 @@
     // ==============================================================
     const EVENTO_SPRITES = {
         // ---- Bosses ----
-        'teju_jagua': 'https://i.imgur.com/0atgaFe.gif',
-        'mboi_tui': 'https://i.imgur.com/69aaS7o.gif',
-        'monai': 'https://i.imgur.com/iJl1nlQ.gif',
-        'jasy_jatere': 'https://i.imgur.com/sAeJs3R.gif',
-        'kurupi': 'https://i.imgur.com/gMVyzEk.gif',
-        'ao_ao': 'https://i.imgur.com/CxdJ0y5.gif',
-        'luison': 'https://i.imgur.com/PRdbFLR.gif',
+        'teju_jagua': 'assets/img/0atgaFe.gif',
+        'mboi_tui': 'assets/img/69aaS7o.gif',
+        'monai': 'assets/img/iJl1nlQ.gif',
+        'jasy_jatere': 'assets/img/sAeJs3R.gif',
+        'kurupi': 'assets/img/gMVyzEk.gif',
+        'ao_ao': 'assets/img/CxdJ0y5.gif',
+        'luison': 'assets/img/PRdbFLR.gif',
 
         // ---- Pesadelo mensal ----
-        'pesadelo': 'https://i.imgur.com/L43Dzl2.gif',
+        'pesadelo': 'assets/img/L43Dzl2.gif',
 
         // ---- Animais (reusam SPRITES_STORY, mas podem ter sprite próprio) ----
         // Se vazio, usa SPRITES_STORY do mesmo id.
 
         // ---- Materiais ----
-        'fragmento_teju': 'https://i.imgur.com/KZLVehp.png',
-        'fragmento_mboi': 'https://i.imgur.com/UbqoKLo.png',
-        'fragmento_monai': 'https://i.imgur.com/tsb1S32.png',
-        'fragmento_jasy': 'https://i.imgur.com/eHA6G7Y.png',
-        'fragmento_kurupi': 'https://i.imgur.com/lZUTJtt.png',
-        'fragmento_aoao': 'https://i.imgur.com/kFp1ZU4.png',
-        'fragmento_luison': 'https://i.imgur.com/khrbQlR.png',
+        'fragmento_teju': 'assets/img/KZLVehp.png',
+        'fragmento_mboi': 'assets/img/UbqoKLo.png',
+        'fragmento_monai': 'assets/img/tsb1S32.png',
+        'fragmento_jasy': 'assets/img/eHA6G7Y.png',
+        'fragmento_kurupi': 'assets/img/lZUTJtt.png',
+        'fragmento_aoao': 'assets/img/kFp1ZU4.png',
+        'fragmento_luison': 'assets/img/khrbQlR.png',
 
         // ---- Armas (tacape) ----
-        'arma_teju_tacape': 'https://i.imgur.com/lLVprTE.png',
-        'arma_mboi_tacape': 'https://i.imgur.com/yG0vaOB.png',
-        'arma_monai_tacape': 'https://i.imgur.com/6wI2Ctu.png',
-        'arma_jasy_tacape': 'https://i.imgur.com/JiE579L.png',
-        'arma_kurupi_tacape': 'https://i.imgur.com/OfTmKyD.png',
-        'arma_aoao_tacape': 'https://i.imgur.com/vcd54H6.png',
-        'arma_luison_tacape': 'https://i.imgur.com/3gfyDqQ.png',
+        'arma_teju_tacape': 'assets/img/lLVprTE.png',
+        'arma_mboi_tacape': 'assets/img/yG0vaOB.png',
+        'arma_monai_tacape': 'assets/img/6wI2Ctu.png',
+        'arma_jasy_tacape': 'assets/img/JiE579L.png',
+        'arma_kurupi_tacape': 'assets/img/OfTmKyD.png',
+        'arma_aoao_tacape': 'assets/img/vcd54H6.png',
+        'arma_luison_tacape': 'assets/img/3gfyDqQ.png',
 
         // ---- Armas (flecha) ----
-        'arma_teju_flecha': 'https://i.imgur.com/zuBrBm1.png',
-        'arma_mboi_flecha': 'https://i.imgur.com/quiGqux.png',
-        'arma_monai_flecha': 'https://i.imgur.com/AtwwLRj.png',
-        'arma_jasy_flecha': 'https://i.imgur.com/VY6BuM3.png',
-        'arma_kurupi_flecha': 'https://i.imgur.com/PICIZDe.png',
-        'arma_aoao_flecha': 'https://i.imgur.com/Hb9fKsR.png',
-        'arma_luison_flecha': 'https://i.imgur.com/xmJQr2B.png',
+        'arma_teju_flecha': 'assets/img/zuBrBm1.png',
+        'arma_mboi_flecha': 'assets/img/quiGqux.png',
+        'arma_monai_flecha': 'assets/img/AtwwLRj.png',
+        'arma_jasy_flecha': 'assets/img/VY6BuM3.png',
+        'arma_kurupi_flecha': 'assets/img/PICIZDe.png',
+        'arma_aoao_flecha': 'assets/img/Hb9fKsR.png',
+        'arma_luison_flecha': 'assets/img/xmJQr2B.png',
 
         // ---- Armas (cajado) ----
-        'arma_teju_cajado': 'https://i.imgur.com/Z5fZdzT.png',
-        'arma_mboi_cajado': 'https://i.imgur.com/TmWTowF.png',
-        'arma_monai_cajado': 'https://i.imgur.com/yIazf0k.png',
-        'arma_jasy_cajado': 'https://i.imgur.com/t3gPgqF.png',
-        'arma_kurupi_cajado': 'https://i.imgur.com/S55ogba.png',
-        'arma_aoao_cajado': 'https://i.imgur.com/BVMs4O9.png',
-        'arma_luison_cajado': 'https://i.imgur.com/IUL7382.png',
+        'arma_teju_cajado': 'assets/img/Z5fZdzT.png',
+        'arma_mboi_cajado': 'assets/img/TmWTowF.png',
+        'arma_monai_cajado': 'assets/img/yIazf0k.png',
+        'arma_jasy_cajado': 'assets/img/t3gPgqF.png',
+        'arma_kurupi_cajado': 'assets/img/S55ogba.png',
+        'arma_aoao_cajado': 'assets/img/BVMs4O9.png',
+        'arma_luison_cajado': 'assets/img/IUL7382.png',
     };
 
     const EVENTO_EMOJIS = {

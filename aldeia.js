@@ -20,7 +20,7 @@
     const CFG = window.ALDEIA_CONFIG || {
         // Cole o URL do GIF ou PNG da aldeia
         // Vazio = usa gradiente escuro (igual antes)
-        bgImage: 'https://i.imgur.com/zE5VIwh.png',
+        bgImage: 'assets/img/zE5VIwh.png',
 
         // Escurecimento para legibilidade dos ícones
         bgOverlay: 'rgba(10, 6, 2, 0.35)',
@@ -894,7 +894,7 @@
     // Se deixar vazio, o código usa fallback (contain + blur).
     // =============================================================
     if (typeof window.ALDEIA_CONFIG !== 'undefined') {
-        window.ALDEIA_CONFIG.mobileBgImage = 'https://i.imgur.com/OtQ6odm.png';  // ← COLE O LINK DA ARTE VERTICAL AQUI
+        window.ALDEIA_CONFIG.mobileBgImage = 'assets/img/OtQ6odm.png';  // ← COLE O LINK DA ARTE VERTICAL AQUI
 
         // Recupera do localStorage (se já foi setado via console)
         try {
@@ -3501,16 +3501,16 @@
     // 🖼️ CONFIGURAÇÃO
     // ═══════════════════════════════════════════════════════════
     window.INTERFACE_BACKGROUNDS = window.INTERFACE_BACKGROUNDS || {
-        'oca':        { wide: 'https://i.imgur.com/HB9c4ao.jpeg', mobile: 'https://i.imgur.com/LaoJuyF.jpeg' },
-        'eventos':    { wide: 'https://i.imgur.com/lpUg7TX.jpeg', mobile: 'https://i.imgur.com/cCB8qX5.jpeg' },
-        'atos':       { wide: 'https://i.imgur.com/R2AyONo.jpeg', mobile: 'https://i.imgur.com/Nvz8pVj.jpeg' },
-        'tesouraria': { wide: 'https://i.imgur.com/Z8D5wpO.jpeg', mobile: 'https://i.imgur.com/dTXPHi4.jpeg' },
-        'loja':       { wide: 'https://i.imgur.com/EZjkZGq.jpeg', mobile: 'https://i.imgur.com/lbR77Ta.jpeg' },
-        'evento':     { wide: 'https://i.imgur.com/lpUg7TX.jpeg', mobile: 'https://i.imgur.com/cCB8qX5.jpeg' },
-        'pvp':        { wide: 'https://i.imgur.com/4NjlozW.jpeg', mobile: 'https://i.imgur.com/MLbXoQj.jpeg' },
-        'coop':       { wide: 'https://i.imgur.com/uSImbPP.jpeg', mobile: 'https://i.imgur.com/4Lo60gV.jpeg' },
-        'ritual':     { wide: 'https://i.imgur.com/PbCqOwg.jpeg', mobile: 'https://i.imgur.com/rbiOooI.jpeg' },
-        'bestiario':  { wide: 'https://i.imgur.com/cjAclBV.jpeg', mobile: 'https://i.imgur.com/7qrW4Bh.jpeg' },
+        'oca':        { wide: 'assets/img/HB9c4ao.webp', mobile: 'assets/img/LaoJuyF.webp' },
+        'eventos':    { wide: 'assets/img/lpUg7TX.webp', mobile: 'assets/img/cCB8qX5.webp' },
+        'atos':       { wide: 'assets/img/R2AyONo.webp', mobile: 'assets/img/Nvz8pVj.webp' },
+        'tesouraria': { wide: 'assets/img/Z8D5wpO.webp', mobile: 'assets/img/dTXPHi4.webp' },
+        'loja':       { wide: 'assets/img/EZjkZGq.webp', mobile: 'assets/img/lbR77Ta.webp' },
+        'evento':     { wide: 'assets/img/lpUg7TX.webp', mobile: 'assets/img/cCB8qX5.webp' },
+        'pvp':        { wide: 'assets/img/4NjlozW.webp', mobile: 'assets/img/MLbXoQj.webp' },
+        'coop':       { wide: 'assets/img/uSImbPP.webp', mobile: 'assets/img/4Lo60gV.webp' },
+        'ritual':     { wide: 'assets/img/PbCqOwg.webp', mobile: 'assets/img/rbiOooI.webp' },
+        'bestiario':  { wide: 'assets/img/cjAclBV.webp', mobile: 'assets/img/7qrW4Bh.webp' },
     };
 
     function isMobile() {

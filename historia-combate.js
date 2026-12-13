@@ -7646,8 +7646,8 @@ if (heroAgora.class === 'Anhanga-Mirim' && heroAgora.hp < heroAgora.maxHp) {
     // SPRITES (cole os links aqui depois — deixe vazio pra emoji)
     // ═══════════════════════════════════════════════════════════
     const SEMENTE_ASSETS = {
-        sprite: 'https://i.imgur.com/iGSbGX6.png',
-        button: 'https://i.imgur.com/l3S6ixw.png',
+        sprite: 'assets/img/iGSbGX6.png',
+        button: 'assets/img/l3S6ixw.png',
         emoji: '🌪️',
     };
     window.SEMENTE_VENTO_ASSETS = SEMENTE_ASSETS;
@@ -9861,7 +9861,7 @@ if (heroAgora.class === 'Anhanga-Mirim' && heroAgora.hp < heroAgora.maxHp) {
     window._spriteFase2V77_2 = true;
 
     console.log('[V77.2] Instalando troca de sprite da fase 2');
-    SPRITES_STORY['anhanga_fase2'] = 'https://i.imgur.com/y3owdBe.gif';
+    SPRITES_STORY['anhanga_fase2'] = 'assets/img/y3owdBe.gif';
 
     // ─────────────────────────────────────────────────────────
     // Guarda o sprite original do Anhangá (só uma vez)

@@ -22,7 +22,7 @@
     // CONFIGURAÇÃO
     // ═══════════════════════════════════════════════════════════
     const CFG = {
-        logo: 'https://i.imgur.com/LbVLpE8.png',
+        logo: 'assets/img/LbVLpE8.png',
         devWide: 'dev16.jpg',
         devMobile: 'dev9.jpg',
         videoWide: 'intro16.mp4',

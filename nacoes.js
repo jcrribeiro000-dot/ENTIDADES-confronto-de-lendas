@@ -40,14 +40,14 @@
     // SPRITES / SONS (vazios = usa emoji/fallback)
     // ═══════════════════════════════════════════════════════════
     const SPRITES_NACAO = {
-        nacao_yucahu:'https://i.imgur.com/X2UY7TU.gif', nacao_atabey:'https://i.imgur.com/I5G3k9X.gif', nacao_juracan:'https://i.imgur.com/KLFzINl.gif',
-        nacao_quetzalcoatl:'https://i.imgur.com/AcQkgO1.gif', nacao_tezcatlipoca:'https://i.imgur.com/BPObfz2.gif', nacao_huitzilopochtli:'https://i.imgur.com/C3kd9mB.gif',
-        nacao_kukulkan:'https://i.imgur.com/V3XmBYU.gif', nacao_chaac:'https://i.imgur.com/uT6TKbb.gif', nacao_ixchel:'https://i.imgur.com/I5G3k9X.gif',
-        nacao_illapa:'https://i.imgur.com/9ICAqQE.gif', nacao_mamaquilla:'https://i.imgur.com/u2JCJgU.gif', nacao_supay:'https://i.imgur.com/kg1U6nB.gif',
-        nacao_antu:'https://i.imgur.com/9qt8HIv.gif', nacao_pillan:'https://i.imgur.com/LRRy8eM.gif', nacao_wekufe:'https://i.imgur.com/I1cQwNe.gif',
-        nacao_bochica:'https://i.imgur.com/Y0pwmcj.gif', nacao_bachue:'https://i.imgur.com/YlGSDD8.gif', nacao_chibchacum:'https://i.imgur.com/ZrD5m4C.gif',
-        nacao_maii:'https://i.imgur.com/Ot6f7hV.gif', nacao_spiderwoman:'https://i.imgur.com/arKbQji.gif', nacao_hashchelti:'https://i.imgur.com/H5kJgxj.gif',
-        heroi_Abya:'https://i.imgur.com/3gom0Dy.gif', essencia_ancestral:'https://i.imgur.com/Rigf9eE.png',
+        nacao_yucahu:'assets/img/X2UY7TU.gif', nacao_atabey:'assets/img/I5G3k9X.gif', nacao_juracan:'assets/img/KLFzINl.gif',
+        nacao_quetzalcoatl:'assets/img/AcQkgO1.gif', nacao_tezcatlipoca:'assets/img/BPObfz2.gif', nacao_huitzilopochtli:'assets/img/C3kd9mB.gif',
+        nacao_kukulkan:'assets/img/V3XmBYU.gif', nacao_chaac:'assets/img/uT6TKbb.gif', nacao_ixchel:'assets/img/I5G3k9X.gif',
+        nacao_illapa:'assets/img/9ICAqQE.gif', nacao_mamaquilla:'assets/img/u2JCJgU.gif', nacao_supay:'assets/img/kg1U6nB.gif',
+        nacao_antu:'assets/img/9qt8HIv.gif', nacao_pillan:'assets/img/LRRy8eM.gif', nacao_wekufe:'assets/img/I1cQwNe.gif',
+        nacao_bochica:'assets/img/Y0pwmcj.gif', nacao_bachue:'assets/img/YlGSDD8.gif', nacao_chibchacum:'assets/img/ZrD5m4C.gif',
+        nacao_maii:'assets/img/Ot6f7hV.gif', nacao_spiderwoman:'assets/img/arKbQji.gif', nacao_hashchelti:'assets/img/H5kJgxj.gif',
+        heroi_Abya:'assets/img/3gom0Dy.gif', essencia_ancestral:'assets/img/Rigf9eE.png',
     };
 
     const EMOJIS_NACAO = {
@@ -5795,59 +5795,59 @@
     // ─────────────────────────────────────────────────────────────
     const NACAO_ARMAS_SPRITES = {
         // TAÍNOS
-        'arma_nacao_tainos_tacape': 'https://i.imgur.com/jErejeH.png',
-        'arma_nacao_tainos_flecha': 'https://i.imgur.com/fyTE2si.png',
-        'arma_nacao_tainos_cajado': 'https://i.imgur.com/9rqMiYf.png',
+        'arma_nacao_tainos_tacape': 'assets/img/jErejeH.png',
+        'arma_nacao_tainos_flecha': 'assets/img/fyTE2si.png',
+        'arma_nacao_tainos_cajado': 'assets/img/9rqMiYf.png',
         // ASTECAS
-        'arma_nacao_astecas_tacape': 'https://i.imgur.com/puIbGum.png',
-        'arma_nacao_astecas_flecha': 'https://i.imgur.com/OjgXWc9.png',
-        'arma_nacao_astecas_cajado': 'https://i.imgur.com/gQVADc9.png',
+        'arma_nacao_astecas_tacape': 'assets/img/puIbGum.png',
+        'arma_nacao_astecas_flecha': 'assets/img/OjgXWc9.png',
+        'arma_nacao_astecas_cajado': 'assets/img/gQVADc9.png',
         // MAIAS
-        'arma_nacao_maias_tacape': 'https://i.imgur.com/TrczXWd.png',
-        'arma_nacao_maias_flecha': 'https://i.imgur.com/3Bt2XT6.png',
-        'arma_nacao_maias_cajado': 'https://i.imgur.com/Y4g01dH.png',
+        'arma_nacao_maias_tacape': 'assets/img/TrczXWd.png',
+        'arma_nacao_maias_flecha': 'assets/img/3Bt2XT6.png',
+        'arma_nacao_maias_cajado': 'assets/img/Y4g01dH.png',
         // INCAS
-        'arma_nacao_incas_tacape': 'https://i.imgur.com/WdogafC.png',
-        'arma_nacao_incas_flecha': 'https://i.imgur.com/3vYTTye.png',
-        'arma_nacao_incas_cajado': 'https://i.imgur.com/6yDdSKQ.png',
+        'arma_nacao_incas_tacape': 'assets/img/WdogafC.png',
+        'arma_nacao_incas_flecha': 'assets/img/3vYTTye.png',
+        'arma_nacao_incas_cajado': 'assets/img/6yDdSKQ.png',
         // MAPUCHES
-        'arma_nacao_mapuches_tacape': 'https://i.imgur.com/IhASPgP.png',
-        'arma_nacao_mapuches_flecha': 'https://i.imgur.com/4P0uVY7.png',
-        'arma_nacao_mapuches_cajado': 'https://i.imgur.com/qO3zx01.png',
+        'arma_nacao_mapuches_tacape': 'assets/img/IhASPgP.png',
+        'arma_nacao_mapuches_flecha': 'assets/img/4P0uVY7.png',
+        'arma_nacao_mapuches_cajado': 'assets/img/qO3zx01.png',
         // CHIBCHAS
-        'arma_nacao_chibchas_tacape': 'https://i.imgur.com/OhKNR9r.png',
-        'arma_nacao_chibchas_flecha': 'https://i.imgur.com/xVjn59A.png',
-        'arma_nacao_chibchas_cajado': 'https://i.imgur.com/r0imITh.png',
+        'arma_nacao_chibchas_tacape': 'assets/img/OhKNR9r.png',
+        'arma_nacao_chibchas_flecha': 'assets/img/xVjn59A.png',
+        'arma_nacao_chibchas_cajado': 'assets/img/r0imITh.png',
         // NAVAJOS
-        'arma_nacao_navajos_tacape': 'https://i.imgur.com/UAth7wr.png',
-        'arma_nacao_navajos_flecha': 'https://i.imgur.com/qPURHtr.png',
-        'arma_nacao_navajos_cajado': 'https://i.imgur.com/CyoKDTg.png',
+        'arma_nacao_navajos_tacape': 'assets/img/UAth7wr.png',
+        'arma_nacao_navajos_flecha': 'assets/img/qPURHtr.png',
+        'arma_nacao_navajos_cajado': 'assets/img/CyoKDTg.png',
     };
 
     // ─────────────────────────────────────────────────────────────
     // 2. OS 7 AMULETOS
     // ─────────────────────────────────────────────────────────────
     const NACAO_AMULETOS_SPRITES = {
-        'amuleto_nacao_tainos': 'https://i.imgur.com/AeYbqVo.png',
-        'amuleto_nacao_astecas': 'https://i.imgur.com/2jW3wj3.png',
-        'amuleto_nacao_maias': 'https://i.imgur.com/BdlqNlg.png',
-        'amuleto_nacao_incas': 'https://i.imgur.com/nZOkx6G.png',
-        'amuleto_nacao_mapuches': 'https://i.imgur.com/hue6wua.png',
-        'amuleto_nacao_chibchas': 'https://i.imgur.com/isHRv2k.png',
-        'amuleto_nacao_navajos': 'https://i.imgur.com/Yea7J8a.png',
+        'amuleto_nacao_tainos': 'assets/img/AeYbqVo.png',
+        'amuleto_nacao_astecas': 'assets/img/2jW3wj3.png',
+        'amuleto_nacao_maias': 'assets/img/BdlqNlg.png',
+        'amuleto_nacao_incas': 'assets/img/nZOkx6G.png',
+        'amuleto_nacao_mapuches': 'assets/img/hue6wua.png',
+        'amuleto_nacao_chibchas': 'assets/img/isHRv2k.png',
+        'amuleto_nacao_navajos': 'assets/img/Yea7J8a.png',
     };
 
     // ─────────────────────────────────────────────────────────────
     // 3. OS 7 FRAGMENTOS
     // ─────────────────────────────────────────────────────────────
     const NACAO_FRAGMENTOS_SPRITES = {
-        'fragmento_nacao_tainos': 'https://i.imgur.com/K9fBYSO.png',
-        'fragmento_nacao_astecas': 'https://i.imgur.com/CzyoCDQ.png',
-        'fragmento_nacao_maias': 'https://i.imgur.com/iTFUNac.png',
-        'fragmento_nacao_incas': 'https://i.imgur.com/v1R5JOA.png',
-        'fragmento_nacao_mapuches': 'https://i.imgur.com/CVlMP9R.png',
-        'fragmento_nacao_chibchas': 'https://i.imgur.com/AiXAuyL.png',
-        'fragmento_nacao_navajos': 'https://i.imgur.com/N70E8gG.png',
+        'fragmento_nacao_tainos': 'assets/img/K9fBYSO.png',
+        'fragmento_nacao_astecas': 'assets/img/CzyoCDQ.png',
+        'fragmento_nacao_maias': 'assets/img/iTFUNac.png',
+        'fragmento_nacao_incas': 'assets/img/v1R5JOA.png',
+        'fragmento_nacao_mapuches': 'assets/img/CVlMP9R.png',
+        'fragmento_nacao_chibchas': 'assets/img/AiXAuyL.png',
+        'fragmento_nacao_navajos': 'assets/img/N70E8gG.png',
     };
 
     // ─────────────────────────────────────────────────────────────
@@ -6004,36 +6004,36 @@
 
     const NACAO_BACKGROUNDS = {
         'evento': {
-            desktop: 'https://i.imgur.com/T1TsRdi.jpeg',   // mapa wide 16:9
-            mobile:  'https://i.imgur.com/c3ToOWA.jpeg',   // mapa vertical 9:16
+            desktop: 'assets/img/T1TsRdi.webp',   // mapa wide 16:9
+            mobile:  'assets/img/c3ToOWA.webp',   // mapa vertical 9:16
         },
         'tainos': {
-            desktop: 'https://i.imgur.com/4AcwFkH.jpeg',
-            mobile:  'https://i.imgur.com/e6gWJAl.jpeg',
+            desktop: 'assets/img/4AcwFkH.webp',
+            mobile:  'assets/img/e6gWJAl.webp',
         },
         'astecas': {
-            desktop: 'https://i.imgur.com/jPVCZqh.jpeg',
-            mobile:  'https://i.imgur.com/iWk1dGR.jpeg',
+            desktop: 'assets/img/jPVCZqh.webp',
+            mobile:  'assets/img/iWk1dGR.webp',
         },
         'maias': {
-            desktop: 'https://i.imgur.com/XjIC7Qc.jpeg',
-            mobile:  'https://i.imgur.com/OIGo51j.jpeg',
+            desktop: 'assets/img/XjIC7Qc.webp',
+            mobile:  'assets/img/OIGo51j.webp',
         },
         'incas': {
-            desktop: 'https://i.imgur.com/3N81mN4.jpeg',
-            mobile:  'https://i.imgur.com/p1M0Gbz.jpeg',
+            desktop: 'assets/img/3N81mN4.webp',
+            mobile:  'assets/img/p1M0Gbz.webp',
         },
         'mapuches': {
-            desktop: 'https://i.imgur.com/5EMgV8I.jpeg',
-            mobile:  'https://i.imgur.com/P183zrN.jpeg',
+            desktop: 'assets/img/5EMgV8I.webp',
+            mobile:  'assets/img/P183zrN.webp',
         },
         'chibchas': {
-            desktop: 'https://i.imgur.com/KqlUmqT.jpeg',
-            mobile:  'https://i.imgur.com/ubOUWzH.jpeg',
+            desktop: 'assets/img/KqlUmqT.webp',
+            mobile:  'assets/img/ubOUWzH.webp',
         },
         'navajos': {
-            desktop: 'https://i.imgur.com/6AwL4WC.jpeg',
-            mobile:  'https://i.imgur.com/oKBPTmA.jpeg',
+            desktop: 'assets/img/6AwL4WC.webp',
+            mobile:  'assets/img/oKBPTmA.webp',
         },
     };
     window.NACAO_BACKGROUNDS = NACAO_BACKGROUNDS;

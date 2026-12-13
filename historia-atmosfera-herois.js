@@ -647,164 +647,164 @@ console.log('✅ historia.js V8.6 — Fixes aplicados (sprite boss + PA continua
 // =================================================================
 const STORY_MATERIAL_SPRITES = {
     // ============ ATO 1 — Mata do Saci ============
-    'espinho':         'https://i.imgur.com/lEnuaey.png',  // ← Espinho
-    'espinho_raro':    'https://i.imgur.com/YNUNntc.png',  // ← Espinho Raro
-    'pele_jacare':     'https://i.imgur.com/BG6eT8i.png',  // ← Pele de Jacaré
-    'escama_brilhante':'https://i.imgur.com/FKvYzZ3.png',  // ← Escama Brilhante
-    'chifre_cervo':    'https://i.imgur.com/I41gtiJ.png',  // ← Chifre de Cervo
-    'chifre_ancestral':'https://i.imgur.com/8kPnUtX.png',  // ← Chifre Ancestral
-    'garra_onca':      'https://i.imgur.com/TLwSsmn.png',  // ← Garra de Onça
-    'garra_lendaria':  'https://i.imgur.com/8yK7V89.png',  // ← Garra Lendária
+    'espinho':         'assets/img/lEnuaey.png',  // ← Espinho
+    'espinho_raro':    'assets/img/YNUNntc.png',  // ← Espinho Raro
+    'pele_jacare':     'assets/img/BG6eT8i.png',  // ← Pele de Jacaré
+    'escama_brilhante':'assets/img/FKvYzZ3.png',  // ← Escama Brilhante
+    'chifre_cervo':    'assets/img/I41gtiJ.png',  // ← Chifre de Cervo
+    'chifre_ancestral':'assets/img/8kPnUtX.png',  // ← Chifre Ancestral
+    'garra_onca':      'assets/img/TLwSsmn.png',  // ← Garra de Onça
+    'garra_lendaria':  'assets/img/8yK7V89.png',  // ← Garra Lendária
     // Boss
-    'gorro_saci':      'https://i.imgur.com/5KCdWWZ.png',  // ← Gorro do Saci
-    'amuleto_saci':    'https://i.imgur.com/wZNdnfe.png',  // ← Amuleto do Saci
+    'gorro_saci':      'assets/img/5KCdWWZ.png',  // ← Gorro do Saci
+    'amuleto_saci':    'assets/img/wZNdnfe.png',  // ← Amuleto do Saci
 
     // ============ ATO 2 — Mata Fechada ============
-    'pelo_tamandua':   'https://i.imgur.com/nkvQ3EG.png',  // ← Pelo de Tamanduá
-    'garra_tamandua':  'https://i.imgur.com/g8MZYeu.png',  // ← Garra de Tamanduá
-    'couro_anta':      'https://i.imgur.com/WDIf5e7.png',  // ← Couro de Anta
-    'chifre_anta':     'https://i.imgur.com/DUAD1UB.png',  // ← Chifre de Anta
-    'cera_queixada':   'https://i.imgur.com/lp2iykt.png',  // ← Cera de Queixada
-    'presa_queixada':  'https://i.imgur.com/yi9oRFy.png',  // ← Presa de Queixada
-    'escama_sucuri':   'https://i.imgur.com/ITchbmQ.png',  // ← Escama de Sucuri
-    'pele_sucuri':     'https://i.imgur.com/TQAUp0L.png',  // ← Pele de Sucuri
+    'pelo_tamandua':   'assets/img/nkvQ3EG.png',  // ← Pelo de Tamanduá
+    'garra_tamandua':  'assets/img/g8MZYeu.png',  // ← Garra de Tamanduá
+    'couro_anta':      'assets/img/WDIf5e7.png',  // ← Couro de Anta
+    'chifre_anta':     'assets/img/DUAD1UB.png',  // ← Chifre de Anta
+    'cera_queixada':   'assets/img/lp2iykt.png',  // ← Cera de Queixada
+    'presa_queixada':  'assets/img/yi9oRFy.png',  // ← Presa de Queixada
+    'escama_sucuri':   'assets/img/ITchbmQ.png',  // ← Escama de Sucuri
+    'pele_sucuri':     'assets/img/TQAUp0L.png',  // ← Pele de Sucuri
     // Boss
-    'pelo_mapinguari': 'https://i.imgur.com/Mgy0IG8.png',  // ← Pelo do Mapinguari
-    'amuleto_mapinguari':'https://i.imgur.com/grxwdL7.png',// ← Amuleto do Mapinguari
+    'pelo_mapinguari': 'assets/img/Mgy0IG8.png',  // ← Pelo do Mapinguari
+    'amuleto_mapinguari':'assets/img/grxwdL7.png',// ← Amuleto do Mapinguari
 
     // ============ ATO 3 — Águas Profundas ============
-    'escama_piranha':  'https://i.imgur.com/kgoUTpU.png',  // ← Escama de Piranha
-    'dente_piranha':   'https://i.imgur.com/3zk4fmC.png',  // ← Dente de Piranha
-    'pelo_lontra':     'https://i.imgur.com/kI3a2zX.png',  // ← Pelo de Lontra
-    'garra_lontra':    'https://i.imgur.com/kNdKrkP.png',  // ← Garra de Lontra
-    'pelo_ariranha':   'https://i.imgur.com/zCM98NX.png',  // ← Pelo de Ariranha
-    'dente_ariranha':  'https://i.imgur.com/EdSUqjg.png',  // ← Dente de Ariranha
-    'escama_pirarucu': 'https://i.imgur.com/XpUjh4G.png',  // ← Escama de Pirarucu
-    'lingua_pirarucu': 'https://i.imgur.com/DRTmmiT.png',  // ← Língua de Pirarucu
+    'escama_piranha':  'assets/img/kgoUTpU.png',  // ← Escama de Piranha
+    'dente_piranha':   'assets/img/3zk4fmC.png',  // ← Dente de Piranha
+    'pelo_lontra':     'assets/img/kI3a2zX.png',  // ← Pelo de Lontra
+    'garra_lontra':    'assets/img/kNdKrkP.png',  // ← Garra de Lontra
+    'pelo_ariranha':   'assets/img/zCM98NX.png',  // ← Pelo de Ariranha
+    'dente_ariranha':  'assets/img/EdSUqjg.png',  // ← Dente de Ariranha
+    'escama_pirarucu': 'assets/img/XpUjh4G.png',  // ← Escama de Pirarucu
+    'lingua_pirarucu': 'assets/img/DRTmmiT.png',  // ← Língua de Pirarucu
     // Boss
-    'joia_iara':       'https://i.imgur.com/j2zjNYG.png',  // ← Joia da Iara
-    'amuleto_iara':    'https://i.imgur.com/1Au85vR.png',  // ← Amuleto da Iara
+    'joia_iara':       'assets/img/j2zjNYG.png',  // ← Joia da Iara
+    'amuleto_iara':    'assets/img/1Au85vR.png',  // ← Amuleto da Iara
 
     // ============ ATO 4 — Chamas da Noite ============
-    'pele_cascavel':    'https://i.imgur.com/l8tPijz.png',  // ← Pele de Cascavel
-    'chocalho_cascavel':'https://i.imgur.com/HpZIXLn.png',  // ← Chocalho de Cascavel
-    'anel_coral':       'https://i.imgur.com/ecZV4QI.png',  // ← Anel de Coral
-    'veneno_coral':     'https://i.imgur.com/ItUix5K.png',  // ← Veneno de Coral
-    'pele_jararaca':    'https://i.imgur.com/hOJwfmd.png',  // ← Pele de Jararaca
-    'presa_jararaca':   'https://i.imgur.com/4MBzwuX.png',  // ← Presa de Jararaca
-    'casco_tartaruga':  'https://i.imgur.com/O4HKJzr.png',  // ← Casco de Tartaruga
-    'ovo_tartaruga':    'https://i.imgur.com/4Rtovom.png',  // ← Ovo de Tartaruga
+    'pele_cascavel':    'assets/img/l8tPijz.png',  // ← Pele de Cascavel
+    'chocalho_cascavel':'assets/img/HpZIXLn.png',  // ← Chocalho de Cascavel
+    'anel_coral':       'assets/img/ecZV4QI.png',  // ← Anel de Coral
+    'veneno_coral':     'assets/img/ItUix5K.png',  // ← Veneno de Coral
+    'pele_jararaca':    'assets/img/hOJwfmd.png',  // ← Pele de Jararaca
+    'presa_jararaca':   'assets/img/4MBzwuX.png',  // ← Presa de Jararaca
+    'casco_tartaruga':  'assets/img/O4HKJzr.png',  // ← Casco de Tartaruga
+    'ovo_tartaruga':    'assets/img/4Rtovom.png',  // ← Ovo de Tartaruga
     // Boss
-    'escama_boitata':   'https://i.imgur.com/9NBxzxu.png',  // ← Escama Flamejante
-    'amuleto_boitata':  'https://i.imgur.com/cBaWgUV.png',  // ← Amuleto do Boitatá
+    'escama_boitata':   'assets/img/9NBxzxu.png',  // ← Escama Flamejante
+    'amuleto_boitata':  'assets/img/cBaWgUV.png',  // ← Amuleto do Boitatá
 
     // ============ ATO 5 — Maldição do Fogo ============
-    'chifre_bode':      'https://i.imgur.com/PEUng6v.png',  // ← Chifre de Bode
-    'pelo_bode':        'https://i.imgur.com/K1iK21s.png',  // ← Pelo de Bode
-    'la_carneiro':      'https://i.imgur.com/RDgvubw.png',  // ← Lã de Carneiro
-    'chifre_carneiro':  'https://i.imgur.com/akmk5Rc.png',  // ← Chifre de Carneiro
-    'crina_cavalo':     'https://i.imgur.com/4YV8EKn.png',  // ← Crina de Cavalo
-    'casco_cavalo':     'https://i.imgur.com/ZowdhMC.png',  // ← Casco de Cavalo
-    'chifre_touro':     'https://i.imgur.com/YRtPJ8l.png',  // ← Chifre de Touro
-    'couro_touro':      'https://i.imgur.com/gZeLGoE.png',  // ← Couro de Touro
+    'chifre_bode':      'assets/img/PEUng6v.png',  // ← Chifre de Bode
+    'pelo_bode':        'assets/img/K1iK21s.png',  // ← Pelo de Bode
+    'la_carneiro':      'assets/img/RDgvubw.png',  // ← Lã de Carneiro
+    'chifre_carneiro':  'assets/img/akmk5Rc.png',  // ← Chifre de Carneiro
+    'crina_cavalo':     'assets/img/4YV8EKn.png',  // ← Crina de Cavalo
+    'casco_cavalo':     'assets/img/ZowdhMC.png',  // ← Casco de Cavalo
+    'chifre_touro':     'assets/img/YRtPJ8l.png',  // ← Chifre de Touro
+    'couro_touro':      'assets/img/gZeLGoE.png',  // ← Couro de Touro
     // Boss
-    'ferradura_mula':   'https://i.imgur.com/j0KDfvl.png',  // ← Ferradura da Mula
-    'amuleto_mula':     'https://i.imgur.com/NCSB2In.png',  // ← Amuleto da Mula
+    'ferradura_mula':   'assets/img/j0KDfvl.png',  // ← Ferradura da Mula
+    'amuleto_mula':     'assets/img/NCSB2In.png',  // ← Amuleto da Mula
 
     // ============ ATO 6 — Ossos do Sertão ============
-    'pena_urubu':         'https://i.imgur.com/rXrxotX.png',  // ← Pena de Urubu
-    'bico_urubu':         'https://i.imgur.com/5taPpjh.png',  // ← Bico de Urubu
-    'pena_carcara':       'https://i.imgur.com/WZ6M71Z.png',  // ← Pena de Carcará
-    'garra_carcara':      'https://i.imgur.com/mnVsZ8c.png',  // ← Garra de Carcará
-    'placa_tatu':         'https://i.imgur.com/PWN8WJN.png',  // ← Placa de Tatu
-    'garra_tatu':         'https://i.imgur.com/0GVyG4N.png',  // ← Garra de Tatu
-    'pelo_lobo_guara':    'https://i.imgur.com/SACZHLY.png',  // ← Pelo de Lobo-Guará
-    'presa_lobo_guara':   'https://i.imgur.com/4xBtg0m.png',  // ← Presa de Lobo-Guará
+    'pena_urubu':         'assets/img/rXrxotX.png',  // ← Pena de Urubu
+    'bico_urubu':         'assets/img/5taPpjh.png',  // ← Bico de Urubu
+    'pena_carcara':       'assets/img/WZ6M71Z.png',  // ← Pena de Carcará
+    'garra_carcara':      'assets/img/mnVsZ8c.png',  // ← Garra de Carcará
+    'placa_tatu':         'assets/img/PWN8WJN.png',  // ← Placa de Tatu
+    'garra_tatu':         'assets/img/0GVyG4N.png',  // ← Garra de Tatu
+    'pelo_lobo_guara':    'assets/img/SACZHLY.png',  // ← Pelo de Lobo-Guará
+    'presa_lobo_guara':   'assets/img/4xBtg0m.png',  // ← Presa de Lobo-Guará
     // Boss
-    'osso_corpo_seco':    'https://i.imgur.com/yCGLbk6.png',  // ← Osso Amaldiçoado
-    'amuleto_corpo_seco': 'https://i.imgur.com/nbWin30.png',  // ← Amuleto do Corpo Seco
+    'osso_corpo_seco':    'assets/img/yCGLbk6.png',  // ← Osso Amaldiçoado
+    'amuleto_corpo_seco': 'assets/img/nbWin30.png',  // ← Amuleto do Corpo Seco
 
     // ============ ATO 7 — Maldição da Lua ============
-    'pelo_cachorro_mato': 'https://i.imgur.com/CzuZlmm.png',  // ← Pelo de Cachorro-do-Mato
-    'presa_cachorro_mato':'https://i.imgur.com/OKvf39t.png',  // ← Presa de Cachorro-do-Mato
-    'cauda_raposa':       'https://i.imgur.com/VA8rW74.png',  // ← Cauda de Raposa
-    'pelo_raposa':        'https://i.imgur.com/whEu4si.png',  // ← Pelo de Raposa
-    'mascara_guaxinim':   'https://i.imgur.com/hpcbhjV.png',  // ← Máscara de Guaxinim
-    'garra_guaxinim':     'https://i.imgur.com/vlxB7Zf.png',  // ← Garra de Guaxinim
-    'pelo_jaguatirica':   'https://i.imgur.com/PJpgkA5.png',  // ← Pelo de Jaguatirica
-    'garra_jaguatirica':  'https://i.imgur.com/BJbRLkT.png',  // ← Garra de Jaguatirica
+    'pelo_cachorro_mato': 'assets/img/CzuZlmm.png',  // ← Pelo de Cachorro-do-Mato
+    'presa_cachorro_mato':'assets/img/OKvf39t.png',  // ← Presa de Cachorro-do-Mato
+    'cauda_raposa':       'assets/img/VA8rW74.png',  // ← Cauda de Raposa
+    'pelo_raposa':        'assets/img/whEu4si.png',  // ← Pelo de Raposa
+    'mascara_guaxinim':   'assets/img/hpcbhjV.png',  // ← Máscara de Guaxinim
+    'garra_guaxinim':     'assets/img/vlxB7Zf.png',  // ← Garra de Guaxinim
+    'pelo_jaguatirica':   'assets/img/PJpgkA5.png',  // ← Pelo de Jaguatirica
+    'garra_jaguatirica':  'assets/img/BJbRLkT.png',  // ← Garra de Jaguatirica
     // Boss
-    'pelo_lobisomem':     'https://i.imgur.com/Q6GTFIi.png',  // ← Pelo de Lobisomem
-    'amuleto_lobisomem':  'https://i.imgur.com/SdrNTgW.png',  // ← Amuleto do Lobisomem
+    'pelo_lobisomem':     'assets/img/Q6GTFIi.png',  // ← Pelo de Lobisomem
+    'amuleto_lobisomem':  'assets/img/SdrNTgW.png',  // ← Amuleto do Lobisomem
 
     // ============ ATO 8 — Poções e Sombras ============
-    'asa_morcego':        'https://i.imgur.com/ZGi0F9K.png',  // ← Asa de Morcego
-    'presa_morcego':      'https://i.imgur.com/rlTYIxR.png',  // ← Presa de Morcego
-    'pena_coruja':        'https://i.imgur.com/5vpxoKa.png',  // ← Pena de Coruja
-    'olho_coruja':        'https://i.imgur.com/Y7A1wW9.png',  // ← Olho de Coruja
-    'pele_sapo':          'https://i.imgur.com/Oug9mNH.png',  // ← Pele de Sapo
-    'veneno_sapo':        'https://i.imgur.com/1AZH1rO.png',  // ← Veneno de Sapo
-    'pena_seriema':       'https://i.imgur.com/udfo4lA.png',  // ← Pena de Seriema
-    'bico_seriema':       'https://i.imgur.com/2Pu8FLf.png',  // ← Bico de Seriema
+    'asa_morcego':        'assets/img/ZGi0F9K.png',  // ← Asa de Morcego
+    'presa_morcego':      'assets/img/rlTYIxR.png',  // ← Presa de Morcego
+    'pena_coruja':        'assets/img/5vpxoKa.png',  // ← Pena de Coruja
+    'olho_coruja':        'assets/img/Y7A1wW9.png',  // ← Olho de Coruja
+    'pele_sapo':          'assets/img/Oug9mNH.png',  // ← Pele de Sapo
+    'veneno_sapo':        'assets/img/1AZH1rO.png',  // ← Veneno de Sapo
+    'pena_seriema':       'assets/img/udfo4lA.png',  // ← Pena de Seriema
+    'bico_seriema':       'assets/img/2Pu8FLf.png',  // ← Bico de Seriema
     // Boss
-    'caldeirao_cuca':     'https://i.imgur.com/D73xfFj.png',  // ← Fragmento do Caldeirão
-    'amuleto_cuca':       'https://i.imgur.com/MZqecGu.png',  // ← Amuleto da Cuca
+    'caldeirao_cuca':     'assets/img/D73xfFj.png',  // ← Fragmento do Caldeirão
+    'amuleto_cuca':       'assets/img/MZqecGu.png',  // ← Amuleto da Cuca
 
     // ============ ATO 9 — Canto das Águas ============
-    'escama_tucunare':    'https://i.imgur.com/ATGdiol.png',  // ← Escama de Tucunaré
-    'dente_tucunare':     'https://i.imgur.com/mnVsZ8c.png',  // ← Dente de Tucunaré
-    'escama_piraiba':     'https://i.imgur.com/ow8TFQ9.png',  // ← Escama de Piraíba
-    'lingua_piraiba':     'https://i.imgur.com/TNMkNZH.png',  // ← Língua de Piraíba
-    'escama_dourada':     'https://i.imgur.com/oJEjSCR.png',  // ← Escama Dourada
-    'barbatana_dourada':  'https://i.imgur.com/M0yxEz8.png',  // ← Barbatana Dourada
-    'couro_peixe_boi':    'https://i.imgur.com/hMxADzR.png',  // ← Couro de Peixe-Boi
-    'osso_peixe_boi':     'https://i.imgur.com/wpLp3Fz.png',  // ← Osso de Peixe-Boi
+    'escama_tucunare':    'assets/img/ATGdiol.png',  // ← Escama de Tucunaré
+    'dente_tucunare':     'assets/img/mnVsZ8c.png',  // ← Dente de Tucunaré
+    'escama_piraiba':     'assets/img/ow8TFQ9.png',  // ← Escama de Piraíba
+    'lingua_piraiba':     'assets/img/TNMkNZH.png',  // ← Língua de Piraíba
+    'escama_dourada':     'assets/img/oJEjSCR.png',  // ← Escama Dourada
+    'barbatana_dourada':  'assets/img/M0yxEz8.png',  // ← Barbatana Dourada
+    'couro_peixe_boi':    'assets/img/hMxADzR.png',  // ← Couro de Peixe-Boi
+    'osso_peixe_boi':     'assets/img/wpLp3Fz.png',  // ← Osso de Peixe-Boi
     // Boss
-    'flor_boto':          'https://i.imgur.com/VjU6qOb.png',  // ← Flor do Boto
-    'amuleto_boto':       'https://i.imgur.com/60PhZcr.png',  // ← Amuleto do Boto
+    'flor_boto':          'assets/img/VjU6qOb.png',  // ← Flor do Boto
+    'amuleto_boto':       'assets/img/60PhZcr.png',  // ← Amuleto do Boto
 
     // ============ ATO 10 — Terror do Pasto ============
-    'chifre_bufalo':      'https://i.imgur.com/81JTkR3.png',  // ← Chifre de Búfalo
-    'couro_bufalo':       'https://i.imgur.com/ZNeUIi9.png',  // ← Couro de Búfalo
-    'sino_vaca':          'https://i.imgur.com/eC6RONh.png',  // ← Sino da Vaca Louca
-    'chifre_vaca':        'https://i.imgur.com/8mLj2H3.png',  // ← Chifre da Vaca Louca
-    'chifre_cabra':       'https://i.imgur.com/2Ef2uzL.png',  // ← Chifre de Cabra Preta
-    'pelo_cabra':         'https://i.imgur.com/jZuInjs.png',  // ← Pelo de Cabra Preta
-    'corcova_zebu':       'https://i.imgur.com/ricPmaF.png',  // ← Corcova de Zebu
-    'chifre_zebu':        'https://i.imgur.com/QdR6ZbI.png',  // ← Chifre de Zebu
+    'chifre_bufalo':      'assets/img/81JTkR3.png',  // ← Chifre de Búfalo
+    'couro_bufalo':       'assets/img/ZNeUIi9.png',  // ← Couro de Búfalo
+    'sino_vaca':          'assets/img/eC6RONh.png',  // ← Sino da Vaca Louca
+    'chifre_vaca':        'assets/img/8mLj2H3.png',  // ← Chifre da Vaca Louca
+    'chifre_cabra':       'assets/img/2Ef2uzL.png',  // ← Chifre de Cabra Preta
+    'pelo_cabra':         'assets/img/jZuInjs.png',  // ← Pelo de Cabra Preta
+    'corcova_zebu':       'assets/img/ricPmaF.png',  // ← Corcova de Zebu
+    'chifre_zebu':        'assets/img/QdR6ZbI.png',  // ← Chifre de Zebu
     // Boss
-    'chifre_boi':         'https://i.imgur.com/HaNOyts.png',  // ← Chifre do Boi da Cara Preta
-    'amuleto_boi':        'https://i.imgur.com/GhVUlJ8.png',  // ← Amuleto do Boi da Cara Preta
+    'chifre_boi':         'assets/img/HaNOyts.png',  // ← Chifre do Boi da Cara Preta
+    'amuleto_boi':        'assets/img/GhVUlJ8.png',  // ← Amuleto do Boi da Cara Preta
 
     // ============ ATO 11 — Luz Fria da Lua ============
-    'pelo_gato_mato':     'https://i.imgur.com/KKWzAjN.png',  // ← Pelo de Gato-do-Mato
-    'garra_gato_mato':    'https://i.imgur.com/OVzXdR7.png',  // ← Garra de Gato-do-Mato
-    'asa_mariposa':       'https://i.imgur.com/tVh2HIp.png',  // ← Asa de Mariposa Gigante
-    'po_mariposa':        'https://i.imgur.com/eHR7wl4.png',  // ← Pó Lunar
-    'mascara_quati':      'https://i.imgur.com/u3u0t9f.png',  // ← Máscara de Quati
-    'cauda_quati':        'https://i.imgur.com/4YSOwAo.png',  // ← Cauda de Quati
-    'pelo_sucuarana':     'https://i.imgur.com/VxUQeoh.png',  // ← Pelo de Suçuarana
-    'garra_sucuarana':    'https://i.imgur.com/baOFA8X.png',  // ← Garra de Suçuarana
+    'pelo_gato_mato':     'assets/img/KKWzAjN.png',  // ← Pelo de Gato-do-Mato
+    'garra_gato_mato':    'assets/img/OVzXdR7.png',  // ← Garra de Gato-do-Mato
+    'asa_mariposa':       'assets/img/tVh2HIp.png',  // ← Asa de Mariposa Gigante
+    'po_mariposa':        'assets/img/eHR7wl4.png',  // ← Pó Lunar
+    'mascara_quati':      'assets/img/u3u0t9f.png',  // ← Máscara de Quati
+    'cauda_quati':        'assets/img/4YSOwAo.png',  // ← Cauda de Quati
+    'pelo_sucuarana':     'assets/img/VxUQeoh.png',  // ← Pelo de Suçuarana
+    'garra_sucuarana':    'assets/img/baOFA8X.png',  // ← Garra de Suçuarana
     // Boss
-    'raio_lunar':         'https://i.imgur.com/rRMX5zO.png',  // ← Raio Lunar
-    'amuleto_jaci':       'https://i.imgur.com/Ugx2s1z.png',  // ← Amuleto da Jaci
+    'raio_lunar':         'assets/img/rRMX5zO.png',  // ← Raio Lunar
+    'amuleto_jaci':       'assets/img/Ugx2s1z.png',  // ← Amuleto da Jaci
 
     // ============ ATO 12 — O Sol Devorador ============
-    'pena_gaviao':        'https://i.imgur.com/uKsKkCO.png',  // ← Pena de Gavião
-    'garra_gaviao':       'https://i.imgur.com/pAcExMf.png',  // ← Garra de Gavião
-    'pena_falcao':        'https://i.imgur.com/e0Jl4m6.png',  // ← Pena de Falcão
-    'garra_falcao':       'https://i.imgur.com/OVzXdR7.png',  // ← Garra de Falcão
-    'pena_urutau':        'https://i.imgur.com/RJ5R30X.png',  // ← Pena de Urutau
-    'olho_urutau':        'https://i.imgur.com/MXv4iR4.png',  // ← Olho de Urutau
-    'pena_aguia':         'https://i.imgur.com/Voa3glg.png',  // ← Pena de Águia
-    'garra_aguia':        'https://i.imgur.com/mnVsZ8c.png',  // ← Garra de Águia
+    'pena_gaviao':        'assets/img/uKsKkCO.png',  // ← Pena de Gavião
+    'garra_gaviao':       'assets/img/pAcExMf.png',  // ← Garra de Gavião
+    'pena_falcao':        'assets/img/e0Jl4m6.png',  // ← Pena de Falcão
+    'garra_falcao':       'assets/img/OVzXdR7.png',  // ← Garra de Falcão
+    'pena_urutau':        'assets/img/RJ5R30X.png',  // ← Pena de Urutau
+    'olho_urutau':        'assets/img/MXv4iR4.png',  // ← Olho de Urutau
+    'pena_aguia':         'assets/img/Voa3glg.png',  // ← Pena de Águia
+    'garra_aguia':        'assets/img/mnVsZ8c.png',  // ← Garra de Águia
     // Boss
-    'coroa_solar':        'https://i.imgur.com/eU5rrOA.png',  // ← Coroa Solar
-    'amuleto_guaraci':    'https://i.imgur.com/rRwaKTH.png',  // ← Amuleto do Guaraci
+    'coroa_solar':        'assets/img/eU5rrOA.png',  // ← Coroa Solar
+    'amuleto_guaraci':    'assets/img/rRwaKTH.png',  // ← Amuleto do Guaraci
 
     // ============ ATO 13 — O Senhor do Abismo ============
-    'fragmento_abismo':   'https://i.imgur.com/mEsrwkS.png',  // ← Fragmento do Abismo
-    'essencia_anhanga':   'https://i.imgur.com/cfBkyLL.png',  // ← Essência de Anhangá
+    'fragmento_abismo':   'assets/img/mEsrwkS.png',  // ← Fragmento do Abismo
+    'essencia_anhanga':   'assets/img/cfBkyLL.png',  // ← Essência de Anhangá
 
     // ============ Consumíveis ============
     'pocao_cura':         '',  // ← Poção de Cura

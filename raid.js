@@ -44,7 +44,7 @@ const RAID_SPRITES = {
     'tacape_aoao':'', 'flecha_aoao':'', 'cajado_aoao':'',
     'tacape_luison':'', 'flecha_luison':'', 'cajado_luison':'',
     'tacape_pesadelo':'', 'flecha_pesadelo':'', 'cajado_pesadelo':'',
-    'tacape_lampiao':'https://i.imgur.com/jjgVWxa.png', 'flecha_lampiao':'https://i.imgur.com/g97eCH4.png', 'cajado_lampiao':'https://i.imgur.com/g97eCH4.png',
+    'tacape_lampiao':'assets/img/jjgVWxa.png', 'flecha_lampiao':'assets/img/g97eCH4.png', 'cajado_lampiao':'assets/img/g97eCH4.png',
 };
 
 const RAID_EMOJIS = {

@@ -31,7 +31,7 @@
           skills:[{sprite:'petala_iara',motion:'wave',sound:'asas'},{sprite:'jato_iara',motion:'sweep',sound:'splash'}] },
         { id:'pascoa',        boss:'Boto',        titulo:'O Boto da Páscoa',        emoji:'🐬', elemento:'AGUA',      base:'monai',       spriteUrl:'', part1:'🌷', part2:'🥚', bossPart:'🐬',
           skills:[{sprite:'petala_pascoal',motion:'fall',sound:'win'},{sprite:'ovo_pascoal',motion:'pulse',sound:'win'}] },
-        { id:'curupira',      boss:'Mapinguari',  titulo:'O Mapinguari da Mata',    emoji:'🍃', elemento:'TERRA',     base:'kurupi',      spriteUrl:'https://i.imgur.com/OOwIHgB.gif', part1:'🍃', part2:'🔥', bossPart:'👹',
+        { id:'curupira',      boss:'Mapinguari',  titulo:'O Mapinguari da Mata',    emoji:'🍃', elemento:'TERRA',     base:'kurupi',      spriteUrl:'assets/img/OOwIHgB.gif', part1:'🍃', part2:'🔥', bossPart:'👹',
           skills:[{sprite:'folha_mata',motion:'pulse',sound:'purificacao'},{sprite:'brasa_mata',motion:'veil',sound:'purificacao'}] },
         { id:'namorados',     boss:'Cuca',        titulo:'A Cuca do Amor',          emoji:'💘', elemento:'AR',        base:'luison',      spriteUrl:'', part1:'💗', part2:'🧪', bossPart:'🧙',
           skills:[{sprite:'coracao_amor',motion:'pulse',sound:'asas'},{sprite:'pocao_amor',motion:'heal',sound:'asas'}] },
@@ -47,7 +47,7 @@
           skills:[{sprite:'redemoinho_saci',motion:'swirl',sound:'chocalho'},{sprite:'vento_saci',motion:'swirl',sound:'chocalho'}] },
         { id:'consciencia',   boss:'Jaci',        titulo:'Jaci, a Lua Ancestral',   emoji:'✨', elemento:'VARIÁVEL',   base:'jasy_jatere', spriteUrl:'', part1:'🌕', part2:'✨', bossPart:'🌙',
           skills:[{sprite:'anel_jaci',motion:'pulse',sound:'purificacao'},{sprite:'brilho_jaci',motion:'heal',sound:'purificacao'}] },
-        { id:'natal',         boss:'Lobisomem',   titulo:'O Lobisomem de Natal',    emoji:'🎄', elemento:'AR',        base:'luison',      spriteUrl:'https://i.imgur.com/8yfJYHW.gif', part1:'💡', part2:'⭐', bossPart:'🐺',
+        { id:'natal',         boss:'Lobisomem',   titulo:'O Lobisomem de Natal',    emoji:'🎄', elemento:'AR',        base:'luison',      spriteUrl:'assets/img/8yfJYHW.gif', part1:'💡', part2:'⭐', bossPart:'🐺',
           skills:[{sprite:'luz_natal',motion:'fall',sound:'win'},{sprite:'estrela_natal',motion:'burst',sound:'rosnado'}] },
     ];
 
