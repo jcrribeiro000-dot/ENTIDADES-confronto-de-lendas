@@ -869,7 +869,7 @@
         }
     }
     async function transformar() {
-        boss._forma2x2 = true;
+        boss._forma2x2 = true; boss.size = 2; boss.sizeH = 2; boss.sizeV = 2;
         // Nas bordas ele cresce para dentro: o tile original continua
         // fazendo parte do corpo 2x2 e nada sai do tabuleiro.
         boss.x = boss.x >= 7 ? 6 : Math.max(0, boss.x);
@@ -907,7 +907,7 @@
     // com HP cheio) e para coop/PvP/raid. Limpa flag, tamanho e aura.
     function resetarForma() {
         if (typeof boss !== 'undefined' && boss) {
-            boss._forma2x2 = false;
+            boss._forma2x2 = false; boss.size = 1; boss.sizeH = 1; boss.sizeV = 1;
             boss._transformando = false;
         }
         const tok = document.getElementById('tokenBoss');

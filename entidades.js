@@ -3703,7 +3703,14 @@ async function bossAI() {
             {x: boss.x - 1, y: boss.y},
             {x: boss.x, y: boss.y + 1},
             {x: boss.x, y: boss.y - 1}
-        ].filter(m => m.x >= 0 && m.x < 8 && m.y >= 0 && m.y < 8 && !isOccupied(m.x, m.y, -1)); 
+        ].filter(m => {
+            const tam = boss._forma2x2 ? 2 : (boss.size || 1);
+            if (m.x < 0 || m.x + tam > 8 || m.y < 0 || m.y + tam > 8) return false;
+            // Corpo 2x2: nenhum tile do novo corpo pode ter herói.
+            for (let dx = 0; dx < tam; dx++) for (let dy = 0; dy < tam; dy++)
+                if (players.some(p => !p.dead && p.x === m.x + dx && p.y === m.y + dy)) return false;
+            return tam > 1 ? true : !isOccupied(m.x, m.y, -1);
+        }); 
         
         if(possibleMoves.length > 0) { 
             let move = possibleMoves[Math.floor(Math.random() * possibleMoves.length)]; 

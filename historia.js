@@ -6777,11 +6777,18 @@ console.log('✅ historia.js — Parte 5/6 carregada.');
         if (heroData.role === 'Guerreiro') {
             const dealAdjacentDmg = () => {
                 if (!target || target.dead) return;
-                const dist = Math.abs(active.x - target.x) + Math.abs(active.y - target.y);
+                // Boss 2x2 real (Anhangá transformado): adjacência é
+                // medida até o tile ocupado mais próximo do corpo.
+                const tam = target._forma2x2 ? 2 : (target.size || 1);
+                let dist = 99, alvoX = target.x, alvoY = target.y;
+                for (let dx = 0; dx < tam; dx++) for (let dy = 0; dy < tam; dy++) {
+                    const d = Math.abs(active.x - (target.x + dx)) + Math.abs(active.y - (target.y + dy));
+                    if (d < dist) { dist = d; alvoX = target.x + dx; alvoY = target.y + dy; }
+                }
                 if (dist <= 1) {
                     try { playSfx('atkg'); } catch(e) {}
                     if (typeof applyDmg === 'function') applyDmg(target, totalAtk);
-                    if (typeof spawnSwordEffect === 'function') spawnSwordEffect(target.x, target.y);
+                    if (typeof spawnSwordEffect === 'function') spawnSwordEffect(alvoX, alvoY);
                 }
             };
 
