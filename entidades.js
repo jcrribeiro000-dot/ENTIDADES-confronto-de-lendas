@@ -3256,11 +3256,17 @@ async function executeAction() {
     };
     
     if(active.class === "Tupa") {
-        const dealGueDmg = () => { 
-            if(!target.dead && (Math.abs(active.x-target.x)+Math.abs(active.y-target.y)) <= 1) { 
-                playSfx('atkg'); 
-                applyDmg(target, totalAtk); 
-                spawnSwordEffect(target.x, target.y); 
+        const dealGueDmg = () => {
+            const tam = target._forma2x2 ? 2 : (target.size || 1);
+            let dist = 99, alvoX = target.x, alvoY = target.y;
+            for (let dx = 0; dx < tam; dx++) for (let dy = 0; dy < tam; dy++) {
+                const d = Math.abs(active.x - (target.x + dx)) + Math.abs(active.y - (target.y + dy));
+                if (d < dist) { dist = d; alvoX = target.x + dx; alvoY = target.y + dy; }
+            }
+            if(!target.dead && dist <= 1) {
+                playSfx('atkg');
+                applyDmg(target, totalAtk);
+                spawnSwordEffect(alvoX, alvoY);
                 
                 if (mode === "ARCADE" && boss.dead) {
                     isExecutingAction = false;
@@ -3363,12 +3369,12 @@ async function triggerBravelyChain(active, target, totalAtk) {
     if(active.class === "Tupa") { 
         triggerElementalFX(active.element, active.x, 'COL', active.x, active.y); 
         for(let row=0; row<8; row++) affectedIndices.push(row * 8 + active.x); 
-        if(!target.dead && target.x === active.x) applyDmg(target, totalAtk); 
+        if(!target.dead && active.x >= target.x && active.x < target.x + (target._forma2x2 ? 2 : (target.size || 1))) applyDmg(target, totalAtk); 
     } 
     else if(active.class === "Sume") { 
         triggerElementalFX(active.element, active.y, 'ROW', active.x, active.y); 
         for(let col=0; col<8; col++) affectedIndices.push(active.y * 8 + col); 
-        if(!target.dead && target.y === active.y) applyDmg(target, totalAtk); 
+        if(!target.dead && active.y >= target.y && active.y < target.y + (target._forma2x2 ? 2 : (target.size || 1))) applyDmg(target, totalAtk); 
         
         players.forEach(p => { 
             if(!p.dead && p.y === active.y) { 
