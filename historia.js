@@ -5497,7 +5497,13 @@ async function storyEnemyAI(){
         const moves = [
             { x: boss.x + 1, y: boss.y }, { x: boss.x - 1, y: boss.y },
             { x: boss.x, y: boss.y + 1 }, { x: boss.x, y: boss.y - 1 }
-        ].filter(m => m.x >= 0 && m.x < 8 && m.y >= 0 && m.y < 8 && !isOccupied(m.x, m.y, -1));
+        ].filter(m => {
+            const tam = boss._forma2x2 ? 2 : (boss.size || 1);
+            if (m.x < 0 || m.x + tam > 8 || m.y < 0 || m.y + tam > 8) return false;
+            for (let dx = 0; dx < tam; dx++) for (let dy = 0; dy < tam; dy++)
+                if (players.some(p => !p.dead && p.x === m.x + dx && p.y === m.y + dy)) return false;
+            return tam > 1 ? true : !isOccupied(m.x, m.y, -1);
+        });
         if (moves.length > 0) {
             const mv = moves[Math.floor(Math.random() * moves.length)];
             boss.x = mv.x; boss.y = mv.y;
