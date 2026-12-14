@@ -776,3 +776,203 @@
     console.log('• Debug: _debugSkillFx() / _testSkillFx("bicho_cruz_completa",15)');
     console.log('═══════════════════════════════════════════════════');
 })();
+
+// ================================================================
+// ANHANGÁ — transformação 2×2 aos 50% de vida
+// Empurrão incondicional + 1 de dano, ATK 8 mantido, aura roxa
+// ondulante e energia drenada de cada tile do tabuleiro.
+// ================================================================
+(function () {
+    if (window.__anhangaForma2) return;
+    window.__anhangaForma2 = true;
+    const style = document.createElement('style');
+    style.textContent = `
+        .fx-anhanga-aura { position:absolute; inset:-18% -12% -6% -12%; z-index:3; pointer-events:none;
+            mix-blend-mode:screen; overflow:visible; }
+        .fx-anhanga-chama { position:absolute; bottom:2%; width:26%; height:78%;
+            border-radius:50% 50% 50% 50% / 72% 72% 28% 28%;
+            background:radial-gradient(ellipse at 50% 82%, rgba(255,255,255,.95) 0%,
+                rgba(216,180,254,.95) 22%, rgba(168,85,247,.82) 48%,
+                rgba(88,28,135,.42) 72%, transparent 92%);
+            filter:blur(1.5px) drop-shadow(0 0 10px rgba(168,85,247,.9));
+            transform-origin:50% 100%; opacity:.85;
+            animation:fxAnhangaChama 900ms ease-in-out infinite alternate; }
+        @keyframes fxAnhangaChama {
+            0%{transform:translateY(4%) scaleY(.82) skewX(-5deg);opacity:.62}
+            35%{transform:translateY(-3%) scaleY(1.08) skewX(4deg);opacity:.95}
+            65%{transform:translateY(-7%) scaleY(1.22) skewX(-3deg);opacity:.82}
+            100%{transform:translateY(-2%) scaleY(.96) skewX(6deg);opacity:1} }
+        .fx-tile-treme { animation:fxTileTreme 1500ms ease-in-out both; box-shadow:inset 0 0 22px rgba(168,85,247,.95), 0 4px 10px rgba(0,0,0,.55) !important; position:relative; z-index:5; }
+        @keyframes fxTileTreme { 0%,100%{transform:translate(0,0) rotate(0)}
+            8%{transform:translate(3px,-4px) rotate(1.6deg)} 16%{transform:translate(-4px,3px) rotate(-1.8deg)}
+            24%{transform:translate(4px,2px) rotate(1.2deg)} 32%{transform:translate(-3px,-4px) rotate(-1.4deg)}
+            42%{transform:translate(3px,4px) rotate(1.8deg)} 52%{transform:translate(-4px,-2px) rotate(-1.2deg)}
+            62%{transform:translate(2px,-3px) rotate(1deg)} 72%{transform:translate(-3px,3px) rotate(-.8deg)}
+            84%{transform:translate(2px,1px) rotate(.5deg)} }
+        .fx-board-terremoto { animation:fxBoardTerremoto 1500ms ease-in-out both; }
+        @keyframes fxBoardTerremoto { 0%,100%{transform:translate(0,0)} 10%{transform:translate(2px,-3px)}
+            20%{transform:translate(-3px,2px)} 30%{transform:translate(3px,2px)} 40%{transform:translate(-2px,-3px)}
+            55%{transform:translate(2px,3px)} 70%{transform:translate(-2px,1px)} 85%{transform:translate(1px,-1px)} }
+        #tokenBoss.fx-anhanga-2x2 { z-index:40; transition:left .35s ease, top .35s ease; }
+        #tokenBoss.fx-anhanga-2x2 #imgBoss { width:100% !important; height:100% !important;
+            filter:drop-shadow(0 0 18px rgba(168,85,247,.95)) saturate(1.25); }`;
+    document.head.appendChild(style);
+
+    function ehAnhanga() {
+        if (typeof boss === 'undefined' || !boss || boss.dead) return false;
+        const tipo = (boss.type || '').toString().toUpperCase();
+        const nome = (boss.nome || boss.name || '').toString();
+        return tipo === 'ANHANGA' || /anhang/i.test(nome) ||
+            (Array.isArray(window.storyEnemiesRemaining) && window.storyEnemiesRemaining[0] === 'anhanga');
+    }
+    function tilesBoss() {
+        const t = [];
+        for (let dx = 0; dx < 2; dx++) for (let dy = 0; dy < 2; dy++) t.push({ x: boss.x + dx, y: boss.y + dy });
+        return t;
+    }
+    function livre(x, y, self) {
+        if (x < 0 || x > 7 || y < 0 || y > 7) return false;
+        if (tilesBoss().some(t => t.x === x && t.y === y)) return false;
+        return !players.some(p => p !== self && !p.dead && p.x === x && p.y === y);
+    }
+    function empurrar(comDano) {
+        players.forEach(p => {
+            if (p.dead || !tilesBoss().some(t => t.x === p.x && t.y === p.y)) return;
+            let melhor = null, dist = 99;
+            for (let x = 0; x < 8; x++) for (let y = 0; y < 8; y++) {
+                if (!livre(x, y, p)) continue;
+                const d = Math.abs(x - p.x) + Math.abs(y - p.y);
+                if (d < dist) { dist = d; melhor = { x, y }; }
+            }
+            if (melhor) { p.x = melhor.x; p.y = melhor.y; }
+            if (comDano && typeof applyDmg === 'function') applyDmg(p, 1);
+        });
+    }
+    function aplicarTamanho() {
+        const tok = document.getElementById('tokenBoss');
+        if (!tok || typeof getStep !== 'function') return;
+        const s = getStep();
+        tok.classList.add('fx-anhanga-2x2');
+        tok.style.width = (s * 2) + 'px'; tok.style.height = (s * 2) + 'px';
+        tok.style.left = (boss.x * s + 8) + 'px'; tok.style.top = (boss.y * s + 8) + 'px';
+        if (!tok.querySelector('.fx-anhanga-aura')) {
+            const aura = document.createElement('div'); aura.className = 'fx-anhanga-aura';
+            for (let i = 0; i < 9; i++) {
+                const chama = document.createElement('div'); chama.className = 'fx-anhanga-chama';
+                chama.style.left = (2 + i * 10.5) + '%';
+                chama.style.height = (58 + ((i * 37) % 42)) + '%';
+                chama.style.animationDelay = (-i * 130) + 'ms';
+                chama.style.animationDuration = (720 + ((i * 53) % 420)) + 'ms';
+                aura.appendChild(chama);
+            }
+            tok.appendChild(aura);
+        }
+    }
+    async function transformar() {
+        boss._forma2x2 = true;
+        // Nas bordas ele cresce para dentro: o tile original continua
+        // fazendo parte do corpo 2x2 e nada sai do tabuleiro.
+        boss.x = boss.x >= 7 ? 6 : Math.max(0, boss.x);
+        boss.y = boss.y >= 7 ? 6 : Math.max(0, boss.y);
+        const board = document.getElementById('board');
+        const tiles = document.querySelectorAll('#grid .tile');
+        tiles.forEach((tile, i) => {
+            const x = i % 8, y = Math.floor(i / 8);
+            const d = Math.abs(x - boss.x) + Math.abs(y - boss.y);
+            setTimeout(() => { tile.classList.add('fx-tile-treme'); setTimeout(() => tile.classList.remove('fx-tile-treme'), 1550); }, d * 35);
+        });
+        if (board && typeof getStep === 'function') {
+            const s = getStep();
+            for (let i = 0; i < 64; i++) {
+                const x = i % 8, y = Math.floor(i / 8);
+                const el = document.createElement('div'); el.className = 'fx-anhanga-esfera';
+                el.style.left = (x * s + s / 2) + 'px'; el.style.top = (y * s + s / 2) + 'px';
+                el.style.setProperty('--dx', ((boss.x + 0.5 - x) * s) + 'px');
+                el.style.setProperty('--dy', ((boss.y + 0.5 - y) * s) + 'px');
+                el.style.animationDelay = ((Math.abs(x - boss.x) + Math.abs(y - boss.y)) * 45) + 'ms';
+                board.appendChild(el); setTimeout(() => el.remove(), 1900);
+            }
+        }
+        if (board) { board.classList.add('fx-board-terremoto'); setTimeout(() => board.classList.remove('fx-board-terremoto'), 1550); }
+        try { const grito = new Audio('anhanga_grito.mp3'); grito.volume = 0.9; grito.play().catch(() => {}); } catch (e) {}
+        if (typeof addLog === 'function') addLog('👹 ANHANGÁ DRENA A MATA E SE TRANSFORMA!');
+        await new Promise(r => setTimeout(r, 1600));
+        empurrar(true);
+        aplicarTamanho();
+        if (typeof updateVisuals === 'function') updateVisuals();
+        aplicarTamanho();
+    }
+    // O objeto boss é reutilizado entre batalhas: sem reset, a forma
+    // 2×2 vazaria para a próxima luta (rejogar a 13-4 já nasceria 2×2
+    // com HP cheio) e para coop/PvP/raid. Limpa flag, tamanho e aura.
+    function resetarForma() {
+        if (typeof boss !== 'undefined' && boss) {
+            boss._forma2x2 = false;
+            boss._transformando = false;
+        }
+        const tok = document.getElementById('tokenBoss');
+        if (tok) {
+            tok.classList.remove('fx-anhanga-2x2');
+            tok.style.width = ''; tok.style.height = '';
+            const aura = tok.querySelector('.fx-anhanga-aura');
+            if (aura) aura.remove();
+        }
+    }
+    function emBatalhaValida() {
+        return (window._storyMode || window._eventoAtivo) &&
+            !window._pvpMode && !window._coopMode;
+    }
+    // Toda batalha de história/evento passa por applyStoryEnemyToBoss
+    // (início de fase e troca de inimigo): é o ponto de reset.
+    const origApplyEnemy = window.applyStoryEnemyToBoss;
+    if (typeof origApplyEnemy === 'function') {
+        window.applyStoryEnemyToBoss = function () {
+            resetarForma();
+            return origApplyEnemy.apply(this, arguments);
+        };
+    }
+    // Ocupação 2×2 para movimento dos heróis
+    const origIsOccupied = window.isOccupied;
+    if (typeof origIsOccupied === 'function') {
+        window.isOccupied = function (nx, ny, excludeId) {
+            if (emBatalhaValida() && ehAnhanga() && boss._forma2x2 && tilesBoss().some(t => t.x === nx && t.y === ny)) return true;
+            return origIsOccupied.apply(this, arguments);
+        };
+    }
+    const origUpdate = window.updateVisuals;
+    if (typeof origUpdate === 'function') {
+        window.updateVisuals = function () {
+            const r = origUpdate.apply(this, arguments);
+            if (emBatalhaValida() && ehAnhanga() && boss._forma2x2) aplicarTamanho();
+            return r;
+        };
+    }
+    setInterval(() => {
+        if (!window._storyMode && !window._eventoAtivo) return;
+        if (window._pvpMode || window._coopMode) return;
+        if (!ehAnhanga() || boss._forma2x2 || boss._transformando) return;
+        if (!boss.maxHp || boss.hp > boss.maxHp * 0.5) return;
+        // Espera diálogos e efeitos de tabuleiro terminarem
+        if (document.getElementById('corruptionWarning') ||
+            document.getElementById('anhangaFase2Warning') ||
+            document.querySelector('.dialog-overlay, .story-dialog, #dialogBox:not([style*="display: none"])')) return;
+        boss._transformando = true;
+        transformar().catch(() => {}).finally(() => { boss._transformando = false; });
+    }, 400);
+    // Mantém a âncora 2×2 dentro do tabuleiro e empurra quem ficar embaixo
+    setInterval(() => {
+        if (typeof boss === 'undefined' || !boss || !boss._forma2x2) return;
+        if (!emBatalhaValida() || (boss.maxHp && boss.hp >= boss.maxHp)) {
+            resetarForma();
+            if (typeof updateVisuals === 'function') updateVisuals();
+            return;
+        }
+        if (!ehAnhanga()) return;
+        boss.x = Math.max(0, Math.min(6, boss.x));
+        boss.y = Math.max(0, Math.min(6, boss.y));
+        if (players.some(p => !p.dead && tilesBoss().some(t => t.x === p.x && t.y === p.y))) {
+            empurrar(); aplicarTamanho();
+            if (typeof updateVisuals === 'function') updateVisuals();
+        }
+    }, 500);
+})();
