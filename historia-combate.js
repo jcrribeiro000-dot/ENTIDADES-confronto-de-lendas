@@ -1661,8 +1661,12 @@
         if (typeof boss === 'undefined' || !boss || boss.dead) return 0;
         if (!active) return 0;
 
-        const bAdj = (px, py) =>
-            Math.abs(px - boss.x) + Math.abs(py - boss.y) <= 1;
+        const bAdj = (px, py) => {
+            const tam = boss._forma2x2 ? 2 : (boss.size || 1);
+            for (let dx = 0; dx < tam; dx++) for (let dy = 0; dy < tam; dy++)
+                if (Math.abs(px - (boss.x + dx)) + Math.abs(py - (boss.y + dy)) <= 1) return true;
+            return false;
+        };
 
         let golpes = 0;
 
@@ -2342,8 +2346,12 @@
     function contarGolpesGuerreiro(active, usedPath) {
         if (typeof boss === 'undefined' || !boss || boss.dead) return 0;
         if (!active) return 0;
-        const bAdj = (px, py) =>
-            Math.abs(px - boss.x) + Math.abs(py - boss.y) <= 1;
+        const bAdj = (px, py) => {
+            const tam = boss._forma2x2 ? 2 : (boss.size || 1);
+            for (let dx = 0; dx < tam; dx++) for (let dy = 0; dy < tam; dy++)
+                if (Math.abs(px - (boss.x + dx)) + Math.abs(py - (boss.y + dy)) <= 1) return true;
+            return false;
+        };
         let golpes = 0;
         if (bAdj(active.x, active.y)) golpes++;
         let px = active.x, py = active.y;
@@ -3016,8 +3024,12 @@
     function contarGolpesGuerreiroLocal(active, usedPath) {
         if (typeof boss === 'undefined' || !boss || boss.dead) return 0;
         if (!active) return 0;
-        const bAdj = (px, py) =>
-            Math.abs(px - boss.x) + Math.abs(py - boss.y) <= 1;
+        const bAdj = (px, py) => {
+            const tam = boss._forma2x2 ? 2 : (boss.size || 1);
+            for (let dx = 0; dx < tam; dx++) for (let dy = 0; dy < tam; dy++)
+                if (Math.abs(px - (boss.x + dx)) + Math.abs(py - (boss.y + dy)) <= 1) return true;
+            return false;
+        };
         let golpes = 0;
         if (bAdj(active.x, active.y)) golpes++;
         let px = active.x, py = active.y;
