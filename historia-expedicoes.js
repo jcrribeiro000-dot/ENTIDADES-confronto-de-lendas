@@ -862,7 +862,7 @@
     };
 
     // Força conclusão (teste)
-    window._forcarConclusaoExpedicao = function(expId) {
+    window._forcarConclusaoExpedicao = function(expId) { return; // cheat desativado em producao
         const exp = STORY_PROGRESS.expeditions.find(e => e.id === expId);
         if (!exp) { console.warn('Não encontrada'); return; }
         exp.startedAt = Date.now() - exp.durationMs - 1000;
@@ -2125,8 +2125,12 @@
 
             // Dano no boss (se estiver na cruz)
             if (target && !target.dead) {
-                const bossIdx = target.y * 8 + target.x;
-                if (tiles.includes(bossIdx)) {
+                const _tam = target._forma2x2 ? 2 : (target.size || 1);
+                let _atingiu = false;
+                for (let dx = 0; dx < _tam && !_atingiu; dx++)
+                    for (let dy = 0; dy < _tam; dy++)
+                        if (tiles.includes((target.y + dy) * 8 + (target.x + dx))) { _atingiu = true; break; }
+                if (_atingiu) {
                     if (typeof applyDmg === 'function') applyDmg(target, totalAtk);
                 }
             }

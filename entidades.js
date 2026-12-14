@@ -1,3 +1,10 @@
+// Escape para nomes digitados por jogador exibidos via innerHTML.
+window.escapeHtmlEntidades = function (valor) {
+    return String(valor ?? '').replace(/[&<>"']/g, c => ({
+        '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;'
+    }[c]));
+};
+
 // =================================================================
 // ENTIDADES: Confronto de Lendas
 // entidades.js — V10.5
@@ -2092,13 +2099,13 @@ function updateHeroCard() {
         const elemIconHTML = icon(elemInfo.key);
         
         row.innerHTML = `
-            <img class="hero-status-sprite" src="${SPRITES[p.class]}" alt="${p.name}">
+            <img class="hero-status-sprite" src="${SPRITES[p.class]}" alt="${window.escapeHtmlEntidades(p.name)}">
             <div class="hero-status-info">
                 <div class="hero-status-name">
                     <span class="hero-element-icon" style="color: ${elemInfo.color}; text-shadow: 0 0 6px ${elemInfo.color};" title="${p.element}">
                         ${elemIconHTML}
                     </span>
-                    ${p.name || 'P'+(index+1)}
+                    ${window.escapeHtmlEntidades(p.name || 'P'+(index+1))}
                 </div>
                 <div class="hero-status-hp">
                     <span>${p.hp}/${p.maxHp}</span>
@@ -2118,7 +2125,7 @@ function updateHeroCard() {
         if (currentPlayerIdx >= 0 && players[currentPlayerIdx]) {
             const p = players[currentPlayerIdx];
             const elemInfo = ELEMENT_ICONS[p.element] || { key: 'elem_fogo' };
-            turnName.innerHTML = `${icon(elemInfo.key)} ${p.name || `Jogador ${currentPlayerIdx+1}`}`;
+            turnName.innerHTML = `${icon(elemInfo.key)} ${window.escapeHtmlEntidades(p.name || `Jogador ${currentPlayerIdx+1}`)}`;
             const turnDisplay = document.getElementById('turnP_Active');
             if (turnDisplay) turnDisplay.classList.add('active-turn');
         } else {
@@ -4506,7 +4513,7 @@ function checkAmulet(p, x, y) {
             if(tile) tile.innerHTML = ''; 
         }
         
-        addLog(`${p.name} ${icon('muiraquita')} Muiraquitã! +1 ATK.`); 
+        addLog(`${window.escapeHtmlEntidades(p.name)} ${icon('muiraquita')} Muiraquitã! +1 ATK.`); 
         saveAndRefresh(); 
     } 
 }
@@ -4529,7 +4536,7 @@ function handleSelect(idx) {
         p.skillUsed = true; 
         skillActive = false; 
         document.querySelectorAll('#grid .tile').forEach(t => t.classList.remove('skill-mode')); 
-        addLog(`${icon('solo_sagrado')} ${p.name} usou SOLO SAGRADO!`); 
+        addLog(`${icon('solo_sagrado')} ${window.escapeHtmlEntidades(p.name)} usou SOLO SAGRADO!`); 
         saveAndRefresh(); 
         return; 
     } 
@@ -5131,8 +5138,7 @@ document.addEventListener("DOMContentLoaded", function() {
     // 1. Zera a variável global (já que estamos no mesmo escopo do arquivo)
     try { ACTIVE_TITLE = null; } catch(e) {}
 
-    // 2. Limpa o save do navegador
-    try { localStorage.removeItem('entity_titles_data'); } catch(e) {}
+    // 2. Preserva entity_titles_data: desativar exibicao/bonus nao apaga desbloqueios nem progresso.
 
     // 3. Sobrescreve as funções principais para neutralizar o sistema
     window.loadTitleData = function() { try { ACTIVE_TITLE = null; } catch(e) {} };

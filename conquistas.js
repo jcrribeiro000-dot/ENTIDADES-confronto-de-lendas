@@ -2365,7 +2365,7 @@
         console.groupEnd();
     };
 
-    window._forcarTodasConquistas = async function() {
+    window._forcarTodasConquistas = async function() { return; // cheat desativado em producao
         if (!(await uiConfirm('Desbloquear TODAS as conquistas? (só pra teste)'))) return;
         const ACH = window.ACHIEVEMENTS || [];
         ACH.forEach(a => {
@@ -2734,7 +2734,7 @@
         console.groupEnd();
     };
 
-    window._forcarRegistroAnhanga = function(classe) {
+    window._forcarRegistroAnhanga = function(classe) { return; // cheat desativado em producao
         _garantirEstrutura();
         const cls = classe || _getActiveClass();
         if (!cls) {

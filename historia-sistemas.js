@@ -1706,7 +1706,7 @@
                 p.hp = Math.max(0, p.hp - 1);
 
                 if (typeof showDmgEffect === 'function') showDmgEffect(p.x, p.y, 1);
-                if (typeof addLog === 'function') addLog(`⚡ ${p.name} foi empurrado pelo impacto! (-1 HP)`);
+                if (typeof addLog === 'function') addLog(`⚡ ${window.escapeHtmlEntidades(p.name)} foi empurrado pelo impacto! (-1 HP)`);
                 if (p.hp <= 0) {
                     p.dead = true;
                     const tok = document.getElementById(`tokenP${p.id}`);
@@ -3058,13 +3058,13 @@
             const elemIconHTML = (typeof icon === 'function') ? icon(elemInfo.key) : '';
 
             row.innerHTML = `
-                <img class="hero-status-sprite" src="${sprite}" alt="${p.name || ''}">
+                <img class="hero-status-sprite" src="${sprite}" alt="${window.escapeHtmlEntidades(p.name || '')}">
                 <div class="hero-status-info">
                     <div class="hero-status-name">
                         <span class="hero-element-icon" style="color: ${elemInfo.color}; text-shadow: 0 0 6px ${elemInfo.color};" title="${elementoOficial}">
                             ${elemIconHTML}
                         </span>
-                        ${p.name || 'P'+(index+1)}
+                        ${window.escapeHtmlEntidades(p.name || 'P'+(index+1))}
                     </div>
                     <div class="hero-status-hp">
                         <span>${p.hp}/${p.maxHp}</span>
@@ -3087,7 +3087,7 @@
                 const elementoOficial = calcularElementoDoHeroi(p.class);
                 const elemInfo = ELEMENT_ICONS[elementoOficial] || ELEMENT_ICONS['FOGO'];
                 const elemIconHTML = (typeof icon === 'function') ? icon(elemInfo.key) : '';
-                turnName.innerHTML = `${elemIconHTML} ${p.name || `Jogador ${currentPlayerIdx+1}`}`;
+                turnName.innerHTML = `${elemIconHTML} ${window.escapeHtmlEntidades(p.name || `Jogador ${currentPlayerIdx+1}`)}`;
                 const turnDisplay = document.getElementById('turnP_Active');
                 if (turnDisplay) turnDisplay.classList.add('active-turn');
             } else {
@@ -4251,8 +4251,12 @@
         // Dano no alvo (só se vivo) — o applyDmg também barra o morto
         // ============================================================
         if (target && !target.dead) {
-            const targetIdx = target.y * 8 + target.x;
-            if (paTiles.includes(targetIdx)) {
+            const _tam = target._forma2x2 ? 2 : (target.size || 1);
+            let _atingiu = false;
+            for (let dx = 0; dx < _tam && !_atingiu; dx++)
+                for (let dy = 0; dy < _tam; dy++)
+                    if (paTiles.includes((target.y + dy) * 8 + (target.x + dx))) { _atingiu = true; break; }
+            if (_atingiu) {
                 if (typeof applyDmg === 'function') applyDmg(target, totalAtk);
             }
         }
@@ -4303,14 +4307,14 @@
         if (paKey === 'base_coluna') {
             triggerElementalFX(element, active.x, 'COL', active.x, active.y);
             for (let row = 0; row < 8; row++) affectedIndices.push(row * 8 + active.x);
-            if (target && !target.dead && target.x === active.x) {
+            if (target && !target.dead && active.x >= target.x && active.x < target.x + (target._forma2x2 ? 2 : (target.size || 1))) {
                 if (typeof applyDmg === 'function') applyDmg(target, totalAtk);
             }
         }
         else if (paKey === 'base_linha_cura') {
             triggerElementalFX(element, active.y, 'ROW', active.x, active.y);
             for (let col = 0; col < 8; col++) affectedIndices.push(active.y * 8 + col);
-            if (target && !target.dead && target.y === active.y) {
+            if (target && !target.dead && active.y >= target.y && active.y < target.y + (target._forma2x2 ? 2 : (target.size || 1))) {
                 if (typeof applyDmg === 'function') applyDmg(target, totalAtk);
             }
             players.forEach(p => {
@@ -4393,8 +4397,11 @@
                 await sleep(600);
 
                 if (target) {
-                    const bossIdx = target.y * 8 + target.x;
-                    if (selected.some(t => t.idx === bossIdx)) {
+                    const _tam = target._forma2x2 ? 2 : (target.size || 1);
+                    const _corpo = [];
+                    for (let dx = 0; dx < _tam; dx++) for (let dy = 0; dy < _tam; dy++)
+                        _corpo.push((target.y + dy) * 8 + (target.x + dx));
+                    if (selected.some(t => _corpo.includes(t.idx))) {
                         const dmg = Math.floor(totalAtk * 2);
                         if (typeof applyDmg === 'function') applyDmg(target, dmg);
                         addLog(`🏹 Curupira: dano crítico ×2 no boss! (${dmg})`);
@@ -4489,7 +4496,7 @@
                     if (el) el.className = 'tile bg-AR';
                 }
 
-                if (!target.dead) {
+                if (!target.dead && !target._forma2x2) {
                     // Primeiro empurrão: pra borda esquerda
                     if (typeof spawnFxAt === 'function') {
                         spawnFxAt('vortex', 'vortex-fx', target.x, target.y, { duration: 600 });
@@ -4504,7 +4511,7 @@
 
                 if (target.dead) return;
 
-                if (!target.dead) {
+                if (!target.dead && !target._forma2x2) {
                     // Segundo empurrão: pra borda direita
                     if (typeof spawnFxAt === 'function') {
                         spawnFxAt('vortex', 'vortex-fx', target.x, target.y, { duration: 600 });
@@ -4630,7 +4637,7 @@
                 await sleep(500);
 
                 if (target) {
-                    if (!target.dead) {
+                    if (!target.dead && !target._forma2x2) {
                         const dx = Math.sign(active.x - target.x);
                         const dy = Math.sign(active.y - target.y);
                         for (let i = 0; i < 3; i++) {
@@ -4643,8 +4650,11 @@
                         if (typeof updateVisuals === 'function') updateVisuals();
                     }
 
-                    const bossIdx = target.y * 8 + target.x;
-                    if (tiles.some(t => t.idx === bossIdx)) {
+                    const _tam = target._forma2x2 ? 2 : (target.size || 1);
+                    const _corpo = [];
+                    for (let dx = 0; dx < _tam; dx++) for (let dy = 0; dy < _tam; dy++)
+                        _corpo.push((target.y + dy) * 8 + (target.x + dx));
+                    if (tiles.some(t => _corpo.includes(t.idx))) {
                         if (typeof applyDmg === 'function') applyDmg(target, totalAtk);
                         addLog(`🌊 Caboclo: boss puxado e atingido! (${totalAtk} dano)`);
                     } else {
@@ -4682,7 +4692,7 @@
                 });
                 await sleep(600);
 
-                if (!target.dead) {
+                if (!target.dead && !target._forma2x2) {
                     const dx = Math.sign(target.x - active.x) || 1;
                     const dy = Math.sign(target.y - active.y) || 0;
                     for (let i = 0; i < 2; i++) {
@@ -4711,7 +4721,8 @@
                 await sleep(200);
 
                 active.x = target.x;
-                active.y = Math.max(0, target.y - 1);
+                active.y = target.y > 0 ? target.y - 1
+                    : Math.min(7, target.y + (target._forma2x2 ? 2 : 1));
                 if (typeof updateVisuals === 'function') updateVisuals();
 
                 const tiles = [];
@@ -4735,7 +4746,7 @@
                     if (el) el.className = 'tile bg-AR';
                 });
 
-                if (!target.dead) {
+                if (!target.dead && !target._forma2x2) {
                     if (target.x <= 1) {
                         target.x = 7;
                     } else if (target.x >= 6) {
@@ -4842,7 +4853,7 @@
                 await sleep(500);
 
                 if (target) {
-                    if (!target.dead) {
+                    if (!target.dead && !target._forma2x2) {
                         const targetX = target.x < 4 ? 0 : 7;
                         target.x = targetX;
                         if (typeof updateVisuals === 'function') updateVisuals();
@@ -7355,7 +7366,7 @@ console.log('✅ [V22.0-P2] Lógica de falas carregada.');
     // ==============================================================
     // 5. DEBUG: força injeção manual
     // ==============================================================
-    window.forcarXPOuro = function(xp, ouro) {
+    window.forcarXPOuro = function(xp, ouro) { return; // cheat desativado em producao
         window._evtDeltaXP = xp || 120;
         window._evtDeltaOuro = ouro || 90;
         console.log(`[V26.3] Forçando injeção: +${window._evtDeltaXP} XP, +${window._evtDeltaOuro} ouro`);
@@ -7747,7 +7758,7 @@ console.log('✅ [V22.0-P2] Lógica de falas carregada.');
     // ==============================================================
     // 7. Debug
     // ==============================================================
-    window.forcarXPOuroCompacto = function(xp, ouro) {
+    window.forcarXPOuroCompacto = function(xp, ouro) { return; // cheat desativado em producao
         window._evtDeltaXP = xp || 120;
         window._evtDeltaOuro = ouro || 90;
         document.querySelectorAll('.evt-xp-ouro, .evt-xp-ouro-top').forEach(el => el.remove());
@@ -9016,11 +9027,10 @@ console.log('✅ [V22.0-P2] Lógica de falas carregada.');
 
             // 3. ⭐ SÓ O BOSS É AFETADO (NÃO fere heróis na linha)
             if (target && !target.dead) {
-                if (target.y === linha) {
-                    const targetX = target.x < 4 ? 0 : 7;
-
-                    // Move apenas o X (mantém o Y)
-                    target.x = targetX;
+                const _tam = target._forma2x2 ? 2 : (target.size || 1);
+                if (linha >= target.y && linha < target.y + _tam) {
+                    // Anhangá 2x2 é imune a empurrão: dano sem mover.
+                    if (!target._forma2x2) target.x = target.x < 4 ? 0 : 7;
 
                     if (typeof updateVisuals === 'function') updateVisuals();
                     await sleep(300);
@@ -9914,7 +9924,7 @@ console.log('✅ [V22.0-P2] Lógica de falas carregada.');
                 const fonte = (curaAmuleto > 0 && curaAscensao > 0)
                     ? `${p.equippedAmulet?.nome || 'Amuleto'} + Ascensão`
                     : (curaAmuleto > 0 ? (p.equippedAmulet?.nome || 'Amuleto') : 'Ascensão');
-                addLog(`💚 ${p.name} regenerou ${restaurado} HP (${fonte}).`);
+                addLog(`💚 ${window.escapeHtmlEntidades(p.name)} regenerou ${restaurado} HP (${fonte}).`);
             }
 
             return r;
@@ -10552,7 +10562,7 @@ console.log('✅ [V22.0-P2] Lógica de falas carregada.');
         console.groupEnd();
     };
 
-    window.forcarNucleo = function(qtd) {
+    window.forcarNucleo = function(qtd) { return; // cheat desativado em producao
         qtd = qtd || 1;
         STORY_PROGRESS.inventory['nucleo_abismo'] = (STORY_PROGRESS.inventory['nucleo_abismo'] || 0) + qtd;
         saveStoryProgress();
@@ -14810,13 +14820,13 @@ console.log('✅ [V22.0-P2] Lógica de falas carregada.');
             const elemIconHTML = (typeof icon === 'function') ? icon(elemInfo.key) : '';
 
             row.innerHTML = `
-                <img class="hero-status-sprite" src="${sprite}" alt="${p.name || ''}">
+                <img class="hero-status-sprite" src="${sprite}" alt="${window.escapeHtmlEntidades(p.name || '')}">
                 <div class="hero-status-info">
                     <div class="hero-status-name">
                         <span class="hero-element-icon" style="color: ${elemInfo.color}; text-shadow: 0 0 6px ${elemInfo.color};" title="${p.element}">
                             ${elemIconHTML}
                         </span>
-                        ${p.name || 'P'+(index+1)}
+                        ${window.escapeHtmlEntidades(p.name || 'P'+(index+1))}
                     </div>
                     <div class="hero-status-hp">
                         <span>${p.hp}/${p.maxHp}</span>
@@ -14836,7 +14846,7 @@ console.log('✅ [V22.0-P2] Lógica de falas carregada.');
                 const p = players[currentPlayerIdx];
                 const elemInfo = ELEMENT_ICONS[p.element] || ELEMENT_ICONS['FOGO'];
                 const elemIconHTML = (typeof icon === 'function') ? icon(elemInfo.key) : '';
-                turnName.innerHTML = `${elemIconHTML} ${p.name || `Jogador ${currentPlayerIdx+1}`}`;
+                turnName.innerHTML = `${elemIconHTML} ${window.escapeHtmlEntidades(p.name || `Jogador ${currentPlayerIdx+1}`)}`;
                 const turnDisplay = document.getElementById('turnP_Active');
                 if (turnDisplay) turnDisplay.classList.add('active-turn');
             } else {
@@ -16395,7 +16405,10 @@ console.log('✅ [V22.0-P2] Lógica de falas carregada.');
 
     function _bossAdjacente(p) {
         if (!p || !boss || boss.dead) return false;
-        return Math.abs(boss.x - p.x) + Math.abs(boss.y - p.y) === 1;
+        const tam = boss._forma2x2 ? 2 : (boss.size || 1);
+        for (let dx = 0; dx < tam; dx++) for (let dy = 0; dy < tam; dy++)
+            if (Math.abs(boss.x + dx - p.x) + Math.abs(boss.y + dy - p.y) === 1) return true;
+        return false;
     }
 
     let _purifySig = '';
@@ -16505,7 +16518,8 @@ console.log('✅ [V22.0-P2] Lógica de falas carregada.');
 
         // ⭐ V227 — Tupã com Selo Divino empurra sempre que estiver adjacente,
         //        mesmo sem corrupção e sem estar encurralado.
-        const _seloEmpurrao = (typeof window.seloDivinoPodeEmpurrar === 'function')
+        const _seloEmpurrao = !(boss && boss._forma2x2)
+            && (typeof window.seloDivinoPodeEmpurrar === 'function')
             && window.seloDivinoPodeEmpurrar(p) && _bossAdjacente(p);
 
         const corrompidos = Array.isArray(window._corruptedTiles) ? window._corruptedTiles : [];
@@ -16535,7 +16549,7 @@ console.log('✅ [V22.0-P2] Lógica de falas carregada.');
         _aplicarClassesPurificacao(elegiveis);
         _atualizarPromptPurificacao(modo);
 
-        if ((encurralado || _seloEmpurrao) && _bossAdjacente(p)) _mostrarAnelBoss();
+        if (!(boss && boss._forma2x2) && (encurralado || _seloEmpurrao) && _bossAdjacente(p)) _mostrarAnelBoss();
         else _esconderAnelBoss();
     }
 
@@ -16610,6 +16624,8 @@ console.log('✅ [V22.0-P2] Lógica de falas carregada.');
 
     function _empurrarBoss(p) {
         if (!boss || boss.dead || !p) return false;
+        // Anhangá 2x2: imune a empurrão, como boss de raid.
+        if (boss._forma2x2) return false;
         if (Math.abs(boss.x - p.x) + Math.abs(boss.y - p.y) !== 1) return false;
         if (window._bossPushCooldown && Date.now() < window._bossPushCooldown) return false;
 
@@ -16652,7 +16668,7 @@ console.log('✅ [V22.0-P2] Lógica de falas carregada.');
             spawnFxAt('impact', 'fx-impact', boss.x, boss.y, { duration: 500 });
             spawnFxAt('impact', 'fx-impact', antigo.x, antigo.y, { duration: 500 });
         }
-        if (typeof addLog === 'function') addLog(`💥 ${p.name} empurrou ${boss.nome || 'o boss'}!`);
+        if (typeof addLog === 'function') addLog(`💥 ${window.escapeHtmlEntidades(p.name)} empurrou ${boss.nome || 'o boss'}!`);
         if (typeof saveAndRefresh === 'function') saveAndRefresh();
 
         if (typeof path !== 'undefined') {

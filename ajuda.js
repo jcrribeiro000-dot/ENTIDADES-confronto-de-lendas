@@ -903,7 +903,7 @@
                 <div class="ajuda-perfil-header">
                     <div class="ajuda-perfil-avatar">👤</div>
                     <div class="ajuda-perfil-info">
-                        <div class="ajuda-perfil-nome">${p.saveName}</div>
+                        <div class="ajuda-perfil-nome">${window.escapeHtmlEntidades(p.saveName)}</div>
                         <div class="ajuda-perfil-elemento elem-${p.element}">${elLabel}</div>
                     </div>
                 </div>

@@ -2709,7 +2709,7 @@ function raidHandleTileClickSolo(idx) {
         p.skillUsed = true;
         skillActive = false;
         document.querySelectorAll('#grid .tile').forEach(t => t.classList.remove('skill-mode'));
-        if (typeof addLog === 'function') addLog(`✨ ${p.name} usou SOLO SAGRADO!`);
+        if (typeof addLog === 'function') addLog(`✨ ${window.escapeHtmlEntidades(p.name)} usou SOLO SAGRADO!`);
         return;
     }
 
@@ -2718,7 +2718,7 @@ function raidHandleTileClickSolo(idx) {
         const x = idx % 8, y = Math.floor(idx / 8);
         if (x === p.x && y === p.y) {
             p.preso = false;
-            if (typeof addLog === 'function') addLog(`🌿 ${p.name} se libertou!`);
+            if (typeof addLog === 'function') addLog(`🌿 ${window.escapeHtmlEntidades(p.name)} se libertou!`);
             if (window.raidRaizes) window.raidRaizes = window.raidRaizes.filter(r => r.heroiId !== p.id);
             raidRenderRaizes();
             return;

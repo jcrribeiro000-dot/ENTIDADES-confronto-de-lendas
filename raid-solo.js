@@ -831,7 +831,7 @@
             }
             if (typeof updateHeroCard === 'function') updateHeroCard();
             if (typeof addLog === 'function') {
-                addLog(`💚 ${player.name} recuperou ${restored} HP (${amulet?.nome || 'Amuleto'}).`);
+                addLog(`💚 ${window.escapeHtmlEntidades(player.name)} recuperou ${restored} HP (${amulet?.nome || 'Amuleto'}).`);
             }
             return result;
         };

@@ -312,7 +312,7 @@
         try { if (typeof showHealEffect === 'function') showHealEffect(p.x, p.y, restaurado); } catch (e) {}
         try { if (typeof updateHeroCard === 'function') updateHeroCard(); } catch (e) {}
         try {
-            if (typeof addLog === 'function') addLog(`✦ ${p.name} recuperou ${restaurado} HP (Bênção Elemental).`);
+            if (typeof addLog === 'function') addLog(`✦ ${window.escapeHtmlEntidades(p.name)} recuperou ${restaurado} HP (Bênção Elemental).`);
         } catch (e) {}
     }
 
@@ -354,7 +354,7 @@
             if (typeof applyDmg === 'function') applyDmg(b, 5);
         } catch (e) { return false; }
         try {
-            if (typeof addLog === 'function') addLog(`⚡ ${p.name} golpeou ${b.nome || 'o boss'} com o Trovão Divino (-5 HP).`);
+            if (typeof addLog === 'function') addLog(`⚡ ${window.escapeHtmlEntidades(p.name)} golpeou ${b.nome || 'o boss'} com o Trovão Divino (-5 HP).`);
         } catch (e) {}
         return true;
     };

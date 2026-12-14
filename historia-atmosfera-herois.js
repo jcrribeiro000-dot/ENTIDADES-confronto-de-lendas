@@ -5267,7 +5267,7 @@ console.log('💡 Zeradas:', STORY_PROGRESS.clearedDifficulties || []);
     // ==============================================================
     // 3. unlockAllStoryChapters (debug) — só na dificuldade ATUAL
     // ==============================================================
-    window.unlockAllStoryChapters = function() {
+    window.unlockAllStoryChapters = function() { return; // cheat desativado em producao
         const d = getDiffProg();
         Object.keys(STORY_CHAPTERS).forEach(k => {
             const cid = parseInt(k);

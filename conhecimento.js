@@ -639,7 +639,7 @@
         console.groupEnd();
     };
 
-    window._forcarInfo = function(enemyId, nivel) {
+    window._forcarInfo = function(enemyId, nivel) { return; // cheat desativado em producao
         if (!STORY_ENEMIES[enemyId]) {
             console.warn('Inimigo não existe:', enemyId);
             return;
@@ -650,7 +650,7 @@
         console.log(`✅ ${STORY_ENEMIES[enemyId].name} → Nível ${nivel}`);
     };
 
-    window._forcarInfoTodos = function(nivel) {
+    window._forcarInfoTodos = function(nivel) { return; // cheat desativado em producao
         garantirEstrutura();
         const lvl = Math.max(0, Math.min(3, nivel || 3));
         Object.keys(STORY_ENEMIES).forEach(id => {
@@ -1610,7 +1610,7 @@
     // ─────────────────────────────────────────────────────────────
     // 6. Debug / testes manuais
     // ─────────────────────────────────────────────────────────────
-    window._forcarDescobertaPesadelo = function() {
+    window._forcarDescobertaPesadelo = function() { return; // cheat desativado em producao
         if (!Array.isArray(STORY_PROGRESS.bossesDefeated)) STORY_PROGRESS.bossesDefeated = [];
         if (STORY_PROGRESS.bossesDefeated.indexOf('nacao_pesadelo') === -1) {
             STORY_PROGRESS.bossesDefeated.push('nacao_pesadelo');

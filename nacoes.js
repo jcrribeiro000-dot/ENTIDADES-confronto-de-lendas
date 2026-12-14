@@ -2058,12 +2058,12 @@
         });
         console.groupEnd();
     };
-    window._forcarEssencias = function(qtd) {
+    window._forcarEssencias = function(qtd) { return; // cheat desativado em producao
         STORY_PROGRESS.inventory[CONFIG.moedaId] = (STORY_PROGRESS.inventory[CONFIG.moedaId] || 0) + (qtd || 100);
         if (typeof saveStoryProgress === 'function') saveStoryProgress();
         console.log(`+${qtd||100} Essências`);
     };
-    window._forcarTodosFragmentos = function() {
+    window._forcarTodosFragmentos = function() { return; // cheat desativado em producao
         Object.keys(FRAGMENTOS).forEach(fid => {
             if (!STORY_PROGRESS.nacaoFragmentos.includes(fid)) STORY_PROGRESS.nacaoFragmentos.push(fid);
         });
@@ -3338,17 +3338,17 @@
     // ═══════════════════════════════════════════════════════
     // FIX 6: Debug helpers
     // ═══════════════════════════════════════════════════════
-    window._forcarOuro = function(qtd) {
+    window._forcarOuro = function(qtd) { return; // cheat desativado em producao
         STORY_PROGRESS.gold = (STORY_PROGRESS.gold || 0) + (qtd || 10000);
         if (typeof saveStoryProgress === 'function') saveStoryProgress();
         console.log(`💰 +${qtd||10000} ouro. Saldo: ${STORY_PROGRESS.gold}`);
     };
-    window._forcarXP = function(qtd) {
+    window._forcarXP = function(qtd) { return; // cheat desativado em producao
         STORY_PROGRESS.totalXP = (STORY_PROGRESS.totalXP || 0) + (qtd || 10000);
         if (typeof saveStoryProgress === 'function') saveStoryProgress();
         console.log(`⭐ +${qtd||10000} XP. Total: ${STORY_PROGRESS.totalXP}`);
     };
-    window._forcarTudo = function() {
+    window._forcarTudo = function() { return; // cheat desativado em producao
         window._forcarOuro(50000);
         window._forcarXP(50000);
     };
@@ -6568,7 +6568,7 @@
         }
     };
 
-    window._droparNacaoDebug = function(baseId) {
+    window._droparNacaoDebug = function(baseId) { return; // cheat desativado em producao
         if (baseId.startsWith('arma_nacao_')) {
             if (!Array.isArray(STORY_PROGRESS.nacaoArmas)) STORY_PROGRESS.nacaoArmas = [];
             if (!Array.isArray(STORY_PROGRESS.craftedWeapons)) STORY_PROGRESS.craftedWeapons = [];
@@ -7335,7 +7335,7 @@
         console.groupEnd();
     };
 
-    window._forcarDropNacaoVisivel = function(baseId) {
+    window._forcarDropNacaoVisivel = function(baseId) { return; // cheat desativado em producao
         // Simula um drop e mostra o card (pra testar visual)
         if (!window._nacaoDropsAtuais) {
             window._nacaoDropsAtuais = { armas: [], amuletos: [], fragmentos: [], essencias: 0 };

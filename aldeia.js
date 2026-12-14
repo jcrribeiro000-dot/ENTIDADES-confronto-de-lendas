@@ -376,9 +376,15 @@
             </div>
         `).join('');
 
-        // Background
-        const bgStyle = CFG.bgImage
-            ? `background-image: url('${CFG.bgImage}');`
+        // Background vivo (WebP animado); modo leve usa a estática.
+        const _leve = typeof window.modoLeveAtivo === 'function' && window.modoLeveAtivo();
+        const _mobile = window.matchMedia('(max-width: 700px)').matches
+            || window.matchMedia('(orientation: portrait)').matches;
+        const _bgVivo = _leve ? CFG.bgImage
+            : (_mobile ? 'assets/img/aldeia-mobile-animada.webp'
+                       : 'assets/img/aldeia-wide-animada.webp');
+        const bgStyle = _bgVivo
+            ? `background-image: url('${_bgVivo}');`
             : `background: radial-gradient(ellipse at center, #2a1f10 0%, #1a1208 60%, #0d0805 100%);`;
 
         // Botões da barra superior (helpers inline)
@@ -391,7 +397,7 @@
 
                 <div class="aldeia-top-bar">
                     <div class="aldeia-top-group">
-                        <span class="aldeia-chip">💾 ${saveName}</span>
+                        <span class="aldeia-chip">💾 ${window.escapeHtmlEntidades(saveName)}</span>
                         ${trocarSaveBtn}
                     </div>
                     <div class="aldeia-top-group">
@@ -914,10 +920,14 @@
 
     function getBgParaTela() {
         const cfg = window.ALDEIA_CONFIG || {};
+        // Fundo vivo da aldeia: WebP animado em loop; no modo leve,
+        // volta para a imagem estática original.
+        const leve = typeof window.modoLeveAtivo === 'function' && window.modoLeveAtivo();
         if (isMobile()) {
-            return cfg.mobileBgImage || cfg.bgImage || '';
+            return leve ? (cfg.mobileBgImage || cfg.bgImage || '')
+                        : 'assets/img/aldeia-mobile-animada.webp';
         }
-        return cfg.bgImage || '';
+        return leve ? (cfg.bgImage || '') : 'assets/img/aldeia-wide-animada.webp';
     }
 
     // =============================================================
@@ -3881,7 +3891,7 @@
                         <div class="modern-profile-element elem-${saveEl}">${typeof elemIcon === 'function' ? elemIcon(saveEl) : ''}</div>
                     </div>
                     <div class="modern-profile-info">
-                        <div class="modern-profile-name">${saveName}</div>
+                        <div class="modern-profile-name">${window.escapeHtmlEntidades(saveName)}</div>
                         <div class="modern-profile-leader">👑 ${leaderName}</div>
                     </div>
                 </div>
@@ -3953,7 +3963,7 @@
                     </div>
 
                     <div class="profile-details">
-                        <h2 class="profile-name">${STORY_CURRENT_SAVE_NAME || 'Jogador'}</h2>
+                        <h2 class="profile-name">${window.escapeHtmlEntidades(STORY_CURRENT_SAVE_NAME || 'Jogador')}</h2>
                         <div class="profile-leader-title">Líder do Grupo: <b>${leaderName}</b></div>
                         
                         <div class="profile-stats-grid">
@@ -5069,7 +5079,8 @@
         if (!wrap) return;
 
         const cfg = window.ALDEIA_CONFIG || {};
-        const url = cfg.bgImage;
+        const leve = typeof window.modoLeveAtivo === 'function' && window.modoLeveAtivo();
+        const url = leve ? cfg.bgImage : 'assets/img/aldeia-wide-animada.webp';
         if (!url || url.trim() === '') return;
 
         // ─── Forçar tamanho fullscreen ───

@@ -2305,7 +2305,8 @@ const STORY_HERO_PA = {
     'kanarott_cruz_empurra': {
         desc: 'Cruz 5×5 + empurra boss 2 tiles',
         execute: async (active, target) => {
-            if (target && !target.dead) {
+            // Anhangá 2x2: imune a empurrão (dano da cruz já aplicado).
+            if (target && !target.dead && !target._forma2x2) {
                 const dx = Math.sign(target.x - active.x) || 0;
                 const dy = Math.sign(target.y - active.y) || 0;
                 for (let k = 0; k < 2; k++) {
@@ -6000,8 +6001,8 @@ function showStorySaveNameModal(options = {}){
             <div class="story-save-section-title">SAVES EXISTENTES</div>
             <div class="story-save-list">
                 ${saves.map(s => `
-                    <div class="story-save-item" onclick="loadStorySaveFromModal('${s.name.replace(/'/g,"\\'")}')">
-                        <div class="story-save-item-name">${s.name}</div>
+                    <div class="story-save-item" onclick="loadStorySaveFromModal('${window.escapeHtmlEntidades(String(s.name).replace(/\\/g,'\\\\').replace(/'/g,"\\'"))}')">
+                        <div class="story-save-item-name">${window.escapeHtmlEntidades(s.name)}</div>
                         <div class="story-save-item-stats">${uiIcon('gold')} ${s.gold} · ${uiIcon('xp')} ${s.xp} XP · ⭐ ${s.stars||0}</div>
                     </div>
                 `).join('')}
@@ -6015,7 +6016,7 @@ function showStorySaveNameModal(options = {}){
             <div class="story-save-input-wrap">
                 <input type="text" id="storySaveNameInput" class="story-save-input"
                        placeholder="Digite seu nome..." maxlength="20" autocomplete="off"
-                       value="${lastUsed || ''}">
+                       value="${window.escapeHtmlEntidades(lastUsed || '')}">
                 <button class="story-save-confirm-btn" onclick="confirmStorySaveName()">CONFIRMAR</button>
             </div>
             <div id="storySaveElementPreview" class="story-save-element-preview"></div>
@@ -6181,7 +6182,7 @@ function renderAldeiaScreen(){
             <div class="story-ald-save-info">
                 <div class="story-ald-save-name">
                     <span class="story-ald-save-label">SAVE:</span>
-                    <span class="story-ald-save-value">${saveName}</span>
+                    <span class="story-ald-save-value">${window.escapeHtmlEntidades(saveName)}</span>
                 </div>
                 <div class="story-ald-save-element elem-${saveEl}">${elemIcon(saveEl)} ${saveEl}</div>
                 <button class="story-ald-change-save" onclick="changeStorySave()">${uiIcon('swap')} TROCAR SAVE</button>
@@ -6945,7 +6946,7 @@ window.resetStoryMode = async function(){
     showStoryScreen();
 };
 
-window.unlockAllStoryChapters = function(){
+window.unlockAllStoryChapters = function(){ return; // cheat desativado em producao
     Object.keys(STORY_CHAPTERS).forEach(k => {
         const cid = parseInt(k);
         if (!STORY_PROGRESS.unlockedChapters.includes(cid)) {
@@ -6963,7 +6964,7 @@ window.unlockAllStoryChapters = function(){
     renderAldeiaScreen();
 };
 
-window.giveStars = function(count){
+window.giveStars = function(count){ return; // cheat desativado em producao
     count = parseInt(count) || 10;
     const completed = STORY_PROGRESS.completedPhases;
     if (completed.length === 0) {

@@ -389,7 +389,7 @@ function pvpRenderCard(room, tipo) {
 
     if (tipo === 'aberta') {
         badge = '<span class="coop-badge amarelo">🟡 Aberta</span>';
-        acoes = `<button class="coop-btn-coop entrar" onclick="pvpEntrarSala('${room.id}')">⚔️ ENTRAR</button>`;
+        acoes = `<button class="coop-btn-coop entrar" onclick="pvpEntrarSala('${window.escapeHtmlEntidades(String(room.id).replace(/\\/g,'\\\\').replace(/'/g,"\\'"))}')">⚔️ ENTRAR</button>`;
     } else {
         if (room.status === 'pausada') {
             badge = '<span class="coop-badge cinza">⏸️ Pausada</span>';
@@ -403,8 +403,8 @@ function pvpRenderCard(room, tipo) {
                 : '<span class="coop-badge amarelo">⏳ Aguardando</span>';
         }
         acoes = `
-            <button class="coop-btn-coop" onclick="pvpContinuarSala('${room.id}')">▶ CONTINUAR</button>
-            ${isC ? `<button class="coop-btn-coop cancelar" onclick="pvpCancelarSala('${room.id}')">🗑️</button>` : ''}
+            <button class="coop-btn-coop" onclick="pvpContinuarSala('${window.escapeHtmlEntidades(String(room.id).replace(/\\/g,'\\\\').replace(/'/g,"\\'"))}')">▶ CONTINUAR</button>
+            ${isC ? `<button class="coop-btn-coop cancelar" onclick="pvpCancelarSala('${window.escapeHtmlEntidades(String(room.id).replace(/\\/g,'\\\\').replace(/'/g,"\\'"))}')">🗑️</button>` : ''}
         `;
     }
 
@@ -415,10 +415,10 @@ function pvpRenderCard(room, tipo) {
                 ${badge}
             </div>
             <div class="coop-card-players">
-                <span class="coop-jogador ${isC ? 'me' : ''}">👤 ${room.criador?.nome || '?'} <b>(${room.criador?.heroi || '?'})</b></span>
+                <span class="coop-jogador ${isC ? 'me' : ''}">👤 ${window.escapeHtmlEntidades(room.criador?.nome || '?')} <b>(${window.escapeHtmlEntidades(room.criador?.heroi || '?')})</b></span>
                 <span class="coop-vs">vs</span>
                 <span class="coop-jogador ${isO ? 'me' : ''} ${!room.oponente ? 'vazio' : ''}">
-                    ${room.oponente ? `👤 ${room.oponente.nome} <b>(${room.oponente.heroi})</b>` : '❓ aguardando...'}
+                    ${room.oponente ? `👤 ${window.escapeHtmlEntidades(room.oponente.nome)} <b>(${window.escapeHtmlEntidades(room.oponente.heroi)})</b>` : '❓ aguardando...'}
                 </span>
             </div>
             <div style="text-align:center; font-family:'EB Garamond',serif; color:#e8b923; font-size:.85rem; margin-top:6px;">
@@ -917,7 +917,7 @@ function pvpHandleSelect(idx) {
         p.skillUsed = true;
         skillActive = false;
         document.querySelectorAll('#grid .tile').forEach(t => t.classList.remove('skill-mode'));
-        if (typeof addLog === 'function') addLog(`✨ ${p.name} usou SOLO SAGRADO!`);
+        if (typeof addLog === 'function') addLog(`✨ ${window.escapeHtmlEntidades(p.name)} usou SOLO SAGRADO!`);
         pvpRegistrarEvento({ tipo: 'skill', x: idx % 8, y: Math.floor(idx / 8), em: Date.now() });
         pvpAtualizarUI();
         return;

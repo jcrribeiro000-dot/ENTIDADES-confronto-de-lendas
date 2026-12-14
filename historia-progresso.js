@@ -1445,7 +1445,7 @@ console.log('✅ historia.js V8.2 — MEGA BLOCO carregado (Ritual + Bestiário 
                 <div class="story-ald-save-info">
                     <div class="story-ald-save-name">
                         <span class="story-ald-save-label">SAVE:</span>
-                        <span class="story-ald-save-value">${saveName}</span>
+                        <span class="story-ald-save-value">${window.escapeHtmlEntidades(saveName)}</span>
                     </div>
                     <div class="story-ald-save-element elem-${saveEl}">${elemIcon(saveEl)} ${saveEl}</div>
                     <button class="story-ald-change-save" onclick="changeStorySave()">${uiIcon('swap')} TROCAR SAVE</button>

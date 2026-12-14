@@ -692,17 +692,17 @@ function coopRenderCard(room, tipo) {
     const isCriador = room.criador?.uid === coopUser.uid;
     const isOponente = room.oponente?.uid === coopUser.uid;
     const fase = room.fase || '?';
-    const criador = room.criador?.nome || '?';
-    const heroiC = room.criador?.heroi || '?';
-    const oponente = room.oponente?.nome || null;
-    const heroiO = room.oponente?.heroi || null;
+    const criador = window.escapeHtmlEntidades(room.criador?.nome || '?');
+    const heroiC = window.escapeHtmlEntidades(room.criador?.heroi || '?');
+    const oponente = room.oponente?.nome ? window.escapeHtmlEntidades(room.oponente.nome) : null;
+    const heroiO = room.oponente?.heroi ? window.escapeHtmlEntidades(room.oponente.heroi) : null;
 
     let badge = '';
     let acoes = '';
 
     if (tipo === 'aberta') {
         badge = '<span class="coop-badge amarelo">🟡 Aberta</span>';
-        acoes = `<button class="coop-btn-coop entrar" onclick="coopEntrarSala('${room.id}')">🎮 ENTRAR</button>`;
+        acoes = `<button class="coop-btn-coop entrar" onclick="coopEntrarSala('${window.escapeHtmlEntidades(String(room.id).replace(/\\/g,'\\\\').replace(/'/g,"\\'"))}')">🎮 ENTRAR</button>`;
     } else {
         if (room.status === 'pausada') {
             badge = '<span class="coop-badge cinza">⏸️ Pausada</span>';
@@ -719,8 +719,8 @@ function coopRenderCard(room, tipo) {
         }
 
         acoes = `
-            <button class="coop-btn-coop" onclick="coopContinuarSala('${room.id}')">▶ CONTINUAR</button>
-            ${isCriador ? `<button class="coop-btn-coop cancelar" onclick="coopCancelarSala('${room.id}')">🗑️</button>` : ''}
+            <button class="coop-btn-coop" onclick="coopContinuarSala('${window.escapeHtmlEntidades(String(room.id).replace(/\\/g,'\\\\').replace(/'/g,"\\'"))}')">▶ CONTINUAR</button>
+            ${isCriador ? `<button class="coop-btn-coop cancelar" onclick="coopCancelarSala('${window.escapeHtmlEntidades(String(room.id).replace(/\\/g,'\\\\').replace(/'/g,"\\'"))}')">🗑️</button>` : ''}
         `;
     }
 
@@ -1203,7 +1203,7 @@ function coopHandleSelect(idx) {
         p.skillUsed = true;
         skillActive = false;
         document.querySelectorAll('#grid .tile').forEach(t => t.classList.remove('skill-mode'));
-        if (typeof addLog === 'function') addLog(`${icon('solo_sagrado')} ${p.name} usou SOLO SAGRADO!`);
+        if (typeof addLog === 'function') addLog(`${icon('solo_sagrado')} ${window.escapeHtmlEntidades(p.name)} usou SOLO SAGRADO!`);
 
         coopRegistrarEvento({
             tipo: 'skill',
@@ -1333,7 +1333,7 @@ function coopAplicarCurasFimDeTurno(player) {
     if (typeof updateHeroCard === 'function') updateHeroCard();
     if (typeof updateVisuals === 'function') updateVisuals();
     if (typeof addLog === 'function') {
-        addLog(`💚 ${player.name} recuperou ${restaurado} HP no fim do turno.`);
+        addLog(`💚 ${window.escapeHtmlEntidades(player.name)} recuperou ${restaurado} HP no fim do turno.`);
     }
 }
 

@@ -1661,12 +1661,8 @@
         if (typeof boss === 'undefined' || !boss || boss.dead) return 0;
         if (!active) return 0;
 
-        const bAdj = (px, py) => {
-            const tam = boss._forma2x2 ? 2 : (boss.size || 1);
-            for (let dx = 0; dx < tam; dx++) for (let dy = 0; dy < tam; dy++)
-                if (Math.abs(px - (boss.x + dx)) + Math.abs(py - (boss.y + dy)) <= 1) return true;
-            return false;
-        };
+        const bAdj = (px, py) =>
+            Math.abs(px - boss.x) + Math.abs(py - boss.y) <= 1;
 
         let golpes = 0;
 
@@ -2346,12 +2342,8 @@
     function contarGolpesGuerreiro(active, usedPath) {
         if (typeof boss === 'undefined' || !boss || boss.dead) return 0;
         if (!active) return 0;
-        const bAdj = (px, py) => {
-            const tam = boss._forma2x2 ? 2 : (boss.size || 1);
-            for (let dx = 0; dx < tam; dx++) for (let dy = 0; dy < tam; dy++)
-                if (Math.abs(px - (boss.x + dx)) + Math.abs(py - (boss.y + dy)) <= 1) return true;
-            return false;
-        };
+        const bAdj = (px, py) =>
+            Math.abs(px - boss.x) + Math.abs(py - boss.y) <= 1;
         let golpes = 0;
         if (bAdj(active.x, active.y)) golpes++;
         let px = active.x, py = active.y;
@@ -3024,12 +3016,8 @@
     function contarGolpesGuerreiroLocal(active, usedPath) {
         if (typeof boss === 'undefined' || !boss || boss.dead) return 0;
         if (!active) return 0;
-        const bAdj = (px, py) => {
-            const tam = boss._forma2x2 ? 2 : (boss.size || 1);
-            for (let dx = 0; dx < tam; dx++) for (let dy = 0; dy < tam; dy++)
-                if (Math.abs(px - (boss.x + dx)) + Math.abs(py - (boss.y + dy)) <= 1) return true;
-            return false;
-        };
+        const bAdj = (px, py) =>
+            Math.abs(px - boss.x) + Math.abs(py - boss.y) <= 1;
         let golpes = 0;
         if (bAdj(active.x, active.y)) golpes++;
         let px = active.x, py = active.y;
@@ -3611,7 +3599,10 @@
             if (target && players && players.includes(target) && !target.dead) {
                 const matinta = players.find(p => p && !p.dead && p.class === 'Matinta Pereira');
                 if (matinta && boss && !boss.dead) {
-                    const dist = Math.abs(matinta.x - boss.x) + Math.abs(matinta.y - boss.y);
+                    const _tam = boss._forma2x2 ? 2 : (boss.size || 1);
+                    let dist = 99;
+                    for (let dx = 0; dx < _tam; dx++) for (let dy = 0; dy < _tam; dy++)
+                        dist = Math.min(dist, Math.abs(matinta.x - (boss.x + dx)) + Math.abs(matinta.y - (boss.y + dy)));
                     if (dist <= 1) {
                         amount = Math.max(1, amount - 1);
                     }
@@ -3861,13 +3852,20 @@
             if (active && boss && !boss.dead) {
                 // Curupira: 1.5x se adjacente ao boss
                 if (active.class === 'Curupira') {
-                    const dist = Math.abs(active.x - boss.x) + Math.abs(active.y - boss.y);
+                    const _tam = boss._forma2x2 ? 2 : (boss.size || 1);
+                    let dist = 99;
+                    for (let dx = 0; dx < _tam; dx++) for (let dy = 0; dy < _tam; dy++)
+                        dist = Math.min(dist, Math.abs(active.x - (boss.x + dx)) + Math.abs(active.y - (boss.y + dy)));
                     if (dist <= 1) { mult = 1.5; reason = 'Instinto Selvagem'; }
                 }
                 // Kianumanka: 1.5x se boss em FOGO
                 if (active.class === 'Kianumanka-Manã') {
-                    const bossIdx = boss.y * 8 + boss.x;
-                    if (grid[bossIdx] === 'FOGO') { mult = 1.5; reason = 'Chama Ancestral'; }
+                    const _tam = boss._forma2x2 ? 2 : (boss.size || 1);
+                    let _emFogo = false;
+                    for (let dx = 0; dx < _tam && !_emFogo; dx++)
+                        for (let dy = 0; dy < _tam; dy++)
+                            if (grid[(boss.y + dy) * 8 + (boss.x + dx)] === 'FOGO') { _emFogo = true; break; }
+                    if (_emFogo) { mult = 1.5; reason = 'Chama Ancestral'; }
                 }
             }
 
@@ -6079,7 +6077,12 @@
             return;
         }
 
-        const bossIdx = (target && typeof target.x === 'number') ? (target.y * 8 + target.x) : -1;
+        const _tamBoss = (target && target._forma2x2) ? 2 : ((target && target.size) || 1);
+        const _corpoBoss = [];
+        if (target && typeof target.x === 'number')
+            for (let dx = 0; dx < _tamBoss; dx++) for (let dy = 0; dy < _tamBoss; dy++)
+                _corpoBoss.push((target.y + dy) * 8 + (target.x + dx));
+        let _bossJaAtingido = false;
         let danoTotal = 0;
         let purificados = 0;
 
@@ -6113,7 +6116,8 @@
                 spawnFxAt('impact', 'fx-impact', t.x, t.y, { duration: 500, scale: 0.8, delay: i * 40 });
             }
 
-            if (target && !target.dead && t.idx === bossIdx) {
+            if (target && !target.dead && !_bossJaAtingido && _corpoBoss.includes(t.idx)) {
+                _bossJaAtingido = true;
                 const dmg = eraTerra ? Math.floor(totalAtk * 2) : totalAtk;
                 danoTotal += dmg;
                 await _sleep(200);
@@ -9488,8 +9492,12 @@ if (heroAgora.class === 'Anhanga-Mirim' && heroAgora.hp < heroAgora.maxHp) {
 
         // 5. Dano no alvo (se ainda vivo)
         if (target && !target.dead) {
-            const targetIdx = target.y * 8 + target.x;
-            if (paTiles.includes(targetIdx)) {
+            const _tam = target._forma2x2 ? 2 : (target.size || 1);
+            let _atingiu = false;
+            for (let dx = 0; dx < _tam && !_atingiu; dx++)
+                for (let dy = 0; dy < _tam; dy++)
+                    if (paTiles.includes((target.y + dy) * 8 + (target.x + dx))) { _atingiu = true; break; }
+            if (_atingiu) {
                 if (typeof applyDmg === 'function') applyDmg(target, totalAtk);
             }
         }
