@@ -28,7 +28,127 @@
 // =================================================================
 const pvpFbAuth = firebase.auth();
 const pvpFbDb = firebase.firestore();
+
+// Fallback do escape (segurança v257): se o entidades.js em cache for
+// anterior ao helper, define aqui para a listagem de salas não quebrar.
+if (typeof window.escapeHtmlEntidades !== 'function') {
+    window.escapeHtmlEntidades = function (valor) {
+        return String(valor == null ? '' : valor)
+            .replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;')
+            .replace(/"/g, '&quot;').replace(/'/g, '&#39;');
+    };
+}
 const PVP_ROOMS = 'salas_pvp_v1';
+
+
+// =================================================================
+// ELEMENTAL 30/30 — PVP (desenho fechado 2026-12-15)
+// -----------------------------------------------------------------
+// Vantagem x1,30 / desvantagem x0,70 sobre o dano FINAL heroi->
+// heroi, arredondando por golpe (min. 1 se dano > 0). +1 de ATK se
+// o elemento efetivo do meu heroi = elemento do meu save (sem
+// debuff). Mesmo elemento/neutro = x1,00.
+//
+// SINCRONIA (critico): quem calcula e' o cliente de quem esta'
+// agindo; ele publica o HP final em estadoJogo.players e o evento
+// attack com o dmg JA' multiplicado (so' visual no replay). O
+// outro cliente nunca recalcula. O elemento efetivo do adversario
+// vem do dono: criador/oponente.heroiElemento + saveElemento na
+// sala e estadoJogo.players[].element/saveElement. Nao usar
+// adv.element: o updateHeroCard (historia-sistemas V16.5)
+// recalcula o elemento de TODOS com o save LOCAL, envenenando
+// heroi base (Tupa/Sume/Caipora) do adversario. Verdade guardada
+// em p._elemSync / p._saveElemSync.
+// =================================================================
+const PVP_ELEMS = ['FOGO', 'AGUA', 'TERRA', 'AR'];
+function pvpElemNorm(e) {
+    if (!e) return null;
+    const n = String(e).toUpperCase().normalize('NFD').replace(/[\u0300-\u036f]/g, '');
+    return PVP_ELEMS.includes(n) ? n : null;
+}
+function pvpElemMultLocal(atacante, defensor) {
+    const a = pvpElemNorm(atacante), d = pvpElemNorm(defensor);
+    if (!a || !d || a === d) return 1;
+    const forte = { FOGO: 'TERRA', TERRA: 'AR', AR: 'AGUA', AGUA: 'FOGO' };
+    if (forte[a] === d) return 1.3;
+    if (forte[d] === a) return 0.7;
+    return 1;
+}
+function pvpElemMult(atacante, defensor) {
+    if (typeof window._elemMult === 'function') {
+        try {
+            const m = Number(window._elemMult(pvpElemNorm(atacante), pvpElemNorm(defensor)));
+            if (Number.isFinite(m) && m > 0) return m;
+        } catch (e) {}
+    }
+    return pvpElemMultLocal(atacante, defensor);
+}
+function pvpElemDanoFinal(amt, atacante, defensor) {
+    const base = Number(amt) || 0;
+    if (base <= 0) return base;
+    return Math.max(1, Math.round(base * pvpElemMult(atacante, defensor)));
+}
+function pvpElemHeroiLocal(heroClass) {
+    let el = null;
+    if (typeof STORY_HERO_CLASSES !== 'undefined' && STORY_HERO_CLASSES[heroClass]?.element) {
+        el = STORY_HERO_CLASSES[heroClass].element;
+    } else if (typeof getHeroStoryElement === 'function') {
+        try { el = getHeroStoryElement(heroClass); } catch (e) {}
+    }
+    if (!el && typeof getSaveElement === 'function') {
+        try { el = getSaveElement(); } catch (e) {}
+    }
+    try {
+        if (typeof getHeroEquipment === 'function' && typeof getAmuletById === 'function') {
+            const eq = getHeroEquipment(heroClass);
+            const am = eq?.amuleto ? getAmuletById(eq.amuleto) : null;
+            if (am?.efeito?.elementOverride) el = am.efeito.elementOverride;
+        }
+    } catch (e) {}
+    return pvpElemNorm(el) || 'FOGO';
+}
+function pvpElemSaveLocal() {
+    if (typeof getSaveElement === 'function') {
+        try { return pvpElemNorm(getSaveElement()); } catch (e) {}
+    }
+    return null;
+}
+function pvpElemDoPlayer(p, idx) {
+    if (!p) return null;
+    if (idx === pvpMeuIdx() && !p.placeholder) return pvpElemHeroiLocal(p.class);
+    return pvpElemNorm(p._elemSync) || pvpElemNorm(p.element);
+}
+function pvpElemBonusJogador(active) {
+    const save = pvpElemSaveLocal();
+    if (!save || !active) return 0;
+    return pvpElemHeroiLocal(active.class) === save ? 1 : 0;
+}
+// Dano heroi->heroi final: atacante sou eu (turno autoritativo).
+function pvpElemAplicarDano(t, amt) {
+    if (!window._pvpMode || pvpReplayRodando) return amt;
+    const meuIdx = pvpMeuIdx();
+    const atacante = (typeof players !== 'undefined') ? players[meuIdx] : null;
+    if (!atacante || !t || t === atacante) return amt;
+    return pvpElemDanoFinal(amt, pvpElemDoPlayer(atacante, meuIdx),
+        pvpElemDoPlayer(t, players.indexOf(t)));
+}
+function pvpElemResolverDaSala(rd, idx, heroClass, estadoP) {
+    const dono = idx === 0 ? rd?.criador : rd?.oponente;
+    let save = pvpElemNorm(dono?.saveElemento) || pvpElemNorm(estadoP?.saveElement);
+    if (!save && dono?.saveName && typeof getElementFromName === 'function') {
+        try { save = pvpElemNorm(getElementFromName(dono.saveName)); } catch (e) {}
+    }
+    let elem = pvpElemNorm(dono?.heroiElemento);
+    if (!elem && estadoP?.saveElement) elem = pvpElemNorm(estadoP.element);
+    if (!elem && idx === pvpMeuIdx()) elem = pvpElemHeroiLocal(heroClass);
+    if (!elem && typeof STORY_HERO_CLASSES !== 'undefined'
+        && STORY_HERO_CLASSES[heroClass]?.element) {
+        elem = pvpElemNorm(STORY_HERO_CLASSES[heroClass].element);
+    }
+    if (!elem) elem = save;
+    if (idx === pvpMeuIdx()) save = pvpElemSaveLocal() || save;
+    return { elem: elem || 'FOGO', save: save || null };
+}
 
 // =================================================================
 // 2. ESTADO LOCAL
@@ -42,6 +162,10 @@ let pvpMeuNome = null;
 
 let pvpEventosTurno = [];
 let pvpReplayRodando = false;
+let pvpUltimoHashReplay = '';
+let pvpEventosReproduzidos = new Set();
+let pvpListenerFila = Promise.resolve();
+let pvpReplayRoomId = null;
 let pvpPublishingLock = false;
 let pvpListenerUnsub = null;
 let pvpFinalizando = false;
@@ -70,14 +194,241 @@ function pvpEhMeuTurno() {
 }
 
 function pvpRegistrarEvento(ev) {
-    if (!window._pvpMode) return;
+    // Durante o PA o _pvpMode fica suspenso (ver pvpExecutarPA), mas os
+    // eventos do turno continuam sendo capturados pelo contexto da ação.
+    if (!window._pvpMode && !pvpContextoAcao) return;
     ev.uid = pvpMeuUid();
     ev.role = pvpRole;
     pvpEventosTurno.push(ev);
+    return ev;
 }
 
 function pvpGetAdversario() {
     return players[pvpAdversarioIdx()];
+}
+
+// =================================================================
+// 3b. PARIDADE COM HISTÓRIA/COOP — helpers de sincronização
+// -----------------------------------------------------------------
+// Regra de ouro (auditoria de paridade): toda mecânica que muda HP,
+// posição, tile ou estado precisa estar nos TRÊS lugares — executor
+// de quem joga, evento/replay de quem assiste e retrato publicado no
+// Firestore. Os helpers abaixo são a base disso: snapshot de jogador
+// em todo evento relevante e retrato completo em toda publicação.
+// =================================================================
+
+// Contexto da ação em execução (só no cliente de quem está jogando).
+// Carrega o multiplicador de passiva do atacante (avaliado no início
+// da ação, como no modo história), a fonte do dano e o dano do PA.
+let pvpContextoAcao = null;
+
+function pvpDistancia(a, b) {
+    return Math.abs(a.x - b.x) + Math.abs(a.y - b.y);
+}
+
+function pvpSnapshot(p) {
+    if (!p) return null;
+    return {
+        id: p.id, x: p.x, y: p.y, hp: p.hp, maxHp: p.maxHp,
+        dead: !!p.dead, skillUsed: !!p.skillUsed, bonusAtk: p.bonusAtk || 0,
+    };
+}
+
+// Retrato completo de um jogador para o Firestore. Inclui as flags de
+// revive (Negrinho/Abya) e os marcadores de stats para o outro cliente
+// nunca recalcular HP/ATK com o save errado.
+function pvpCapturarJogador(p, i) {
+    return {
+        id: p.id, x: p.x, y: p.y, hp: p.hp, maxHp: p.maxHp,
+        class: p.class,
+        element: pvpElemDoPlayer(p, i) || p.element,
+        saveElement: i === pvpMeuIdx() ? pvpElemSaveLocal() : (p._saveElemSync || null),
+        name: p.name,
+        skillUsed: !!p.skillUsed, dead: !!p.dead, bonusAtk: p.bonusAtk || 0,
+        statsPublicados: !!p.statsPublicados,
+        divinoHp: p.divinoHp || 0, divinoAtk: p.divinoAtk || 0,
+        negrinhoReviveUsado: !!p._negrinhoReviveUsed,
+        abyaEcoUsado: !!p._abyaEcoUsado,
+    };
+}
+
+function pvpCapturarJogadores() {
+    return players.map((p, i) => pvpCapturarJogador(p, i));
+}
+
+// Tile livre = dentro do tabuleiro e sem herói vivo em cima.
+// Borda e tile ocupado BLOQUEIAM empurrão/puxão.
+function pvpTileLivre(x, y, excludeId) {
+    if (x < 0 || x > 7 || y < 0 || y > 7) return false;
+    return !players.some(p => p && !p.dead && p.id !== excludeId && p.x === x && p.y === y);
+}
+
+// Tile livre mais próximo de (x,y), determinístico (distância, depois
+// linha, depois coluna) para os dois clientes chegarem ao mesmo tile.
+function pvpTileLivreMaisProximo(x, y, excludeId) {
+    const cx = Math.max(0, Math.min(7, x));
+    const cy = Math.max(0, Math.min(7, y));
+    let melhor = null;
+    for (let ty = 0; ty < 8; ty++) {
+        for (let tx = 0; tx < 8; tx++) {
+            if (!pvpTileLivre(tx, ty, excludeId)) continue;
+            const d = Math.abs(tx - cx) + Math.abs(ty - cy);
+            if (!melhor || d < melhor.d) melhor = { x: tx, y: ty, d };
+        }
+    }
+    return melhor;
+}
+
+// Saneia a posição depois de empurrão/puxão/PA: fora do tabuleiro ou
+// sobre o outro herói vivo → tile livre mais próximo. Retorna true se
+// precisou mover.
+function pvpSanearPosicao(p, outro) {
+    if (!p) return false;
+    const fora = p.x < 0 || p.x > 7 || p.y < 0 || p.y > 7;
+    const sobreposto = outro && !outro.dead && !p.dead && p.x === outro.x && p.y === outro.y;
+    if (!fora && !sobreposto) return false;
+    if (p.dead) {
+        p.x = Math.max(0, Math.min(7, p.x));
+        p.y = Math.max(0, Math.min(7, p.y));
+        return fora;
+    }
+    const destino = pvpTileLivreMaisProximo(p.x, p.y, p.id);
+    if (!destino) return false;
+    p.x = destino.x;
+    p.y = destino.y;
+    return true;
+}
+
+// Roda fn como se fosse modo história: as camadas de história têm
+// guarda anti-PvP (`if (_pvpMode) return`) e exigem _storyMode, então
+// PA/Selo Divino só funcionam com _pvpMode suspenso + _storyMode ligado
+// durante a chamada. Restaura sempre, mesmo com exceção.
+function pvpComModoHistoria(fn) {
+    const prevStory = window._storyMode;
+    const prevPvp = window._pvpMode;
+    window._storyMode = true;
+    window._pvpMode = false;
+    try {
+        return fn();
+    } finally {
+        window._storyMode = prevStory;
+        window._pvpMode = prevPvp;
+    }
+}
+
+async function pvpComModoHistoriaAsync(fn) {
+    const prevStory = window._storyMode;
+    const prevPvp = window._pvpMode;
+    window._storyMode = true;
+    window._pvpMode = false;
+    try {
+        return await fn();
+    } finally {
+        window._storyMode = prevStory;
+        window._pvpMode = prevPvp;
+    }
+}
+
+// Bônus de Selo Divino (heróis divinos) do MEU save. seloDivinoBonusStats
+// não tem trava de modo; quem tem é seloDivinoLiderAtivo (exclui PvP),
+// por isso Caipora/Sumé são chamados via pvpComModoHistoria.
+function pvpBonusDivino(classe) {
+    try {
+        if (typeof window.seloDivinoBonusStats === 'function') {
+            const b = window.seloDivinoBonusStats(classe) || {};
+            return { hp: Number(b.hp) || 0, atk: Number(b.atk) || 0 };
+        }
+    } catch (e) {}
+    return { hp: 0, atk: 0 };
+}
+
+function pvpSeloLiderAtivo(classe) {
+    try {
+        if (typeof window.seloDivinoLiderAtivo !== 'function') return false;
+        return pvpComModoHistoria(() => window.seloDivinoLiderAtivo(classe));
+    } catch (e) {
+        return false;
+    }
+}
+
+// Multiplicador de passiva do atacante, avaliado no INÍCIO da ação
+// (mesmo timing do wrapper de executeAction da história):
+//   • Curupira adjacente ao alvo → 1,5×
+//   • Kianumanka com alvo em tile de FOGO → 1,5×
+function pvpPassivaAtacante(active, target) {
+    if (!active || !target || target.dead) return { mult: 1, nome: null };
+    if (active.class === 'Curupira' && pvpDistancia(active, target) <= 1) {
+        return { mult: 1.5, nome: 'Instinto Selvagem' };
+    }
+    if (active.class === 'Kianumanka-Manã' && grid[target.y * 8 + target.x] === 'FOGO') {
+        return { mult: 1.5, nome: 'Chama Ancestral' };
+    }
+    return { mult: 1, nome: null };
+}
+
+// Amuleto equipado resolvido NA HORA via getAmuletById: é assim que o
+// encanto temático (tier Encantado) entra — o wrapper de
+// encantos-tematicos.js reescreve efeito/tier na leitura.
+function pvpAmuletoEquipado(player) {
+    try {
+        if (typeof getHeroEquipment === 'function' && typeof getAmuletById === 'function') {
+            const eq = getHeroEquipment(player.class);
+            if (eq?.amuleto) {
+                const a = getAmuletById(eq.amuleto);
+                if (a) return a;
+            }
+        }
+    } catch (e) {}
+    return player.equippedAmulet || null;
+}
+
+// Prepara os stats LOCAIS do meu herói (nível + equipamento/encanto +
+// Selo Divino) uma única vez. O adversário nunca é recalculado com o
+// meu save: os stats dele vêm do retrato que o cliente dele publicou.
+function pvpPrepararStatsLocais(p, preservarHp) {
+    const heroData = (typeof STORY_HERO_CLASSES !== 'undefined')
+        ? STORY_HERO_CLASSES[p.class] : null;
+    p.element = heroData?.element
+        || (typeof getSaveElement === 'function' ? getSaveElement() : null)
+        || p.element || 'FOGO';
+
+    const hpAntes = p.hp;
+    p.maxHp = heroData?.hp || p.maxHp || 16;
+    p.bonusAtk = 0;
+
+    // Equipamento (arma/amuleto, já com encanto via getWeaponById/
+    // getAmuletById dentro do applyHeroEquipment) entra em bonusAtk/maxHp.
+    if (typeof applyHeroEquipment === 'function') {
+        try { applyHeroEquipment(p); } catch (e) {}
+    }
+    p.equipApplied = true;
+
+    // Nível: HP entra no maxHp; ATK de nível é somado no executor
+    // (mesma composição de hoje, sem duplicar em bonusAtk).
+    if (typeof getHeroBonusFromLevel === 'function') {
+        const b = getHeroBonusFromLevel(p.class) || {};
+        if (b.hp > 0) p.maxHp += b.hp;
+    }
+    p.levelBonusApplied = true;
+
+    // Selo Divino: HP entra no maxHp; ATK é somado no executor.
+    const divino = pvpBonusDivino(p.class);
+    p.divinoHp = divino.hp;
+    p.divinoAtk = divino.atk;
+    if (divino.hp > 0) p.maxHp += divino.hp;
+
+    p.hp = preservarHp
+        ? Math.max(0, Math.min(p.maxHp, hpAntes ?? p.maxHp))
+        : p.maxHp;
+    p.statsPublicados = true;
+
+    const amuleto = pvpAmuletoEquipado(p);
+    if (amuleto) p.equippedAmulet = amuleto;
+
+    pvpLog('Stats locais:', p.class, '| HP', p.hp + '/' + p.maxHp,
+        '| bonusAtk', p.bonusAtk, '| divino', divino.hp + 'HP/' + divino.atk + 'ATK',
+        '| elemento', p.element);
+    return p;
 }
 
 // =================================================================
@@ -258,6 +609,13 @@ function pvpModalAceitar(room) {
 let pvpPainelUnsubs = [];
 
 function pvpAbrirPainel() {
+    if (window._pvpMode && pvpPartidaConcluida) {
+        // NOVO DUELO a partir da tela final: encerra a partida anterior
+        // (flags/banner/listener/overlay) antes de abrir o painel,
+        // senao o estado PvP vazava para a proxima tela (ato solo).
+        Promise.resolve(window.pvpSairParaAldeia()).then(() => pvpAbrirPainel());
+        return;
+    }
     if (!pvpUser) { pvpInit().then(ok => { if (ok) pvpAbrirPainel(); }); return; }
 
     const old = document.getElementById('pvpPainel');
@@ -446,6 +804,8 @@ async function pvpCriarSala() {
         if (!aposta) return;
 
         // Estado
+        // v267: limpa resquicio de raid/coop/evento antes do PvP.
+        if (typeof window._limparOnlineResidual === 'function') window._limparOnlineResidual('pvp');
         window._pvpMode = true;
         pvpRole = 'criador';
         pvpRoomId = null;
@@ -521,6 +881,8 @@ async function pvpCriarSalaNoFirestore(aposta) {
             heroi: heroData?.displayName || pvpMeuHeroClass,
             heroiClass: pvpMeuHeroClass,
             saveName: STORY_CURRENT_SAVE_NAME,
+            heroiElemento: pvpElemHeroiLocal(pvpMeuHeroClass),
+            saveElemento: pvpElemSaveLocal(),
         },
         oponente: null,
         estadoJogo: {
@@ -562,6 +924,9 @@ async function pvpEntrarSala(roomId) {
 
         if (room.criador?.uid === pvpUser.uid) { uiAviso('Você não pode entrar na sua própria sala.'); return; }
         if (room.oponente?.uid) { uiAviso('Sala já tem oponente.'); return; }
+        if (room.status === 'concluida' || room.status === 'cancelada') {
+            uiAviso('Esta partida já foi concluída.'); return;
+        }
 
         const meuHeroClass = (STORY_PROGRESS.selectedHeroes || ['Tupa'])[0];
         const meuHeroData = STORY_HERO_CLASSES[meuHeroClass];
@@ -571,20 +936,45 @@ async function pvpEntrarSala(roomId) {
         const aceitou = await pvpModalAceitar(room);
         if (!aceitou) return;
 
+        // Publica MEUS stats reais (nível/equipamento/encanto/divino)
+        // no retrato: sem isso o criador joga o 1º turno contra o HP
+        // placeholder que ele mesmo criou, e os clientes dessincronizam.
+        const placeholder = room.estadoJogo?.players?.[1] || {};
+        const meuPlayer = pvpPrepararStatsLocais({
+            id: 1,
+            x: placeholder.x ?? 4, y: placeholder.y ?? 0,
+            hp: meuHeroData.hp || 16, maxHp: meuHeroData.hp || 16,
+            class: meuHeroClass, element: meuHeroData.element || 'FOGO',
+            name: meuNome, skillUsed: false, dead: false, bonusAtk: 0,
+            placeholder: false,
+        }, false);
+        const playersPublicados = [...(room.estadoJogo?.players || [])];
+        playersPublicados[1] = pvpCapturarJogador(meuPlayer);
+
         try {
             await pvpFbDb.collection(PVP_ROOMS).doc(roomId).update({
                 oponente: {
                     uid: pvpUser.uid, nome: meuNome,
                     heroi: meuHeroData.displayName, heroiClass: meuHeroClass,
                     saveName: STORY_CURRENT_SAVE_NAME,
+                    heroiElemento: pvpElemHeroiLocal(meuHeroClass),
+                    saveElemento: pvpElemSaveLocal(),
                 },
                 status: 'turno_criador',
                 'estadoJogo.turnoDe': 'criador',
+                'estadoJogo.players': playersPublicados,
+                'estadoJogo.ultimaAcao': {
+                    tipo: 'entrada_oponente',
+                    resumo: `${meuNome} entrou`,
+                    em: Date.now(),
+                },
                 atualizadaEm: firebase.firestore.FieldValue.serverTimestamp(),
             });
         } catch (e) { uiAviso('Erro ao entrar: ' + e.message); return; }
 
         // Estado
+        // v267: limpa resquicio de raid/coop/evento antes do PvP.
+        if (typeof window._limparOnlineResidual === 'function') window._limparOnlineResidual('pvp');
         window._pvpMode = true;
         pvpRole = 'oponente';
         pvpRoomId = roomId;
@@ -663,44 +1053,68 @@ function pvpRebuildPlayers() {
 
     players.length = 0;
 
-    players.push({
-        id: 0,
-        x: p0Data.x ?? 3,
-        y: p0Data.y ?? 7,
-        hp: p0Data.hp ?? (STORY_HERO_CLASSES[heroCriador]?.hp || 16),
-        maxHp: p0Data.maxHp ?? (STORY_HERO_CLASSES[heroCriador]?.hp || 16),
-        class: heroCriador,
-        element: p0Data.element || 'FOGO',
-        name: rd.criador?.nome || 'Criador',
-        skillUsed: p0Data.skillUsed || false,
-        dead: p0Data.dead || false,
-        bonusAtk: p0Data.bonusAtk || 0,
-        placeholder: false,
-    });
+    // Retrato é a autoridade. Stats locais (nível/equipamento/encanto/
+    // divino do MEU save) só são calculados para o MEU herói e só
+    // quando o retrato ainda não traz stats publicados (criação da
+    // sala ou sala legada). O adversário NUNCA é recalculado com o
+    // meu save — era isso que dessincronizava HP/ATK entre clientes.
+    const meuIdx = pvpMeuIdx();
+    const partidaEmAndamento = !!(rd.estadoJogo?.turnoDe || rd.status?.startsWith('turno_'));
+    const montar = (i, pData, heroClass, nome, placeholder) => {
+        // Elemento efetivo vem do dono (sala/retrato), nunca do meu save.
+        const _elem = pvpElemResolverDaSala(rd, i, heroClass, pData);
+        const jogador = {
+            id: i,
+            x: pData.x ?? (i === 0 ? 3 : 4),
+            y: pData.y ?? (i === 0 ? 7 : 0),
+            hp: pData.hp ?? (STORY_HERO_CLASSES[heroClass]?.hp || 16),
+            maxHp: pData.maxHp ?? (STORY_HERO_CLASSES[heroClass]?.hp || 16),
+            class: pData.statsPublicados && pData.class ? pData.class : heroClass,
+            element: _elem.elem,
+            _elemSync: _elem.elem,
+            _saveElemSync: _elem.save,
+            name: nome,
+            skillUsed: pData.skillUsed || false,
+            dead: pData.dead || false,
+            bonusAtk: pData.bonusAtk || 0,
+            placeholder: !!placeholder,
+            statsPublicados: !!pData.statsPublicados,
+            divinoHp: pData.divinoHp || 0,
+            divinoAtk: pData.divinoAtk || 0,
+            _negrinhoReviveUsed: !!pData.negrinhoReviveUsado,
+            _abyaEcoUsado: !!pData.abyaEcoUsado,
+        };
+        if (i === meuIdx && !jogador.placeholder) {
+            if (!jogador.statsPublicados) {
+                // Sala nova (eu criando) → HP cheio. Sala legada em
+                // andamento → preserva o HP do retrato, só corrige o teto.
+                pvpPrepararStatsLocais(jogador, partidaEmAndamento);
+            } else {
+                // Stats já publicados: só religa o amuleto (cura de fim
+                // de turno), sem somar bônus de novo.
+                jogador.levelBonusApplied = true;
+                jogador.equipApplied = true;
+                const amuleto = pvpAmuletoEquipado(jogador);
+                if (amuleto) jogador.equippedAmulet = amuleto;
+            }
+        }
+        return jogador;
+    };
 
-    players.push({
-        id: 1,
-        x: p1Data.x ?? 4,
-        y: p1Data.y ?? 0,
-        hp: p1Data.hp ?? (STORY_HERO_CLASSES[heroOponente]?.hp || 16),
-        maxHp: p1Data.maxHp ?? (STORY_HERO_CLASSES[heroOponente]?.hp || 16),
-        class: rd.oponente?.heroiClass || heroOponente,
-        element: p1Data.element || 'FOGO',
-        name: rd.oponente?.nome || 'aguardando...',
-        skillUsed: p1Data.skillUsed || false,
-        dead: p1Data.dead || false,
-        bonusAtk: p1Data.bonusAtk || 0,
-        placeholder: !rd.oponente?.uid,
-    });
+    players.push(montar(0, p0Data, heroCriador, rd.criador?.nome || 'Criador', false));
+    players.push(montar(1, p1Data, rd.oponente?.heroiClass || heroOponente,
+        rd.oponente?.nome || 'aguardando...', !rd.oponente?.uid));
 
-    // Tokens
+    // Tokens — cor alterada (hue) SÓ se os dois heróis forem iguais,
+    // já na criação (a correção tardia do patch V5.0 continua como rede).
+    const mesmoHeroi = players[0].class === players[1].class && !players[1].placeholder;
     const board = document.getElementById('board');
     if (board) {
         board.querySelectorAll('.token').forEach(t => t.remove());
         players.forEach((p, i) => {
             const tok = document.createElement('div');
             tok.id = `tokenP${i}`;
-            tok.className = `token p-hue-${i}`;
+            tok.className = 'token' + (mesmoHeroi ? ` p-hue-${i}` : '');
             if (p.placeholder) tok.classList.add('placeholder');
             if (p.dead) tok.classList.add('dead');
 
@@ -728,6 +1142,10 @@ function pvpRebuildPlayers() {
         rd.estadoJogo.amulets.forEach(a => amulets.push(a));
     }
 
+    // PvP não tem corrupção: limpa resíduo do modo história para os
+    // monitores de purificação não acordarem durante o PA interativo.
+    if (Array.isArray(window._corruptedTiles)) window._corruptedTiles = [];
+
     // ⭐ Sincroniza o "boss" com o adversário (para o bossCard mostrar o adv)
     const advIdx = pvpAdversarioIdx();
     const adv = players[advIdx];
@@ -742,19 +1160,6 @@ function pvpRebuildPlayers() {
 
     window.currentPlayerIdx = pvpMeuIdx();
     window.editingIdx = pvpMeuIdx();
-
-    // Aplica bônus de nível + equipamento
-    players.forEach(p => {
-        if (typeof getHeroBonusFromLevel === 'function') {
-            const b = getHeroBonusFromLevel(p.class) || {};
-            if (b.hp > 0 && !p.levelBonusApplied) {
-                p.maxHp += b.hp; p.hp = p.maxHp; p.levelBonusApplied = true;
-            }
-        }
-        if (typeof applyHeroEquipment === 'function' && !p.equipApplied) {
-            try { applyHeroEquipment(p); p.equipApplied = true; } catch(e) {}
-        }
-    });
 
     pvpRenderTudo();
     pvpAtualizarUI();
@@ -791,6 +1196,7 @@ function pvpRenderTudo() {
 function pvpAtualizarUI() {
     const banner = document.getElementById('pvpBanner');
     if (!banner) return;
+    if (!window._pvpMode) { banner.remove(); return; }
     if (pvpReplayRodando) return;
 
     if (pvpAguardandoOponente) {
@@ -887,11 +1293,7 @@ function pvpCapturarEstado() {
     return {
         grid: [...grid],
         amulets: [...amulets],
-        players: players.map(p => ({
-            id: p.id, x: p.x, y: p.y, hp: p.hp, maxHp: p.maxHp,
-            class: p.class, element: p.element, name: p.name,
-            skillUsed: p.skillUsed, dead: p.dead, bonusAtk: p.bonusAtk || 0,
-        })),
+        players: pvpCapturarJogadores(),
     };
 }
 
@@ -900,7 +1302,7 @@ function pvpCapturarEstado() {
 // =================================================================
 function pvpHandleSelect(idx) {
     if (!window._pvpMode) return;
-    if (pvpPartidaConcluida || pvpReplayRodando) return;
+    if (pvpPartidaConcluida || pvpReplayRodando || pvpContextoAcao) return;
     if (pvpAguardandoOponente) return;
     if (!gameActive || arcadeBossTransition) return;
 
@@ -911,19 +1313,73 @@ function pvpHandleSelect(idx) {
 
     // Solo Sagrado
     if (skillActive) {
-        grid[idx] = p.element;
+        const _elemSkill = pvpElemHeroiLocal(p.class);
+        p.element = _elemSkill;
+        grid[idx] = _elemSkill;
         const tile = document.querySelectorAll('#grid .tile')[idx];
-        if (tile) tile.className = `tile bg-${p.element}`;
+        if (tile) tile.className = `tile bg-${_elemSkill}`;
         p.skillUsed = true;
         skillActive = false;
         document.querySelectorAll('#grid .tile').forEach(t => t.classList.remove('skill-mode'));
         if (typeof addLog === 'function') addLog(`✨ ${window.escapeHtmlEntidades(p.name)} usou SOLO SAGRADO!`);
-        pvpRegistrarEvento({ tipo: 'skill', x: idx % 8, y: Math.floor(idx / 8), em: Date.now() });
+        pvpRegistrarEvento({
+            tipo: 'skill', x: idx % 8, y: Math.floor(idx / 8), elemento: p.element,
+            ator: pvpSnapshot(p), alvo: pvpSnapshot(pvpGetAdversario()), em: Date.now(),
+        });
         pvpAtualizarUI();
         return;
     }
 
     const x = idx % 8, y = Math.floor(idx / 8);
+
+    // ⭐ Selo Divino do Tupã: clique no adversário adjacente empurra
+    // 1 tile (borda/ocupado bloqueia, com desvios laterais como no
+    // _empurrarBoss da história) + 5 de dano. O evento vai junto com
+    // a publicação do fim do turno; se matar, publica na hora.
+    const adv = pvpGetAdversario();
+    if (adv && !adv.dead && !adv.placeholder && x === adv.x && y === adv.y
+        && pvpDistancia(p, adv) === 1
+        && p.class === 'Tupa' && pvpSeloLiderAtivo('Tupa')) {
+        if (window._pvpPushCooldown && Date.now() < window._pvpPushCooldown) return;
+        const dirx = adv.x - p.x, diry = adv.y - p.y;
+        const destinos = [{ x: adv.x + dirx, y: adv.y + diry }];
+        if (dirx !== 0) destinos.push({ x: adv.x, y: adv.y + 1 }, { x: adv.x, y: adv.y - 1 });
+        else destinos.push({ x: adv.x + 1, y: adv.y }, { x: adv.x - 1, y: adv.y });
+        destinos.push({ x: adv.x - dirx, y: adv.y - diry });
+        const destino = destinos.find(d => pvpTileLivre(d.x, d.y, adv.id));
+        if (!destino) {
+            if (typeof addLog === 'function') addLog('⛔ O adversário não tem para onde ser empurrado!');
+            return;
+        }
+        const de = { x: adv.x, y: adv.y };
+        adv.x = destino.x;
+        adv.y = destino.y;
+        window._pvpPushCooldown = Date.now() + 350;
+        path = [];
+        if (typeof renderPath === 'function') renderPath();
+        pvpRegistrarEvento({
+            tipo: 'empurrao', fonte: 'selo_tupa', de, para: { x: adv.x, y: adv.y },
+            ator: pvpSnapshot(p), alvo: pvpSnapshot(adv), em: Date.now(),
+        });
+        if (typeof addLog === 'function') {
+            addLog(`💥 ${window.escapeHtmlEntidades(p.name)} empurrou ${window.escapeHtmlEntidades(adv.name)}!`);
+        }
+        if (typeof spawnFxAt === 'function') {
+            spawnFxAt('impact', 'fx-impact', adv.x, adv.y, { duration: 500 });
+            spawnFxAt('impact', 'fx-impact', de.x, de.y, { duration: 500 });
+        }
+        // Dano do Trovão Divino (passivas defensivas do alvo aplicam).
+        pvpContextoAcao = { active: p, target: adv, mult: 1, fonte: 'empurrao', danoPA: 0, ataquesPA: 0 };
+        try {
+            pvpApplyDmg(adv, 5);
+        } finally {
+            pvpContextoAcao = null;
+        }
+        pvpRenderTudo();
+        pvpHabilitarBotoes();
+        return;
+    }
+
     if (typeof isOccupied === 'function' && isOccupied(x, y, p.id)) return;
     if (x === p.x && y === p.y) return;
 
@@ -956,6 +1412,7 @@ async function pvpExecuteAction() {
     if (!window._pvpMode) return;
     if (pvpPartidaConcluida || pvpReplayRodando) return;
     if (pvpAguardandoOponente) return;
+    if (pvpContextoAcao) return; // já executando (anti clique duplo)
 
     const meuIdx = pvpMeuIdx();
     const active = players[meuIdx];
@@ -964,13 +1421,20 @@ async function pvpExecuteAction() {
 
     pvpLog('executeAction. active =', active.name, '| path =', path?.length);
 
+    // ⚠️ NÃO limpar pvpEventosTurno aqui: Solo Sagrado e empurrão do
+    // Selo já registraram eventos neste turno e eles precisam ir na
+    // publicação. Quem limpa é o pvpPublicarEstado, após publicar.
     if (!path || path.length === 0) {
         pvpLog('Path vazio, passando turno');
+        pvpCuraSumeDivina(active);
+        pvpAplicarCurasFimDeTurno(active);
+        pvpRegistrarEvento({
+            tipo: 'fim', ator: pvpSnapshot(active),
+            alvo: pvpSnapshot(pvpGetAdversario()), em: Date.now(),
+        });
         await pvpPublicarEstado();
         return;
     }
-
-    pvpEventosTurno = [];
 
     try {
         await pvpExecutarAcaoManual(active);
@@ -979,156 +1443,511 @@ async function pvpExecuteAction() {
     }
 }
 
+// Cura do Selo Divino da Sumé no início do turno (tile do elemento).
+function pvpCuraSumeDivina(active) {
+    if (!active || active.class !== 'Sume' || active.dead) return 0;
+    if (!pvpSeloLiderAtivo('Sume')) return 0;
+    if (!active.maxHp || active.hp >= active.maxHp) return 0;
+    if (grid[active.y * 8 + active.x] !== active.element) return 0;
+    const restaurado = Math.min(5, active.maxHp - active.hp);
+    if (restaurado <= 0) return 0;
+    active.hp += restaurado;
+    if (typeof showHealEffect === 'function') showHealEffect(active.x, active.y, restaurado);
+    if (typeof addLog === 'function') {
+        addLog(`✦ ${window.escapeHtmlEntidades(active.name)} recuperou ${restaurado} HP (Bênção Elemental).`);
+    }
+    pvpRegistrarEvento({
+        tipo: 'cura', fonte: 'selo_sume', valor: restaurado,
+        x: active.x, y: active.y,
+        ator: pvpSnapshot(active), alvo: pvpSnapshot(pvpGetAdversario()),
+        em: Date.now(),
+    });
+    return restaurado;
+}
+
+// Curas de fim de turno — mesma regra do coop (coopAplicarCurasFimDeTurno):
+// nível (healPerTurn), Anhanga-Mirim abaixo de 50%, Rudá em tile AR e
+// amuleto healPerTurn com chance por tier. O amuleto é resolvido na
+// hora, então o encanto temático entra no valor e no tier.
+function pvpAplicarCurasFimDeTurno(player) {
+    if (!player || player.dead || player.hp >= player.maxHp) return 0;
+
+    const levelBonus = typeof getHeroBonusFromLevel === 'function'
+        ? (getHeroBonusFromLevel(player.class) || {}) : {};
+    const passive = typeof STORY_HERO_CLASSES !== 'undefined'
+        ? STORY_HERO_CLASSES[player.class]?.passive : null;
+    let cura = Math.max(0, Number(levelBonus.healPerTurn) || 0);
+
+    if ((player.class === 'Anhanga-Mirim' || passive === 'anhanga_mirim_regen')
+        && player.hp < Math.floor(player.maxHp * 0.5)) {
+        cura += 1;
+    }
+    if ((player.class === 'Rudá' || passive === 'ruda_ar_regen')
+        && grid[player.y * 8 + player.x] === 'AR') {
+        cura += 1;
+    }
+
+    const amuleto = pvpAmuletoEquipado(player);
+    const curaAmuletoBase = Number(amuleto?.efeito?.healPerTurn) || 0;
+    if (curaAmuletoBase > 0) {
+        const tier = Number(amuleto?.tier)
+            || (typeof getTierFromUid === 'function'
+                ? getTierFromUid(amuleto?.uid || amuleto?.id) : 0)
+            || 0;
+        const chance = [0.5, 0.6, 0.7][Math.max(0, Math.min(2, tier))];
+        if (Math.random() < chance) cura += curaAmuletoBase;
+    }
+
+    const restaurado = Math.min(cura, player.maxHp - player.hp);
+    if (restaurado <= 0) return 0;
+
+    player.hp += restaurado;
+    if (typeof showHealEffect === 'function') showHealEffect(player.x, player.y, restaurado);
+    if (typeof updateHeroCard === 'function') updateHeroCard();
+    if (typeof updateVisuals === 'function') updateVisuals();
+    if (typeof addLog === 'function') {
+        addLog(`💚 ${window.escapeHtmlEntidades(player.name)} recuperou ${restaurado} HP no fim do turno.`);
+    }
+    pvpRegistrarEvento({
+        tipo: 'cura', fonte: 'fim_turno', valor: restaurado,
+        x: player.x, y: player.y,
+        ator: pvpSnapshot(player), alvo: pvpSnapshot(pvpGetAdversario()),
+        em: Date.now(),
+    });
+    return restaurado;
+}
+
+// =================================================================
+// PA (Poder Ancestral) dos 27 heróis no adversário
+// -----------------------------------------------------------------
+// Usa a cadeia da história (triggerBravelyChain) com _storyMode
+// temporário e _pvpMode suspenso — sem isso as guardas anti-PvP
+// desviam para o PA simplificado antigo e os 24 heróis novos não
+// dão o dano de área. Todo dano da cadeia é roteado de applyDmg
+// para pvpApplyDmg (passivas + evento + morte), nunca para o
+// applyDmg da história (que trata o alvo como boss).
+// =================================================================
+async function pvpExecutarPA(active, target, totalAtk) {
+    const heroData = (typeof STORY_HERO_CLASSES !== 'undefined')
+        ? STORY_HERO_CLASSES[active.class] : null;
+    const paKey = heroData?.paKey || null;
+
+    const atorDe = { x: active.x, y: active.y };
+    const alvoDe = { x: target.x, y: target.y };
+    const hpAtorAntes = active.hp;
+    const hpAlvoAntes = target.hp;
+    const gridAntes = [...grid];
+
+    // Evento entra ANTES do PA (ordem certa no replay: animação →
+    // dano) e é preenchido ao final, antes da publicação.
+    const evBravely = pvpRegistrarEvento({
+        tipo: 'bravely', heroClass: active.class, paKey,
+        atorDe, alvoDe, em: Date.now(),
+    });
+
+    if (pvpContextoAcao) {
+        pvpContextoAcao.fonte = 'pa';
+        pvpContextoAcao.danoPA = 0;
+        pvpContextoAcao.ataquesPA = 0;
+        pvpContextoAcao.reviveuPA = false;
+    }
+    active.totalAtk = totalAtk; // Pajé Anhanguera dobra usando totalAtk
+
+    // "boss" espelha o adversário para código de PA que lê o global.
+    boss.x = target.x; boss.y = target.y;
+    boss.hp = target.hp; boss.maxHp = target.maxHp;
+    boss.dead = target.dead; boss.type = target.class;
+
+    // Curupira/Rudá escolhem tiles por clique; os demais PAs não
+    // podem receber clique no meio da animação.
+    const paInterativo = paKey === 'curupira_chuva_flechas' || paKey === 'ruda_flecha_amor';
+    const gridEl = document.getElementById('grid');
+    if (gridEl && !paInterativo) gridEl.style.pointerEvents = 'none';
+
+    const prevApplyDmg = window.applyDmg;
+    window.applyDmg = function (t, amt) {
+        if (t === target || t === active) return pvpApplyDmg(t, amt);
+        if (typeof boss !== 'undefined' && t === boss) return pvpApplyDmg(target, amt);
+        return 0;
+    };
+    try {
+        if (typeof showBravelyAnimation === 'function') {
+            await showBravelyAnimation(active.class);
+        }
+        if (typeof triggerBravelyChain === 'function') {
+            await pvpComModoHistoriaAsync(() => triggerBravelyChain(active, target, totalAtk));
+        }
+    } catch (e) {
+        console.error('[pvp] Erro no PA:', e);
+    } finally {
+        window.applyDmg = prevApplyDmg;
+        if (gridEl) gridEl.style.pointerEvents = '';
+        if (pvpContextoAcao) pvpContextoAcao.fonte = 'ataque';
+    }
+
+    // Empurrão/puxão do PA move o adversário direto (Matinta joga pra
+    // borda, Caboclo puxa, Mbaraká salta...). Borda/ocupado bloqueia:
+    // se caiu fora do tabuleiro ou sobre o atacante, vai pro tile
+    // livre mais próximo — posição final vai no evento e no retrato.
+    const alvoSaneado = pvpSanearPosicao(target, active);
+    const atorSaneado = pvpSanearPosicao(active, target);
+
+    // PA de cura (Negrinho/Sumé/Mãe da Mata...) cura "aliados" em área;
+    // no PvP o adversário NÃO pode ser curado pelo meu PA. Trava o HP
+    // dele no máximo em (HP de antes − dano do PA), exceto se reviveu.
+    const danoPA = pvpContextoAcao?.danoPA || 0;
+    if (!target.dead && !(pvpContextoAcao && pvpContextoAcao.reviveuPA)) {
+        const teto = hpAlvoAntes - danoPA;
+        if (target.hp > teto) target.hp = Math.max(1, teto);
+    }
+
+    // Tiles convertidos pelo PA (diff do grid) para o replay.
+    const tiles = [];
+    for (let i = 0; i < 64; i++) {
+        if (grid[i] !== gridAntes[i]) tiles.push({ idx: i, elemento: grid[i] });
+    }
+
+    if (evBravely) {
+        evBravely.atorPara = { x: active.x, y: active.y };
+        evBravely.alvoPara = { x: target.x, y: target.y };
+        evBravely.empurrou = alvoDe.x !== target.x || alvoDe.y !== target.y;
+        evBravely.saneado = !!(alvoSaneado || atorSaneado);
+        evBravely.dmg = danoPA;
+        evBravely.damageCaptured = (pvpContextoAcao?.ataquesPA || 0) > 0;
+        evBravely.curaAtor = Math.max(0, active.hp - hpAtorAntes);
+        evBravely.tiles = tiles;
+        evBravely.ator = pvpSnapshot(active);
+        evBravely.alvo = pvpSnapshot(target);
+    }
+
+    pvpLog('PA:', active.class, paKey, '| dano no adv:', danoPA,
+        '| adv', alvoDe, '→', { x: target.x, y: target.y },
+        '| tiles convertidos:', tiles.length);
+    pvpRenderTudo();
+}
+
 async function pvpExecutarAcaoManual(active) {
-    // ⭐ O alvo é o adv
     const advIdx = pvpAdversarioIdx();
     const target = players[advIdx];
-
     if (!target) { pvpLog('Sem alvo.'); return; }
 
     const info = CLASS_DB[active.class] || { atk: 2, min: 0 };
     const heroData = STORY_HERO_CLASSES[active.class] || { role: 'Guerreiro' };
     const usedPath = [...path];
-    const threshold = parseInt(document.getElementById('bravely_tiles')?.value) || 9;
-    const isBravely = usedPath.length >= threshold;
 
-    // Formas
-    let skillAtkBonus = 0;
-    const shape = (typeof detectShape === 'function') ? detectShape(usedPath) : null;
-    if (shape && RANKING.shapes[shape] !== undefined) RANKING.shapes[shape]++;
-    if (shape) {
-        if (shape === "LINHA") { skillAtkBonus = 2; active.hp = Math.min(active.maxHp, active.hp + 1); if (typeof showHealEffect === 'function') showHealEffect(active.x, active.y, 1); }
-        if (shape === "L") { active.hp = Math.min(active.maxHp, active.hp + 2); if (typeof showHealEffect === 'function') showHealEffect(active.x, active.y, 2); }
-        if (shape === "ZIGZAG") skillAtkBonus = 3;
-        if (shape === "QUADRADO") active.skillUsed = false;
-    }
-
-    // Bônus de nível + arma
-    let levelBonus = { atk: 0 };
+    // Bônus de nível como no coop: forma, range, threshold de PA e
+    // elemento — direto no cálculo, sem mutar CLASS_DB/DOM (o patch
+    // V36.3 fazia isso por fora e foi aposentado).
+    let levelBonus = { atk: 0, formAtk: 0, paAtk: 0 };
     if (typeof getHeroBonusFromLevel === 'function') {
         levelBonus = getHeroBonusFromLevel(active.class) || levelBonus;
     }
+    const minTiles = Math.max(0, (info.min || 0) + (levelBonus.range || 0));
+    const baseThreshold = parseInt(document.getElementById('bravely_tiles')?.value) || 9;
+    const threshold = Math.max(3, baseThreshold + (levelBonus.paThreshold || 0));
+    const isBravely = usedPath.length >= threshold;
 
-    let weaponElementBonus = 0;
-    if (typeof getHeroEquipment === 'function' && typeof getWeaponById === 'function') {
-        const eq = getHeroEquipment(active.class);
-        if (eq?.arma && usedPath.length > 0) {
-            const w = getWeaponById(eq.arma);
-            if (w) {
-                const tileEl = grid[usedPath[0]];
-                if (w.elemento === 'ANY') {
-                    if (tileEl === active.element) weaponElementBonus = w.elementoBonus || 0;
-                } else if (tileEl === w.elemento) {
-                    weaponElementBonus = w.elementoBonus || 0;
+    // Passiva do atacante avaliada no início da ação (história).
+    const passiva = pvpPassivaAtacante(active, target);
+    pvpContextoAcao = {
+        active, target, mult: passiva.mult, fonte: 'ataque',
+        executor: true, danoPA: 0, ataquesPA: 0, reviveuPA: false,
+        mortePendente: null,
+    };
+    if (passiva.nome && typeof addLog === 'function') addLog(`⭐ ${passiva.nome}!`);
+
+    const btnPlay = document.getElementById('btnPlay');
+    const btnSkill = document.getElementById('btnSkill');
+    if (btnPlay) btnPlay.disabled = true;
+    if (btnSkill) btnSkill.disabled = true;
+
+    try {
+        pvpCuraSumeDivina(active);
+
+        // Formas
+        let skillAtkBonus = 0;
+        const shape = (typeof detectShape === 'function') ? detectShape(usedPath) : null;
+        if (shape && RANKING.shapes[shape] !== undefined) RANKING.shapes[shape]++;
+        if (shape) {
+            if (shape === "LINHA") { skillAtkBonus = 2; }
+            if (shape === "ZIGZAG") skillAtkBonus = 3;
+            if (shape === "QUADRADO") active.skillUsed = false;
+            const curaForma = shape === "LINHA" ? 1 : shape === "L" ? 2 : 0;
+            if (curaForma > 0 && !active.dead) {
+                const restaurado = Math.min(curaForma, active.maxHp - active.hp);
+                if (restaurado > 0) {
+                    active.hp += restaurado;
+                    if (typeof showHealEffect === 'function') showHealEffect(active.x, active.y, restaurado);
+                    pvpRegistrarEvento({
+                        tipo: 'cura', fonte: 'forma_' + shape, valor: restaurado,
+                        x: active.x, y: active.y,
+                        ator: pvpSnapshot(active), alvo: pvpSnapshot(target),
+                        em: Date.now(),
+                    });
                 }
             }
         }
-    }
 
-    const titleAtkBonus = active.titleBonus?.ATK || 0;
-    const tileBonus = (usedPath.length > 0 && grid[usedPath[0]] === active.element) ? 1 : 0;
-    const totalAtk = info.atk + (active.bonusAtk || 0) + (levelBonus.atk || 0) + tileBonus + skillAtkBonus + titleAtkBonus + weaponElementBonus;
+        // Elemento efetivo do meu herói (amuleto incluso), sincronizado
+        // para o retrato; tile/arma ANY comparam com ele, não com o
+        // element que o updateHeroCard possa ter recalculado.
+        const _elemAtivo = pvpElemHeroiLocal(active.class);
+        active.element = _elemAtivo;
+        active._elemSync = _elemAtivo;
+        active._saveElemSync = pvpElemSaveLocal();
 
-    pvpLog('Ação:', active.name, '| totalAtk:', totalAtk, '| role:', heroData.role);
-
-    pvpRegistrarEvento({ tipo: 'preparar', atk: totalAtk, em: Date.now() });
-
-    if (heroData.role === 'Guerreiro') {
-        // ⭐ Guerreiro: ataca só adjacente
-        const dealDmg = () => {
-            if (target.dead) return;
-            if ((Math.abs(active.x - target.x) + Math.abs(active.y - target.y)) <= 1) {
-                if (typeof playSfx === 'function') playSfx('atkg');
-                pvpApplyDmg(target, totalAtk);
-                if (typeof spawnSwordEffect === 'function') spawnSwordEffect(target.x, target.y);
-                pvpRegistrarEvento({ tipo: 'attack', dmg: totalAtk, alvoX: target.x, alvoY: target.y, em: Date.now() });
+        // Arma: elementoBonus lido na hora (encanto temático incluso).
+        let weaponElementBonus = 0;
+        if (typeof getHeroEquipment === 'function' && typeof getWeaponById === 'function') {
+            const eq = getHeroEquipment(active.class);
+            if (eq?.arma && usedPath.length > 0) {
+                const w = getWeaponById(eq.arma);
+                if (w) {
+                    const tileEl = grid[usedPath[0]];
+                    if (w.elemento === 'ANY') {
+                        if (tileEl === _elemAtivo) weaponElementBonus = w.elementoBonus || 0;
+                    } else if (tileEl === w.elemento) {
+                        weaponElementBonus = w.elementoBonus || 0;
+                    }
+                }
             }
+        }
+
+        const titleAtkBonus = active.titleBonus?.ATK || 0;
+        const tileBonus = (usedPath.length > 0 && grid[usedPath[0]] === _elemAtivo) ? 1 : 0;
+        const formAtkBonus = shape ? (levelBonus.formAtk || 0) : 0;
+        const elementAtkBonus = (usedPath.length > 0 && grid[usedPath[0]] === _elemAtivo)
+            ? (levelBonus.bonusElemento || 0) : 0;
+        const divinoAtk = pvpBonusDivino(active.class).atk;
+        // +1 de ATK: heroi do elemento do jogador (sem debuff).
+        const jogadorElemBonus = pvpElemBonusJogador(active);
+        const totalAtk = info.atk + (active.bonusAtk || 0) + (levelBonus.atk || 0)
+            + tileBonus + skillAtkBonus + formAtkBonus + elementAtkBonus
+            + titleAtkBonus + weaponElementBonus + divinoAtk + jogadorElemBonus;
+
+        pvpLog('Ação:', active.name, '| totalAtk:', totalAtk, '| role:', heroData.role,
+            '| minTiles:', minTiles, '| threshold:', threshold, '| passiva:', passiva.nome);
+
+        pvpRegistrarEvento({
+            tipo: 'preparar', atk: totalAtk, forma: shape,
+            ator: pvpSnapshot(active), alvo: pvpSnapshot(target), em: Date.now(),
+        });
+
+        const moverPara = async (idx) => {
+            active.x = idx % 8;
+            active.y = Math.floor(idx / 8);
+            const bonusAntes = active.bonusAtk || 0;
+            if (typeof checkAmulet === 'function') checkAmulet(active, active.x, active.y);
+            pvpRegistrarEvento({
+                tipo: 'move', x: active.x, y: active.y,
+                ator: pvpSnapshot(active), alvo: pvpSnapshot(target), em: Date.now(),
+            });
+            if ((active.bonusAtk || 0) !== bonusAntes) {
+                pvpRegistrarEvento({
+                    tipo: 'amulet', x: active.x, y: active.y,
+                    ator: pvpSnapshot(active), alvo: pvpSnapshot(target), em: Date.now(),
+                });
+            }
+            pvpRenderTudo();
         };
-        dealDmg();
-        for (const idx of usedPath) {
-            active.x = idx % 8;
-            active.y = Math.floor(idx / 8);
-            pvpRegistrarEvento({ tipo: 'move', x: active.x, y: active.y, em: Date.now() });
-            if (typeof checkAmulet === 'function') checkAmulet(active, active.x, active.y);
-            pvpRenderTudo();
-            if (typeof isOccupied === 'function' && isOccupied(active.x, active.y, active.id)) break;
+
+        if (heroData.role === 'Guerreiro') {
+            const dealDmg = () => {
+                if (target.dead) return;
+                if (pvpDistancia(active, target) <= 1) {
+                    if (typeof playSfx === 'function') playSfx('atkg');
+                    pvpApplyDmg(target, totalAtk);
+                    if (typeof spawnSwordEffect === 'function') spawnSwordEffect(target.x, target.y);
+                }
+            };
             dealDmg();
-            await pvpSleep(120);
-        }
-    } else {
-        // ⭐ Mago/Arqueiro: só ataca se usedPath >= info.min
-        for (const idx of usedPath) {
-            active.x = idx % 8;
-            active.y = Math.floor(idx / 8);
-            pvpRegistrarEvento({ tipo: 'move', x: active.x, y: active.y, em: Date.now() });
-            if (typeof checkAmulet === 'function') checkAmulet(active, active.x, active.y);
-            pvpRenderTudo();
-            if (typeof isOccupied === 'function' && isOccupied(active.x, active.y, active.id)) break;
-            await pvpSleep(100);
-        }
-        if (usedPath.length >= (info.min || 0) && !target.dead) {
-            const extra = usedPath.length - (info.min || 0);
-            if (heroData.role === 'Arqueiro') {
-                if (typeof spawnArrowProjectile === 'function') await spawnArrowProjectile(active, target);
-                if (typeof playSfx === 'function') playSfx('atka');
-            } else {
-                if (typeof spawnProjectile === 'function') await spawnProjectile(active, target, 'Magic');
-                if (typeof playSfx === 'function') playSfx('atkm');
+            for (const idx of usedPath) {
+                await moverPara(idx);
+                if (typeof isOccupied === 'function' && isOccupied(active.x, active.y, active.id)) break;
+                dealDmg();
+                await pvpSleep(120);
             }
-            pvpApplyDmg(target, totalAtk + extra);
-            // ⭐ V227 — Caipora: 30% de chance de um SEGUNDO ataque base.
-            if (typeof window.seloDivinoAtaqueExtra === 'function') {
-                window.seloDivinoAtaqueExtra(active, target, totalAtk + extra, pvpApplyDmg);
+        } else {
+            for (const idx of usedPath) {
+                await moverPara(idx);
+                if (typeof isOccupied === 'function' && isOccupied(active.x, active.y, active.id)) break;
+                await pvpSleep(100);
             }
-            pvpRegistrarEvento({ tipo: 'attack', dmg: totalAtk + extra, alvoX: target.x, alvoY: target.y, em: Date.now() });
+            if (usedPath.length >= minTiles && !target.dead) {
+                const extra = usedPath.length - minTiles;
+                if (heroData.role === 'Arqueiro') {
+                    if (typeof spawnArrowProjectile === 'function') await spawnArrowProjectile(active, target);
+                    if (typeof playSfx === 'function') playSfx('atka');
+                } else {
+                    if (typeof spawnProjectile === 'function') await spawnProjectile(active, target, 'Magic');
+                    if (typeof playSfx === 'function') playSfx('atkm');
+                }
+                pvpApplyDmg(target, totalAtk + extra);
+                // Caipora Selo Divino: 30% de segundo ataque. O gate de
+                // modo do herois-divinos.js exclui PvP, então chama em
+                // modo história temporário; o dano volta por pvpApplyDmg.
+                if (typeof window.seloDivinoAtaqueExtra === 'function' && !target.dead) {
+                    pvpContextoAcao.fonte = 'selo_caipora';
+                    try {
+                        pvpComModoHistoria(() =>
+                            window.seloDivinoAtaqueExtra(active, target, totalAtk + extra, pvpApplyDmg));
+                    } finally {
+                        pvpContextoAcao.fonte = 'ataque';
+                    }
+                }
+            }
         }
-    }
 
-    usedPath.forEach(idx => {
-        const gridEl = document.getElementById('grid');
-        if (gridEl.childNodes[idx] && typeof createTile === 'function') {
-            gridEl.replaceChild(createTile(idx), gridEl.childNodes[idx]);
+        usedPath.forEach(idx => {
+            const gridEl = document.getElementById('grid');
+            if (gridEl?.childNodes[idx] && typeof createTile === 'function') {
+                gridEl.replaceChild(createTile(idx), gridEl.childNodes[idx]);
+            }
+        });
+
+        // PA só com adversário vivo: se o dano básico matou, a partida
+        // acabou — publicar o desfecho com os eventos completos.
+        if (isBravely && !target.dead && !active.dead) {
+            await pvpExecutarPA(active, target, totalAtk);
         }
-    });
 
-    if (isBravely) {
-        if (typeof showBravelyAnimation === 'function') await showBravelyAnimation(active.class);
-        if (typeof triggerBravelyChain === 'function') await triggerBravelyChain(active, target, totalAtk);
-        pvpRegistrarEvento({ tipo: 'bravely', em: Date.now() });
+        pvpAplicarCurasFimDeTurno(active);
+
+        path = [];
+        if (typeof renderPath === 'function') renderPath();
+        RANKING.turns++;
+        pvpRegistrarEvento({
+            tipo: 'fim',
+            tilesUsados: usedPath.map(idx => ({ idx, elemento: grid[idx] })),
+            ator: pvpSnapshot(active), alvo: pvpSnapshot(target), em: Date.now(),
+        });
+
+        const morte = pvpContextoAcao.mortePendente;
+        pvpContextoAcao = null;
+        if (morte === 'vitoria' && typeof window.pvpProcessarVitoria === 'function') {
+            await window.pvpProcessarVitoria();
+        } else if (morte === 'derrota') {
+            await pvpProcessarMinhaMorte();
+        } else {
+            await pvpPublicarEstado();
+        }
+    } finally {
+        pvpContextoAcao = null;
     }
-
-    path = [];
-    if (typeof renderPath === 'function') renderPath();
-    RANKING.turns++;
-    pvpRegistrarEvento({ tipo: 'fim', em: Date.now() });
-
-    await pvpPublicarEstado();
 }
 
 // =================================================================
 // 14. APLICAR DANO
+// -----------------------------------------------------------------
+// Único caminho de dano no PvP (ataque, PA roteado, Selo, empurrão).
+// Aplica passivas, registra o evento com snapshot (replay NÃO
+// recalcula nada: só mostra o HP/posição que vieram no evento) e
+// trata revive/morte. Retorna o dano final aplicado.
 // =================================================================
 function pvpApplyDmg(t, amt) {
-    if (!t || t.dead) return;
+    if (!t || t.dead) return 0;
+    amt = Math.max(0, Math.floor(Number(amt) || 0));
+    if (amt <= 0) return 0;
+
+    const ctx = pvpContextoAcao;
+    const atacante = ctx?.active || players[pvpMeuIdx()];
+
+    // Passiva do atacante (Curupira/Kianumanka 1,5×) — só contra o
+    // adversário, nunca em dano no próprio herói.
+    if (ctx && ctx.mult > 1 && t === ctx.target && atacante !== t) {
+        amt = Math.floor(amt * ctx.mult);
+    }
+    // Passivas defensivas do alvo (mínimo 1, como na história):
+    //   • Tupinambá: −1 em todo dano recebido
+    //   • Matinta Pereira adjacente ao atacante: Aura de Medo −1
+    if (t.class === 'Tupinambá') amt = Math.max(1, amt - 1);
+    if (t.class === 'Matinta Pereira' && atacante && atacante !== t
+        && pvpDistancia(atacante, t) <= 1) {
+        amt = Math.max(1, amt - 1);
+    }
+
+    // Elemental 30/30 por último, sobre o dano final já com passivas,
+    // uma vez, no cliente autoritativo (replay nunca recalcula).
+    amt = pvpElemAplicarDano(t, amt);
+
+    const hpAntes = t.hp;
     t.hp = Math.max(0, t.hp - amt);
     if (typeof showDmgEffect === 'function') showDmgEffect(t.x, t.y, amt);
 
+    // Revive de passiva: rolagem só aqui, no cliente de quem joga.
+    // O resultado vai no evento/retrato — o outro cliente não rola.
+    let reviveu = null;
     if (t.hp <= 0) {
-        t.dead = true;
+        if (t.class === 'Negrinho do Pastoreio' && !t._negrinhoReviveUsed
+            && Math.random() < 0.5) {
+            t._negrinhoReviveUsed = true;
+            reviveu = 'negrinho_revive';
+        } else if (t.class === 'Abya' && !t._abyaEcoUsado
+            && Math.random() < 0.6) {
+            t._abyaEcoUsado = true;
+            reviveu = 'abya_eco';
+        }
+        if (reviveu) {
+            t.hp = 1;
+            t.dead = false;
+            if (ctx && ctx.fonte === 'pa') ctx.reviveuPA = true;
+        } else {
+            t.dead = true;
+        }
+    }
+
+    if (ctx && ctx.fonte === 'pa' && t === ctx.target) {
+        ctx.danoPA = (ctx.danoPA || 0) + amt;
+        ctx.ataquesPA = (ctx.ataquesPA || 0) + 1;
+    }
+
+    pvpRegistrarEvento({
+        tipo: 'attack', fonte: ctx?.fonte || 'ataque', dmg: amt,
+        alvoX: t.x, alvoY: t.y, alvoId: t.id,
+        hpAntes, hpDepois: t.hp, morreu: !!t.dead,
+        ator: pvpSnapshot(atacante), alvo: pvpSnapshot(t), em: Date.now(),
+    });
+
+    if (reviveu) {
+        if (typeof showHealEffect === 'function') showHealEffect(t.x, t.y, 1);
+        if (typeof addLog === 'function') {
+            addLog(t.class === 'Abya'
+                ? '🌟 Abya: ECO ANCESTRAL — sobreviveu com 1 HP!'
+                : '💚 Negrinho do Pastoreio reviveu com 1 HP!');
+        }
+        pvpRegistrarEvento({
+            tipo: 'revive', passiva: reviveu, x: t.x, y: t.y,
+            ator: pvpSnapshot(atacante), alvo: pvpSnapshot(t), em: Date.now(),
+        });
+    }
+
+    if (t.dead) {
         const tok = document.getElementById(`tokenP${t.id}`);
         if (tok) tok.classList.add('dead');
 
-        // ⭐ Se EU morri, publico minha morte (o outro venceu)
         const meuIdx = pvpMeuIdx();
-        if (t.id === meuIdx) {
-            pvpLog('EU morri. Publicando derrota...');
-            pvpProcessarMinhaMorte();
+        const advIdx = pvpAdversarioIdx();
+        const desfecho = t.id === advIdx ? 'vitoria' : t.id === meuIdx ? 'derrota' : null;
+        if (desfecho) {
+            // Dentro do executor, a publicação espera o fim da ação
+            // para os eventos irem completos; fora dele, publica já.
+            // (pvpPartidaConcluida só liga dentro de processar*, que
+            // tem guard contra publicação dupla.)
+            if (ctx && ctx.executor) {
+                ctx.mortePendente = desfecho;
+            } else if (desfecho === 'vitoria'
+                && typeof window.pvpProcessarVitoria === 'function') {
+                window.pvpProcessarVitoria();
+            } else if (desfecho === 'derrota') {
+                pvpProcessarMinhaMorte();
+            }
         }
     }
 
     if (typeof updateVisuals === 'function') updateVisuals();
     if (typeof updateHeroCard === 'function') updateHeroCard();
     pvpRenderTudo();
+    return amt;
 }
 
 // =================================================================
@@ -1150,13 +1969,18 @@ async function pvpProcessarMinhaMorte() {
                 status: 'concluida',
                 vencedor: advUid || 'unknown',
                 vencedorRole: pvpRole === 'criador' ? 'oponente' : 'criador',
-                'estadoJogo.players': players.map(p => ({
-                    id: p.id, x: p.x, y: p.y, hp: p.hp, maxHp: p.maxHp,
-                    class: p.class, element: p.element, name: p.name,
-                    skillUsed: p.skillUsed, dead: p.dead, bonusAtk: p.bonusAtk || 0,
-                })),
+                'estadoJogo.grid': [...grid],
+                'estadoJogo.amulets': [...amulets],
+                'estadoJogo.players': pvpCapturarJogadores(),
+                'estadoJogo.eventosTurno': [...pvpEventosTurno],
+                'estadoJogo.ultimaAcao': {
+                    tipo: 'turno_' + pvpRole,
+                    resumo: `${players[pvpMeuIdx()]?.name} jogou`,
+                    em: Date.now(),
+                },
                 atualizadaEm: firebase.firestore.FieldValue.serverTimestamp(),
             });
+            pvpEventosTurno = [];
             pvpLog('Minha morte publicada. Vencedor:', advUid);
         } catch (e) {
             console.error('[pvp] Erro ao publicar morte:', e);
@@ -1218,10 +2042,22 @@ function pvpInstalarListener() {
 
     pvpLog('Instalando listener:', pvpRoomId);
 
-    let ultimoHash = '';
-
+    if (pvpReplayRoomId !== pvpRoomId) {
+        pvpReplayRoomId = pvpRoomId;
+        pvpUltimoHashReplay = '';
+        pvpEventosReproduzidos = new Set();
+    }
+    // Fila de snapshots + hash no modulo: reinstalar listener nao
+    // zera a guarda nem descarta snapshot durante o replay.
     pvpListenerUnsub = pvpFbDb.collection(PVP_ROOMS).doc(pvpRoomId)
-        .onSnapshot(async doc => {
+        .onSnapshot(doc => {
+            pvpListenerFila = pvpListenerFila
+                .then(() => pvpProcessarSnapshotSala(doc))
+                .catch(e => console.warn('[pvp] snapshot:', e));
+        }, err => console.warn('[pvp] Listener err:', err));
+}
+
+async function pvpProcessarSnapshotSala(doc) {
             if (!doc.exists) {
                 if (window._pvpMode) { uiAviso('Sala cancelada.'); pvpSairParaAldeia(); }
                 return;
@@ -1242,6 +2078,15 @@ function pvpInstalarListener() {
             if (data.status === 'concluida') {
                 if (!pvpFinalizando && !pvpReplayRodando) {
                     const euVenco = data.vencedor === pvpMeuUid();
+                    // Replay do turno que matou + retrato final ANTES
+                    // da tela de vitória/derrota.
+                    const eventos = data.estadoJogo?.eventosTurno || [];
+                    const hash = JSON.stringify(eventos);
+                    if (eventos.length > 0 && hash !== pvpUltimoHashReplay) {
+                        pvpUltimoHashReplay = hash;
+                        await pvpReproduzirEventos(eventos);
+                    }
+                    pvpAplicarEstadoDoRoom(data);
                     setTimeout(() => pvpFinalizar(euVenco), 500);
                 }
                 return;
@@ -1252,21 +2097,36 @@ function pvpInstalarListener() {
                 pvpAguardandoOponente = false;
                 pvpLog('Oponente entrou! Rebuild.');
 
-                // Atualiza players[1]
+                // Atualiza players[1] com os stats que o cliente dele
+                // publicou no retrato (nível/equipamento/divino dele).
+                const p1Data = data.estadoJogo?.players?.[1] || {};
                 players[1].class = data.oponente.heroiClass;
+                const _elemOponente = pvpElemResolverDaSala(data, 1, data.oponente.heroiClass, null);
+                players[1].element = _elemOponente.elem;
+                players[1]._elemSync = _elemOponente.elem;
+                players[1]._saveElemSync = _elemOponente.save;
                 players[1].name = data.oponente.nome;
                 players[1].placeholder = false;
-                players[1].maxHp = STORY_HERO_CLASSES[data.oponente.heroiClass]?.hp || 16;
-                players[1].hp = players[1].maxHp;
+                players[1].element = p1Data.element || players[1].element;
+                players[1].maxHp = p1Data.maxHp
+                    || STORY_HERO_CLASSES[data.oponente.heroiClass]?.hp || 16;
+                players[1].hp = p1Data.hp ?? players[1].maxHp;
+                players[1].bonusAtk = p1Data.bonusAtk || 0;
+                players[1].statsPublicados = !!p1Data.statsPublicados;
+                players[1].divinoHp = p1Data.divinoHp || 0;
+                players[1].divinoAtk = p1Data.divinoAtk || 0;
+                if (p1Data.x != null) players[1].x = p1Data.x;
+                if (p1Data.y != null) players[1].y = p1Data.y;
 
-                // Recria token
+                // Recria token (hue só se heróis iguais)
                 const oldTok = document.getElementById('tokenP1');
                 if (oldTok) oldTok.remove();
                 const board = document.getElementById('board');
                 if (board) {
                     const tok = document.createElement('div');
                     tok.id = 'tokenP1';
-                    tok.className = 'token p-hue-1';
+                    tok.className = 'token'
+                        + (players[0].class === players[1].class ? ' p-hue-1' : '');
                     tok.innerHTML = `
                         <div class="hp-container"><div id="hpBarP1" class="hp-bar"></div></div>
                         <img id="imgP1" src="${SPRITES[players[1].class]}" class="normal">
@@ -1285,15 +2145,17 @@ function pvpInstalarListener() {
             // Replay
             const eventos = data.estadoJogo?.eventosTurno || [];
             const hash = JSON.stringify(eventos);
-            if (eventos.length > 0 && hash !== ultimoHash && !pvpReplayRodando) {
-                ultimoHash = hash;
+            if (eventos.length > 0 && hash !== pvpUltimoHashReplay) {
+                pvpUltimoHashReplay = hash;
                 const meuUid = pvpMeuUid();
                 const outros = eventos.filter(e => e.uid && e.uid !== meuUid);
                 if (outros.length > 0) await pvpReproduzirEventos(eventos);
             }
 
-            // Aplica estado
-            pvpAplicarEstadoDoRoom(data);
+            // Aplica estado (exceto eco da minha própria publicação,
+            // que reverteria skill/empurrão ainda não publicados)
+            const minhaPublicacao = data.estadoJogo?.ultimaAcao?.tipo === 'turno_' + pvpRole;
+            if (!minhaPublicacao) pvpAplicarEstadoDoRoom(data);
 
             // É meu turno?
             const meuIdx = pvpMeuIdx();
@@ -1314,7 +2176,6 @@ function pvpInstalarListener() {
             } else {
                 pvpPausar();
             }
-        }, err => console.warn('[pvp] Listener err:', err));
 }
 
 function pvpAplicarEstadoDoRoom(room) {
@@ -1339,22 +2200,48 @@ function pvpAplicarEstadoDoRoom(room) {
         }
     }
 
+    // Retrato completo: posição, HP, classe, elemento, skill, bônus e
+    // flags de revive — nada é recalculado com o save local.
     if (room.estadoJogo.players && players.length >= 2) {
         room.estadoJogo.players.forEach((pData, i) => {
-            if (!players[i]) return;
-            players[i].x = pData.x;
-            players[i].y = pData.y;
-            players[i].hp = pData.hp;
-            players[i].maxHp = pData.maxHp;
-            players[i].dead = pData.dead;
+            if (!players[i] || !pData) return;
+            if (pData.x != null) players[i].x = pData.x;
+            if (pData.y != null) players[i].y = pData.y;
+            if (pData.hp != null) players[i].hp = pData.hp;
+            if (pData.maxHp != null) players[i].maxHp = pData.maxHp;
+            if (pData.class) players[i].class = pData.class;
+            if (pData.element) players[i].element = pData.element;
+            if (pData.name) players[i].name = pData.name;
+            players[i].skillUsed = !!pData.skillUsed;
+            players[i].dead = !!pData.dead;
             players[i].bonusAtk = pData.bonusAtk || 0;
+            if (pData.saveElement && pvpElemNorm(pData.element)) {
+                players[i]._elemSync = pvpElemNorm(pData.element);
+                players[i]._saveElemSync = pvpElemNorm(pData.saveElement);
+                players[i].element = players[i]._elemSync;
+            }
+            players[i].statsPublicados = !!pData.statsPublicados;
+            players[i].divinoHp = pData.divinoHp || 0;
+            players[i].divinoAtk = pData.divinoAtk || 0;
+            players[i]._negrinhoReviveUsed = !!pData.negrinhoReviveUsado;
+            players[i]._abyaEcoUsado = !!pData.abyaEcoUsado;
+            if (i === 1 && room.oponente?.uid) players[i].placeholder = false;
 
             const tok = document.getElementById(`tokenP${i}`);
             if (tok) {
                 if (pData.dead) tok.classList.add('dead');
                 else tok.classList.remove('dead');
+                const img = tok.querySelector('img');
+                if (img && SPRITES[players[i].class]) img.src = SPRITES[players[i].class];
             }
         });
+
+        const adv = players[pvpAdversarioIdx()];
+        if (adv) {
+            boss.x = adv.x; boss.y = adv.y;
+            boss.hp = adv.hp; boss.maxHp = adv.maxHp;
+            boss.dead = adv.dead; boss.type = adv.class;
+        }
     }
 
     pvpRenderTudo();
@@ -1368,7 +2255,17 @@ async function pvpReproduzirEventos(eventos) {
     if (pvpReplayRodando) return;
 
     const meuUid = pvpMeuUid();
-    const outros = eventos.filter(e => e.uid && e.uid !== meuUid);
+    const outros = eventos.filter(e => {
+        if (!(e.uid && e.uid !== meuUid)) return false;
+        let chave;
+        try { chave = JSON.stringify(e); } catch (_) { return true; }
+        if (pvpEventosReproduzidos.has(chave)) return false;
+        pvpEventosReproduzidos.add(chave);
+        if (pvpEventosReproduzidos.size > 600) {
+            pvpEventosReproduzidos.delete(pvpEventosReproduzidos.values().next().value);
+        }
+        return true;
+    });
     if (outros.length === 0) return;
 
     pvpReplayRodando = true;
@@ -1404,40 +2301,136 @@ async function pvpReproduzirEventos(eventos) {
     }
 }
 
+// Replay NÃO recalcula dano/passiva/rolagem: aplica os snapshots de
+// HP/posição que vieram no evento. O retrato publicado depois
+// confirma o mesmo estado (se divergir, o retrato vence).
+function pvpAplicarSnapshotReplay(snap, semHp) {
+    if (!snap || snap.id == null || !players[snap.id]) return;
+    const p = players[snap.id];
+    if (snap.x != null) p.x = snap.x;
+    if (snap.y != null) p.y = snap.y;
+    if (!semHp && snap.hp != null) p.hp = snap.hp;
+    if (snap.maxHp != null) p.maxHp = snap.maxHp;
+    p.dead = !!snap.dead;
+    p.skillUsed = !!snap.skillUsed;
+    p.bonusAtk = snap.bonusAtk || 0;
+    const tok = document.getElementById(`tokenP${snap.id}`);
+    if (tok) {
+        const s = (typeof getStep === 'function') ? getStep() : 59;
+        tok.style.transition = 'left 0.15s, top 0.15s';
+        tok.style.left = (p.x * s + 8) + 'px';
+        tok.style.top = (p.y * s + 8) + 'px';
+        if (p.dead) tok.classList.add('dead');
+        else tok.classList.remove('dead');
+    }
+}
+
+function pvpAplicarSnapshotsEvento(ev, semHp) {
+    pvpAplicarSnapshotReplay(ev.ator, semHp);
+    pvpAplicarSnapshotReplay(ev.alvo, semHp);
+    pvpRenderTudo();
+}
+
 async function pvpReproduzirEvento(ev) {
-    const s = (typeof getStep === 'function') ? getStep() : 59;
     const advIdx = pvpAdversarioIdx();
-    const tok = document.getElementById(`tokenP${advIdx}`);
 
     switch (ev.tipo) {
-        case 'move':
-            if (tok) {
-                tok.style.transition = 'left 0.15s, top 0.15s';
-                tok.style.left = (ev.x * s + 8) + 'px';
-                tok.style.top = (ev.y * s + 8) + 'px';
-            }
+        case 'preparar':
+            pvpAplicarSnapshotsEvento(ev);
             await pvpSleep(150);
             break;
+        case 'move':
+            pvpAplicarSnapshotsEvento(ev);
+            await pvpSleep(150);
+            break;
+        case 'amulet': {
+            const tile = document.querySelectorAll('#grid .tile')[ev.y * 8 + ev.x];
+            if (tile) tile.innerHTML = '';
+            if (typeof amulets !== 'undefined') amulets[ev.y * 8 + ev.x] = false;
+            pvpAplicarSnapshotsEvento(ev);
+            await pvpSleep(250);
+            break;
+        }
         case 'attack':
             if (typeof showDmgEffect === 'function') showDmgEffect(ev.alvoX, ev.alvoY, ev.dmg);
             if (typeof spawnSwordEffect === 'function') spawnSwordEffect(ev.alvoX, ev.alvoY);
+            pvpAplicarSnapshotsEvento(ev);
             await pvpSleep(300);
             break;
+        case 'cura':
+            if (typeof showHealEffect === 'function') showHealEffect(ev.x, ev.y, ev.valor);
+            pvpAplicarSnapshotsEvento(ev);
+            await pvpSleep(350);
+            break;
+        case 'revive':
+            if (typeof showHealEffect === 'function') showHealEffect(ev.x, ev.y, 1);
+            if (typeof addLog === 'function') {
+                addLog(ev.passiva === 'abya_eco'
+                    ? '🌟 Abya: ECO ANCESTRAL — sobreviveu com 1 HP!'
+                    : '💚 Negrinho do Pastoreio reviveu com 1 HP!');
+            }
+            pvpAplicarSnapshotsEvento(ev);
+            await pvpSleep(500);
+            break;
+        case 'empurrao':
+            if (typeof spawnFxAt === 'function' && ev.para) {
+                spawnFxAt('impact', 'fx-impact', ev.para.x, ev.para.y, { duration: 500 });
+            }
+            pvpAplicarSnapshotsEvento(ev);
+            await pvpSleep(400);
+            break;
         case 'skill': {
-            const tile = document.querySelectorAll('#grid .tile')[ev.y * 8 + ev.x];
+            const idx = ev.y * 8 + ev.x;
+            if (ev.elemento) {
+                grid[idx] = ev.elemento;
+                const tile = document.querySelectorAll('#grid .tile')[idx];
+                if (tile) tile.className = `tile bg-${ev.elemento}`;
+            }
+            const tile = document.querySelectorAll('#grid .tile')[idx];
             if (tile) {
                 tile.classList.add('coop-skill-flash');
                 setTimeout(() => tile.classList.remove('coop-skill-flash'), 500);
             }
+            pvpAplicarSnapshotsEvento(ev);
             await pvpSleep(400);
             break;
         }
-        case 'bravely':
-            if (typeof showPoderAncestralEffect === 'function') showPoderAncestralEffect();
-            await pvpSleep(1000);
+        case 'bravely': {
+            const heroClass = ev.heroClass || players[advIdx]?.class;
+            if (typeof showBravelyAnimation === 'function') {
+                await showBravelyAnimation(heroClass);
+            }
+            if (typeof showPoderAncestralEffect === 'function') {
+                showPoderAncestralEffect();
+            }
+            // Tiles convertidos pelo PA
+            (ev.tiles || []).forEach(t => {
+                grid[t.idx] = t.elemento;
+                const tile = document.querySelectorAll('#grid .tile')[t.idx];
+                if (tile) tile.className = `tile bg-${t.elemento}`;
+            });
+            // Posição final do PA (empurrão/puxão incluso), sem HP:
+            // o HP anda nos eventos 'attack'/'cura' seguintes e fecha
+            // no snapshot do 'fim'. Número de dano aqui só no legado.
+            pvpAplicarSnapshotsEvento(ev, true);
+            if (!ev.damageCaptured && Number(ev.dmg) > 0
+                && typeof showDmgEffect === 'function' && ev.alvoPara) {
+                showDmgEffect(ev.alvoPara.x, ev.alvoPara.y, ev.dmg);
+            }
+            await pvpSleep(600);
             break;
+        }
         case 'fim':
+            (ev.tilesUsados || []).forEach(t => {
+                grid[t.idx] = t.elemento;
+                const tile = document.querySelectorAll('#grid .tile')[t.idx];
+                if (tile) tile.className = `tile bg-${t.elemento}`;
+            });
+            pvpAplicarSnapshotsEvento(ev);
             await pvpSleep(200);
+            break;
+        default:
+            pvpAplicarSnapshotsEvento(ev);
             break;
     }
 }
@@ -1464,6 +2457,7 @@ function pvpHabilitarBotoes() {
 }
 
 function pvpDesbloquear() {
+    if (!window._pvpMode) return;
     if (pvpReplayRodando) return;
     if (pvpAguardandoOponente) return;
 
@@ -1482,6 +2476,7 @@ function pvpDesbloquear() {
 }
 
 function pvpPausar() {
+    if (!window._pvpMode) return;
     if (pvpReplayRodando) return;
     const btnPlay = document.getElementById('btnPlay');
     const btnSkill = document.getElementById('btnSkill');
@@ -1493,6 +2488,7 @@ function pvpPausar() {
 }
 
 function pvpBloquearTurno() {
+    if (!window._pvpMode) return;
     const btnPlay = document.getElementById('btnPlay');
     const btnSkill = document.getElementById('btnSkill');
     if (btnPlay) btnPlay.disabled = true;
@@ -1684,11 +2680,23 @@ async function pvpSairParaAldeia() {
 
     if (pvpListenerUnsub) { pvpListenerUnsub(); pvpListenerUnsub = null; }
 
-    ['pvpBanner', 'coopResumo', 'pvpBadge'].forEach(id => {
+    ['pvpBanner', 'coopResumo', 'pvpBadge', 'coopOverlay'].forEach(id => {
         const el = document.getElementById(id);
         if (el) el.remove();
     });
     document.querySelectorAll('.coop-sair-btn, .pvp-sair-btn').forEach(el => el.remove());
+    const _ovFinal = document.getElementById('gameOverlay');
+    if (_ovFinal) {
+        _ovFinal.classList.remove('active');
+        _ovFinal.style.display = 'none';
+        _ovFinal.innerHTML = '';
+    }
+    window._endGameShowing = false;
+    const _btnPlaySair = document.getElementById('btnPlay');
+    const _btnSkillSair = document.getElementById('btnSkill');
+    if (_btnPlaySair) _btnPlaySair.disabled = false;
+    if (_btnSkillSair) _btnSkillSair.disabled = false;
+    try { skillActive = false; } catch (e) {}
 
     const bossTitle = document.querySelector('#bossSectionWrapper .status-section-title');
     if (bossTitle) bossTitle.textContent = 'Boss';
@@ -1723,6 +2731,8 @@ async function pvpContinuarSala(roomId) {
             });
         }
 
+        // v267: limpa resquicio de raid/coop/evento antes do PvP.
+        if (typeof window._limparOnlineResidual === 'function') window._limparOnlineResidual('pvp');
         window._pvpMode = true;
         pvpRole = isC ? 'criador' : 'oponente';
         pvpRoomId = roomId;
@@ -1891,39 +2901,14 @@ console.log('✅ pvp.js V3.0 (baseado no coop) carregado.');
     window._pvpV31 = true;
 
     // ================================================================
-    // FIX 1: pvpApplyDmg — publicar quando o ADVERSÁRIO morre
+    // FIX 1: pvpApplyDmg — a base já publica vitória/derrota, aplica
+    // passivas e registra o evento (paridade). Este wrapper só delega
+    // para não duplicar dano nem perder o retorno.
     // ================================================================
     const _origApplyDmg = window.pvpApplyDmg;
     if (typeof _origApplyDmg === 'function') {
         window.pvpApplyDmg = function(t, amt) {
-            if (!t || t.dead) return;
-
-            t.hp = Math.max(0, t.hp - amt);
-            if (typeof showDmgEffect === 'function') showDmgEffect(t.x, t.y, amt);
-
-            if (t.hp <= 0) {
-                t.dead = true;
-                const tok = document.getElementById(`tokenP${t.id}`);
-                if (tok) tok.classList.add('dead');
-
-                const meuIdx = pvpMeuIdx();
-                const advIdx = pvpAdversarioIdx();
-
-                // ⭐ SE O ADVERSÁRIO MORREU → eu sou o vencedor
-                if (t.id === advIdx) {
-                    console.log('[V3.1] ADVERSÁRIO morreu. Eu venci. Publicando...');
-                    pvpProcessarVitoria();
-                }
-                // Se EU morri → o adversário venceu (ele publica)
-                else if (t.id === meuIdx) {
-                    console.log('[V3.1] EU morri. Publicando derrota...');
-                    pvpProcessarMinhaMorte();
-                }
-            }
-
-            if (typeof updateVisuals === 'function') updateVisuals();
-            if (typeof updateHeroCard === 'function') updateHeroCard();
-            pvpRenderTudo();
+            return _origApplyDmg.apply(this, arguments);
         };
     }
 
@@ -1953,13 +2938,18 @@ console.log('✅ pvp.js V3.0 (baseado no coop) carregado.');
                     status: 'concluida',
                     vencedor: pvpMeuUid(),
                     vencedorRole: pvpRole,
-                    'estadoJogo.players': players.map(p => ({
-                        id: p.id, x: p.x, y: p.y, hp: p.hp, maxHp: p.maxHp,
-                        class: p.class, element: p.element, name: p.name,
-                        skillUsed: p.skillUsed, dead: p.dead, bonusAtk: p.bonusAtk || 0,
-                    })),
+                    'estadoJogo.grid': [...grid],
+                    'estadoJogo.amulets': [...amulets],
+                    'estadoJogo.players': pvpCapturarJogadores(),
+                    'estadoJogo.eventosTurno': [...pvpEventosTurno],
+                    'estadoJogo.ultimaAcao': {
+                        tipo: 'turno_' + pvpRole,
+                        resumo: `${players[pvpMeuIdx()]?.name} jogou`,
+                        em: Date.now(),
+                    },
                     atualizadaEm: firebase.firestore.FieldValue.serverTimestamp(),
                 });
+                pvpEventosTurno = [];
                 console.log('[V3.1] Vitória publicada. Vencedor:', pvpMeuUid());
             } catch (e) {
                 console.error('[V3.1] Erro ao publicar vitória:', e);
@@ -1994,13 +2984,18 @@ console.log('✅ pvp.js V3.0 (baseado no coop) carregado.');
                     status: 'concluida',
                     vencedor: advUid || 'unknown',
                     vencedorRole: pvpRole === 'criador' ? 'oponente' : 'criador',
-                    'estadoJogo.players': players.map(p => ({
-                        id: p.id, x: p.x, y: p.y, hp: p.hp, maxHp: p.maxHp,
-                        class: p.class, element: p.element, name: p.name,
-                        skillUsed: p.skillUsed, dead: p.dead, bonusAtk: p.bonusAtk || 0,
-                    })),
+                    'estadoJogo.grid': [...grid],
+                    'estadoJogo.amulets': [...amulets],
+                    'estadoJogo.players': pvpCapturarJogadores(),
+                    'estadoJogo.eventosTurno': [...pvpEventosTurno],
+                    'estadoJogo.ultimaAcao': {
+                        tipo: 'turno_' + pvpRole,
+                        resumo: `${players[pvpMeuIdx()]?.name} jogou`,
+                        em: Date.now(),
+                    },
                     atualizadaEm: firebase.firestore.FieldValue.serverTimestamp(),
                 });
+                pvpEventosTurno = [];
                 console.log('[V3.1] Derrota publicada. Vencedor:', advUid);
             } catch (e) {
                 console.error('[V3.1] Erro ao publicar derrota:', e);
@@ -2016,7 +3011,7 @@ console.log('✅ pvp.js V3.0 (baseado no coop) carregado.');
     setInterval(() => {
         if (!window._pvpMode) return;
         if (pvpPartidaConcluida || pvpFinalizando) return;
-        if (pvpAguardandoOponente) return;
+        if (pvpAguardandoOponente || pvpContextoAcao) return;
         if (!players || players.length < 2) return;
 
         const meuIdx = pvpMeuIdx();
@@ -2271,7 +3266,7 @@ console.log('✅ pvp.js V3.0 (baseado no coop) carregado.');
     setInterval(() => {
         if (!window._pvpMode) return;
         if (pvpPartidaConcluida || pvpFinalizando) return;
-        if (pvpAguardandoOponente) return;
+        if (pvpAguardandoOponente || pvpContextoAcao) return;
         if (!players || players.length < 2) return;
 
         const meuIdx = pvpMeuIdx();
@@ -2585,124 +3580,106 @@ console.log('✅ pvp.js V3.0 (baseado no coop) carregado.');
 })();
 // =================================================================
 // pvp.js — PATCH V36.3 (Compatibilidade com Stats Nível 11)
+// -----------------------------------------------------------------
+// APOSENTADO na paridade: pvpExecutarAcaoManual agora calcula
+// formAtk/bonusElemento/range/paThreshold direto do bônus de nível
+// (como o coop), sem mutar CLASS_DB nem o input de threshold.
+// Manter o wrapper antigo duplicaria forma/elemento e range.
 // =================================================================
 (function compatStat11Pvp() {
     if (window._compatStat11Pvp) return;
     window._compatStat11Pvp = true;
-
-    const _origPvpExec = window.pvpExecutarAcaoManual;
-    if (typeof _origPvpExec === 'function') {
-        window.pvpExecutarAcaoManual = async function(active) {
-            if (!active) return _origPvpExec.apply(this, arguments);
-
-            const bonus = (typeof getHeroBonusFromLevel === 'function')
-                ? getHeroBonusFromLevel(active.class) : null;
-            
-            if (!bonus || (!bonus.range && !bonus.paThreshold && !bonus.formAtk && !bonus.bonusElemento)) {
-                return _origPvpExec.apply(this, arguments);
-            }
-
-            const info = CLASS_DB[active.class];
-            const bravelyEl = document.getElementById('bravely_tiles');
-            const origMin = info?.min;
-            const origThreshold = bravelyEl?.value;
-            const origBonusAtk = active.bonusAtk || 0;
-            let modificouBonus = false;
-
-            try {
-                if (info && bonus.range) info.min = Math.max(0, (info.min || 0) + bonus.range);
-                if (bravelyEl && bonus.paThreshold) bravelyEl.value = Math.max(3, parseInt(bravelyEl.value) + bonus.paThreshold);
-
-                let bonusTemp = 0;
-                if (bonus.formAtk > 0 && path.length > 0 && typeof detectShape === 'function') {
-                    if (detectShape([...path])) bonusTemp += bonus.formAtk;
-                }
-                if (bonus.bonusElemento > 0 && path.length > 0 && grid[path[0]] === active.element) {
-                    bonusTemp += bonus.bonusElemento;
-                }
-
-                if (bonusTemp > 0) {
-                    active.bonusAtk = origBonusAtk + bonusTemp;
-                    modificouBonus = true;
-                }
-
-                return await _origPvpExec.apply(this, arguments);
-            } finally {
-                if (info && origMin !== undefined) info.min = origMin;
-                if (bravelyEl && origThreshold !== undefined) bravelyEl.value = origThreshold;
-                if (modificouBonus) active.bonusAtk = origBonusAtk;
-            }
-        };
-        console.log('✅ [V36.3] Stats Nível 11 aplicados no PVP.');
-    }
+    console.log('✅ [V36.3] Stats Nível 11 nativos no executor PVP (wrapper aposentado).');
 })();
 // =================================================================
 // ⚔️ PVP V10.34 — CORREÇÃO EXCLUSIVA DO HP NO PVP (Anti-Herança)
 // -----------------------------------------------------------------
-// 1. Quando o P2 entra, ele ignora o HP do Firestore (do P1) e 
-//    calcula o próprio HP real baseado no Nível/Equipamento.
-// 2. Protege o P2 de ter a vida sobrescrita pelo listener.
+// APOSENTADO na paridade: o P2 publica os próprios stats ao entrar
+// na sala e o retrato virou a autoridade de HP/posição nos dois
+// clientes. O wrapper antigo resetava o HP do P2 para o valor cheio
+// sempre que o Firestore trazia HP diferente — ou seja, apagava o
+// dano recebido e dessincronizava a partida. Não reativar.
 // =================================================================
-
 (function fixPvpHpV1034() {
     if (window._fixPvpHpV1034) return;
     window._fixPvpHpV1034 = true;
-
-    console.log('✅ [V10.34] Aplicando blindagem de HP exclusiva no PVP...');
-
-    // 1. Força o HP correto ANTES do jogo montar o tabuleiro do P2
-    const _origPvpRebuild = window.pvpRebuildPlayers;
-    if (typeof _origPvpRebuild === 'function') {
-        window.pvpRebuildPlayers = function() {
-            // Se eu sou o P2 e a sala já tem os dados de ambos
-            if (pvpRole === 'oponente' && pvpRoomData?.estadoJogo?.players) {
-                const p2Data = pvpRoomData.estadoJogo.players[1];
-                const meuHeroi = pvpRoomData.oponente?.heroiClass || 'Tupa';
-                
-                if (p2Data) {
-                    // Calcula o HP real do P2
-                    let baseHp = (STORY_HERO_CLASSES[meuHeroi]?.hp) || 8;
-                    if (typeof getHeroBonusFromLevel === 'function') {
-                        baseHp += getHeroBonusFromLevel(meuHeroi).hp || 0;
-                    }
-                    
-                    // Sobrescreve o HP do P1 que veio no Firestore com o HP real do P2
-                    p2Data.class = meuHeroi;
-                    p2Data.hp = baseHp;
-                    p2Data.maxHp = baseHp;
-                    console.log(`[V10.34] P2 ignorou HP do P1 e calculou o próprio: ${baseHp}`);
-                }
-            }
-            return _origPvpRebuild.apply(this, arguments);
-        };
-    }
-
-    // 2. Protege o P2 de ter a vida sobrescrita pela nuvem durante o jogo
-    const _origAplicar = window.pvpAplicarEstadoDoRoom;
-    if (typeof _origAplicar === 'function') {
-        window.pvpAplicarEstadoDoRoom = function(room) {
-            if (pvpRole === 'oponente' && room?.estadoJogo?.players && players.length >= 2) {
-                const p2Data = room.estadoJogo.players[1];
-                const meuHeroi = pvpRoomData?.oponente?.heroiClass || 'Tupa';
-                
-                // Se o Firestore mandar um HP diferente do meu (ex: 15 do P1)
-                if (p2Data && p2Data.hp !== players[1].hp) {
-                    let baseHp = (STORY_HERO_CLASSES[meuHeroi]?.hp) || 8;
-                    if (typeof getHeroBonusFromLevel === 'function') {
-                        baseHp += getHeroBonusFromLevel(meuHeroi).hp || 0;
-                    }
-                    
-                    // Restaura a vida local do P2 e ignora a do Firestore
-                    players[1].hp = baseHp;
-                    players[1].maxHp = baseHp;
-                    p2Data.hp = baseHp;
-                    p2Data.maxHp = baseHp;
-                }
-            }
-            return _origAplicar.apply(this, arguments);
-        };
-    }
-
-    console.log('✅ [V10.34] Blindagem aplicada. O P2 não herda mais a vida do P1.');
+    console.log('✅ [V10.34] Anti-herança nativo via retrato (wrapper aposentado).');
 })();
 
+
+
+// =================================================================
+// ELEMENTAL 30/30 — PVP: funil applyDmg global (PA/passivas)
+// -----------------------------------------------------------------
+// Poder Ancestral e passivas causam dano pelo applyDmg global, nao
+// pelo pvpApplyDmg. Multiplica uma vez quando o alvo e' o
+// adversario e e' meu turno autoritativo (HP final publicado em
+// seguida). Dano em mim mesmo / replay nao multiplica aqui.
+// A fatia historia NAO deve multiplicar applyDmg com _pvpMode
+// ligado, senao conta duas vezes.
+// =================================================================
+(function pvpElementalApplyDmg() {
+    if (window._pvpElementalApplyDmg) return;
+    window._pvpElementalApplyDmg = true;
+    const _origApplyDmgElem = window.applyDmg;
+    if (typeof _origApplyDmgElem !== 'function') return;
+    window.applyDmg = function(t, amt) {
+        if (window._pvpMode && t && Number(amt) > 0 && !pvpReplayRodando
+            && Array.isArray(players) && t === players[pvpAdversarioIdx()]
+            && pvpEhMeuTurno()) {
+            amt = pvpElemAplicarDano(t, amt);
+        }
+        return _origApplyDmgElem.call(this, t, amt);
+    };
+    window.applyDmg._pvpElemental = true;
+    console.log('[pvp] Elemental 30/30 no applyDmg (PA/passiva) instalado.');
+})();
+
+// V264 — Anel vermelho do empurrao do Tupa divino no PvP (ids proprios,
+// mesma classe CSS da historia; condicao identica a do clique).
+(function pvpAnelEmpurraoV264() {
+    if (window._pvpAnelEmpurraoV264) return;
+    window._pvpAnelEmpurraoV264 = true;
+    function atualizar() {
+        let mostrar = false, adv = null;
+        try {
+            const p = (typeof players !== 'undefined' && Array.isArray(players))
+                ? players[pvpMeuIdx()] : null;
+            adv = typeof pvpGetAdversario === 'function' ? pvpGetAdversario() : null;
+            mostrar = !!(window._pvpMode && !pvpPartidaConcluida && !pvpReplayRodando
+                && pvpEhMeuTurno() && p && !p.dead && adv && !adv.dead && !adv.placeholder
+                && pvpDistancia(p, adv) === 1
+                && p.class === 'Tupa' && pvpSeloLiderAtivo('Tupa')
+                && !(typeof skillActive !== 'undefined' && skillActive));
+        } catch (e) { mostrar = false; }
+        let ring = document.getElementById('pvpBossPushRing');
+        let hint = document.getElementById('pvpBossPushHint');
+        if (!mostrar) {
+            if (ring) ring.style.display = 'none';
+            if (hint) hint.remove();
+            return;
+        }
+        const board = document.getElementById('board');
+        if (!board) return;
+        if (!ring) {
+            ring = document.createElement('div');
+            ring.id = 'pvpBossPushRing';
+            ring.className = 'boss-push-ring';
+            board.appendChild(ring);
+        }
+        const s = (typeof getStep === 'function') ? getStep() : 64;
+        ring.style.left = (adv.x * s + 8) + 'px';
+        ring.style.top = (adv.y * s + 8) + 'px';
+        ring.style.width = s + 'px';
+        ring.style.height = s + 'px';
+        ring.style.display = 'block';
+        if (!hint) {
+            hint = document.createElement('div');
+            hint.id = 'pvpBossPushHint';
+            hint.className = 'boss-push-hint';
+            hint.textContent = '👹 Clique no adversário para empurrá-lo!';
+            document.body.appendChild(hint);
+        }
+    }
+    setInterval(atualizar, 250);
+})();

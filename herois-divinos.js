@@ -274,7 +274,17 @@
     function aplicarStatsTodos() {
         try {
             if (typeof players === 'undefined' || !Array.isArray(players)) return;
-            players.forEach(garantirStats);
+            // No coop, o Selo Divino e do dono: aplicar o selo do meu
+            // save no heroi do parceiro igualava os dois cards e o
+            // cliente dele subtraia o delta de volta (dessincronia).
+            // Solo/historia/raid solo: todos os jogadores sao meus.
+            const meuIdxCoop = (window._coopMode
+                && typeof window.coopMeuIdx === 'function')
+                ? window.coopMeuIdx() : null;
+            players.forEach((p, i) => {
+                if (meuIdxCoop !== null && i !== meuIdxCoop) return;
+                garantirStats(p);
+            });
         } catch (e) {}
     }
 
@@ -312,7 +322,7 @@
         try { if (typeof showHealEffect === 'function') showHealEffect(p.x, p.y, restaurado); } catch (e) {}
         try { if (typeof updateHeroCard === 'function') updateHeroCard(); } catch (e) {}
         try {
-            if (typeof addLog === 'function') addLog(`✦ ${window.escapeHtmlEntidades(p.name)} recuperou ${restaurado} HP (Bênção Elemental).`);
+            if (typeof addLog === 'function') addLog(`✦ ${p.name} recuperou ${restaurado} HP (Bênção Elemental).`);
         } catch (e) {}
     }
 
@@ -354,7 +364,7 @@
             if (typeof applyDmg === 'function') applyDmg(b, 5);
         } catch (e) { return false; }
         try {
-            if (typeof addLog === 'function') addLog(`⚡ ${window.escapeHtmlEntidades(p.name)} golpeou ${b.nome || 'o boss'} com o Trovão Divino (-5 HP).`);
+            if (typeof addLog === 'function') addLog(`⚡ ${p.name} golpeou ${b.nome || 'o boss'} com o Trovão Divino (-5 HP).`);
         } catch (e) {}
         return true;
     };

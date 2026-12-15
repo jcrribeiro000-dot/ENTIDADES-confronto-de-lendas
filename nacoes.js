@@ -1401,7 +1401,7 @@
             '| dia do Pesadelo:', _getDiaPesadelo(), '| hoje (dia do mês):', new Date().getDate());
         console.log('Custo por dificuldade:', CONFIG.custoPesadelo);
         console.log('Deuses configurados:', cfg ? cfg.animais : 'config não encontrada');
-        console.log('Fila da batalha agora:', window.storyEnemiesRemaining);
+        console.log('Fila da batalha agora:', (typeof storyEnemiesRemaining !== 'undefined' ? storyEnemiesRemaining : null));
         console.log('Estado da batalha:', window._nacaoBatalha);
         console.groupEnd();
     };
@@ -1434,7 +1434,15 @@
             const nacaoId = window._nacaoBatalha?.nacaoId;
             const nacaoCfgId = 'nacao_' + nacaoId;
             const cfg = (typeof EVENTO_BOSSES !== 'undefined') ? EVENTO_BOSSES[nacaoCfgId] : null;
-            const enemyId = Array.isArray(window.storyEnemiesRemaining) && window.storyEnemiesRemaining[0];
+            // ⭐ A fila é `let storyEnemiesRemaining` no historia.js:
+            // variável lexical de script, NÃO propriedade de window.
+            // Ler window.storyEnemiesRemaining dava undefined e esta
+            // sincronização nunca acontecia — cfg.skills ficava no
+            // [nacao_default] inicial e, no coop (que força o
+            // eventoBossAI), o deus só dava dano básico sem FX/som.
+            const enemyId = (typeof storyEnemiesRemaining !== 'undefined'
+                && Array.isArray(storyEnemiesRemaining))
+                ? storyEnemiesRemaining[0] : null;
             // Só sincroniza quando o inimigo atual é DESTA nação. Sem isso,
             // um `_nacaoAtivo` antigo fazia o cfg.skills da nação virar as
             // skills de um animal de outro evento (ex.: Sete Selados).
@@ -1469,7 +1477,10 @@
         window.handleStoryBossDefeat = async function() {
             if (!window._nacaoAtivo) return _origDefeat.apply(this, arguments);
 
-            const enemyId = Array.isArray(window.storyEnemiesRemaining) && window.storyEnemiesRemaining[0];
+            // Fila é `let` lexical (historia.js), não window.* — ver nota no hook do eventoBossAI acima.
+            const enemyId = (typeof storyEnemiesRemaining !== 'undefined'
+                && Array.isArray(storyEnemiesRemaining))
+                ? storyEnemiesRemaining[0] : null;
             const b = window._nacaoBatalha || {};
             const nacaoId = b.nacaoId;
             const faseId = b.faseId;
@@ -1644,7 +1655,10 @@
             if (!window._nacaoAtivo) return r;
             const nacaoId = window._nacaoBatalha?.nacaoId;
             const cfg = nacaoId && (typeof EVENTO_BOSSES !== 'undefined') ? EVENTO_BOSSES['nacao_' + nacaoId] : null;
-            const enemyId = Array.isArray(window.storyEnemiesRemaining) && window.storyEnemiesRemaining[0];
+            // Fila é `let` lexical (historia.js), não window.* — ver nota no hook do eventoBossAI acima.
+            const enemyId = (typeof storyEnemiesRemaining !== 'undefined'
+                && Array.isArray(storyEnemiesRemaining))
+                ? storyEnemiesRemaining[0] : null;
             // Só sincroniza se o inimigo atual for um deus desta nação.
             if (cfg && String(enemyId || '').startsWith('nacao_')) {
                 const enemy = STORY_ENEMIES?.[enemyId];
@@ -2058,12 +2072,12 @@
         });
         console.groupEnd();
     };
-    window._forcarEssencias = function(qtd) { return; // cheat desativado em producao
+    window._forcarEssencias = function(qtd) {
         STORY_PROGRESS.inventory[CONFIG.moedaId] = (STORY_PROGRESS.inventory[CONFIG.moedaId] || 0) + (qtd || 100);
         if (typeof saveStoryProgress === 'function') saveStoryProgress();
         console.log(`+${qtd||100} Essências`);
     };
-    window._forcarTodosFragmentos = function() { return; // cheat desativado em producao
+    window._forcarTodosFragmentos = function() {
         Object.keys(FRAGMENTOS).forEach(fid => {
             if (!STORY_PROGRESS.nacaoFragmentos.includes(fid)) STORY_PROGRESS.nacaoFragmentos.push(fid);
         });
@@ -3003,7 +3017,10 @@
             const nacaoCfgId = 'nacao_' + nacaoId;
             const cfg = (typeof EVENTO_BOSSES !== 'undefined') ? EVENTO_BOSSES[nacaoCfgId] : null;
 
-            const enemyId = Array.isArray(window.storyEnemiesRemaining) && window.storyEnemiesRemaining[0];
+            // Fila é `let` lexical (historia.js), não window.* — ver nota no hook do eventoBossAI acima.
+            const enemyId = (typeof storyEnemiesRemaining !== 'undefined'
+                && Array.isArray(storyEnemiesRemaining))
+                ? storyEnemiesRemaining[0] : null;
             // Mesma proteção do V2.1: não contaminar o cfg da nação com
             // skills/atk de animais de outro evento.
             if (cfg && String(enemyId || '').startsWith('nacao_')) {
@@ -3338,17 +3355,17 @@
     // ═══════════════════════════════════════════════════════
     // FIX 6: Debug helpers
     // ═══════════════════════════════════════════════════════
-    window._forcarOuro = function(qtd) { return; // cheat desativado em producao
+    window._forcarOuro = function(qtd) {
         STORY_PROGRESS.gold = (STORY_PROGRESS.gold || 0) + (qtd || 10000);
         if (typeof saveStoryProgress === 'function') saveStoryProgress();
         console.log(`💰 +${qtd||10000} ouro. Saldo: ${STORY_PROGRESS.gold}`);
     };
-    window._forcarXP = function(qtd) { return; // cheat desativado em producao
+    window._forcarXP = function(qtd) {
         STORY_PROGRESS.totalXP = (STORY_PROGRESS.totalXP || 0) + (qtd || 10000);
         if (typeof saveStoryProgress === 'function') saveStoryProgress();
         console.log(`⭐ +${qtd||10000} XP. Total: ${STORY_PROGRESS.totalXP}`);
     };
-    window._forcarTudo = function() { return; // cheat desativado em producao
+    window._forcarTudo = function() {
         window._forcarOuro(50000);
         window._forcarXP(50000);
     };
@@ -6568,7 +6585,7 @@
         }
     };
 
-    window._droparNacaoDebug = function(baseId) { return; // cheat desativado em producao
+    window._droparNacaoDebug = function(baseId) {
         if (baseId.startsWith('arma_nacao_')) {
             if (!Array.isArray(STORY_PROGRESS.nacaoArmas)) STORY_PROGRESS.nacaoArmas = [];
             if (!Array.isArray(STORY_PROGRESS.craftedWeapons)) STORY_PROGRESS.craftedWeapons = [];
@@ -7335,7 +7352,7 @@
         console.groupEnd();
     };
 
-    window._forcarDropNacaoVisivel = function(baseId) { return; // cheat desativado em producao
+    window._forcarDropNacaoVisivel = function(baseId) {
         // Simula um drop e mostra o card (pra testar visual)
         if (!window._nacaoDropsAtuais) {
             window._nacaoDropsAtuais = { armas: [], amuletos: [], fragmentos: [], essencias: 0 };

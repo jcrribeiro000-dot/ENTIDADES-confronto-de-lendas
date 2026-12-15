@@ -33,17 +33,8 @@
         const heroiData = STORY_HERO_CLASSES[heroiClass];
         if (!heroiData) return { valido: false, motivo: 'Herói inválido.' };
 
-        // Simula a aplicação do equipamento/amuleto para pegar o elemento final
+        // Elemento REAL do herói: amuleto muda em batalha, mas não fura entrada.
         let elementoFinal = heroiData.element || (typeof getHeroStoryElement === 'function' ? getHeroStoryElement(heroiClass) : 'FOGO');
-        if (typeof getHeroEquipment === 'function') {
-            const eq = getHeroEquipment(heroiClass);
-            if (eq && eq.amuleto) {
-                const amuleto = (typeof getAmuletById === 'function') ? getAmuletById(eq.amuleto) : null;
-                if (amuleto && amuleto.efeito && amuleto.efeito.elementOverride) {
-                    elementoFinal = amuleto.efeito.elementOverride;
-                }
-            }
-        }
 
         // Verifica a restrição
         if (cfg.restricao.tipo === 'elemento') {
@@ -4496,7 +4487,7 @@
                     if (el) el.className = 'tile bg-AR';
                 }
 
-                if (!target.dead && !target._forma2x2) {
+                if (!target.dead && !target._forma2x2 && !(target.size > 1)) {
                     // Primeiro empurrão: pra borda esquerda
                     if (typeof spawnFxAt === 'function') {
                         spawnFxAt('vortex', 'vortex-fx', target.x, target.y, { duration: 600 });
@@ -4511,7 +4502,7 @@
 
                 if (target.dead) return;
 
-                if (!target.dead && !target._forma2x2) {
+                if (!target.dead && !target._forma2x2 && !(target.size > 1)) {
                     // Segundo empurrão: pra borda direita
                     if (typeof spawnFxAt === 'function') {
                         spawnFxAt('vortex', 'vortex-fx', target.x, target.y, { duration: 600 });
@@ -4637,7 +4628,7 @@
                 await sleep(500);
 
                 if (target) {
-                    if (!target.dead && !target._forma2x2) {
+                    if (!target.dead && !target._forma2x2 && !(target.size > 1)) {
                         const dx = Math.sign(active.x - target.x);
                         const dy = Math.sign(active.y - target.y);
                         for (let i = 0; i < 3; i++) {
@@ -4692,7 +4683,7 @@
                 });
                 await sleep(600);
 
-                if (!target.dead && !target._forma2x2) {
+                if (!target.dead && !target._forma2x2 && !(target.size > 1)) {
                     const dx = Math.sign(target.x - active.x) || 1;
                     const dy = Math.sign(target.y - active.y) || 0;
                     for (let i = 0; i < 2; i++) {
@@ -4746,7 +4737,7 @@
                     if (el) el.className = 'tile bg-AR';
                 });
 
-                if (!target.dead && !target._forma2x2) {
+                if (!target.dead && !target._forma2x2 && !(target.size > 1)) {
                     if (target.x <= 1) {
                         target.x = 7;
                     } else if (target.x >= 6) {
@@ -4853,7 +4844,7 @@
                 await sleep(500);
 
                 if (target) {
-                    if (!target.dead && !target._forma2x2) {
+                    if (!target.dead && !target._forma2x2 && !(target.size > 1)) {
                         const targetX = target.x < 4 ? 0 : 7;
                         target.x = targetX;
                         if (typeof updateVisuals === 'function') updateVisuals();
@@ -9030,7 +9021,7 @@ console.log('✅ [V22.0-P2] Lógica de falas carregada.');
                 const _tam = target._forma2x2 ? 2 : (target.size || 1);
                 if (linha >= target.y && linha < target.y + _tam) {
                     // Anhangá 2x2 é imune a empurrão: dano sem mover.
-                    if (!target._forma2x2) target.x = target.x < 4 ? 0 : 7;
+                    if (!target._forma2x2 && !(target.size > 1)) target.x = target.x < 4 ? 0 : 7;
 
                     if (typeof updateVisuals === 'function') updateVisuals();
                     await sleep(300);
@@ -16518,7 +16509,7 @@ console.log('✅ [V22.0-P2] Lógica de falas carregada.');
 
         // ⭐ V227 — Tupã com Selo Divino empurra sempre que estiver adjacente,
         //        mesmo sem corrupção e sem estar encurralado.
-        const _seloEmpurrao = !(boss && boss._forma2x2)
+        const _seloEmpurrao = !(boss && (boss._forma2x2 || boss.size > 1))
             && (typeof window.seloDivinoPodeEmpurrar === 'function')
             && window.seloDivinoPodeEmpurrar(p) && _bossAdjacente(p);
 
@@ -16549,7 +16540,7 @@ console.log('✅ [V22.0-P2] Lógica de falas carregada.');
         _aplicarClassesPurificacao(elegiveis);
         _atualizarPromptPurificacao(modo);
 
-        if (!(boss && boss._forma2x2) && (encurralado || _seloEmpurrao) && _bossAdjacente(p)) _mostrarAnelBoss();
+        if (!(boss && (boss._forma2x2 || boss.size > 1)) && (encurralado || _seloEmpurrao) && _bossAdjacente(p)) _mostrarAnelBoss();
         else _esconderAnelBoss();
     }
 
@@ -16624,8 +16615,8 @@ console.log('✅ [V22.0-P2] Lógica de falas carregada.');
 
     function _empurrarBoss(p) {
         if (!boss || boss.dead || !p) return false;
-        // Anhangá 2x2: imune a empurrão, como boss de raid.
-        if (boss._forma2x2) return false;
+        // Boss 2x2 (Anhanga transformado e raid): imune a empurrao.
+        if (boss._forma2x2 || boss.size > 1) return false;
         if (Math.abs(boss.x - p.x) + Math.abs(boss.y - p.y) !== 1) return false;
         if (window._bossPushCooldown && Date.now() < window._bossPushCooldown) return false;
 
@@ -16813,6 +16804,7 @@ console.log('✅ [V22.0-P2] Lógica de falas carregada.');
     // 1. MONITOR DE VIDA (Só checa o HP)
     setInterval(() => {
         // ⭐ V10.55: a raid também corrompe o tabuleiro em 50% de HP.
+        if (window._pvpMode) return;
         if (!window._storyMode && !window._eventoAtivo && !_raidAtivo()) return;
         if (!boss || boss.dead) return;
 

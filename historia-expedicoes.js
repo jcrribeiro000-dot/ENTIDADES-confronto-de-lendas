@@ -862,7 +862,7 @@
     };
 
     // Força conclusão (teste)
-    window._forcarConclusaoExpedicao = function(expId) { return; // cheat desativado em producao
+    window._forcarConclusaoExpedicao = function(expId) {
         const exp = STORY_PROGRESS.expeditions.find(e => e.id === expId);
         if (!exp) { console.warn('Não encontrada'); return; }
         exp.startedAt = Date.now() - exp.durationMs - 1000;
@@ -2125,12 +2125,8 @@
 
             // Dano no boss (se estiver na cruz)
             if (target && !target.dead) {
-                const _tam = target._forma2x2 ? 2 : (target.size || 1);
-                let _atingiu = false;
-                for (let dx = 0; dx < _tam && !_atingiu; dx++)
-                    for (let dy = 0; dy < _tam; dy++)
-                        if (tiles.includes((target.y + dy) * 8 + (target.x + dx))) { _atingiu = true; break; }
-                if (_atingiu) {
+                const bossIdx = target.y * 8 + target.x;
+                if (tiles.includes(bossIdx)) {
                     if (typeof applyDmg === 'function') applyDmg(target, totalAtk);
                 }
             }
@@ -2497,6 +2493,10 @@
     if (typeof _origInit === 'function' && !_origInit._v82) {
         window.initStoryBattle = async function() {
             const r = await _origInit.apply(this, arguments);
+            // Lideranca normal nao afeta coop/PvP (como anunciado na
+            // tela de lider); sem a trava, o +HP do meu lider entrava
+            // nos dois jogadores do coop depois do rebuild.
+            if (window._coopMode || window._pvpMode) return r;
             const l = getLeader();
             if (Array.isArray(players)) {
                 let anyApplied = false;

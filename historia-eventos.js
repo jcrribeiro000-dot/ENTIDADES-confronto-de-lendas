@@ -1968,7 +1968,7 @@
             let dano = skill.dano || enemy.atk;
             if (grid[p.y * 8 + p.x] === 'FOGO') {
                 dano = dano * 2;
-                if (typeof addLog === 'function') addLog(`☀️ ${window.escapeHtmlEntidades(p.name)} em FOGO! Dano dobrado!`);
+                if (typeof addLog === 'function') addLog(`☀️ ${p.name} em FOGO! Dano dobrado!`);
             }
             if (typeof applyDmg === 'function') applyDmg(p, dano);
         });
@@ -2290,13 +2290,23 @@
                 console.error('[evento] ATK inválido para skill de Nação:', currentEnemyId, currentEnemy?.atk);
                 return;
             }
-            await handler({
-                ...currentEnemy,
-                ...enemy,
-                id: currentEnemy?.id || enemy?.id,
-                nome: currentEnemy?.name || currentEnemy?.nome || enemy?.nome || 'Chefe',
-                atk,
-            }, skill);
+            // Arma a identidade FX igual ao ramo EVENTO_SKILLS abaixo:
+            // sem isto o _fx() das Nações caía no impacto genérico.
+            const tokFxNacao = (typeof window._skillFxBegin === 'function')
+                ? window._skillFxBegin(skill.handler) : null;
+            try {
+                await handler({
+                    ...currentEnemy,
+                    ...enemy,
+                    id: currentEnemy?.id || enemy?.id,
+                    nome: currentEnemy?.name || currentEnemy?.nome || enemy?.nome || 'Chefe',
+                    atk,
+                }, skill);
+            } finally {
+                if (tokFxNacao !== null && typeof window._skillFxEnd === 'function') {
+                    window._skillFxEnd(tokFxNacao);
+                }
+            }
             return;
         }
 
@@ -2327,8 +2337,15 @@
                 x: bossX,
                 y: bossY,
             };
+            const tokFxAnimal = (typeof window._skillFxBegin === 'function')
+                ? window._skillFxBegin(skill.handler) : null;
             try { await animalFn(animalMock, skill); }
             catch (e) { console.error('[evento] Erro em skill de animal', skill.handler, e); }
+            finally {
+                if (tokFxAnimal !== null && typeof window._skillFxEnd === 'function') {
+                    window._skillFxEnd(tokFxAnimal);
+                }
+            }
             return;
         }
 
@@ -2420,6 +2437,22 @@
                 let skill;
                 if (_eventoBatalha.isPesadelo) {
                     skill = { nome: 'Pesadelo', handler: 'evento_pesadelo_skill' };
+                } else if (enemyAtual && String(enemyIdAtual || '').startsWith('nacao_')
+                    && (enemyAtual.skill1 || enemyAtual.skill2)) {
+                    // ⭐ Sete Nações: a skill é do DEUS atual da fila, não
+                    // do cfg da nação. O cfg nasce com skills=[nacao_default]
+                    // (ataque básico 3×3, sem FX nem som) e dependia dos
+                    // wrappers do nacoes.js sincronizarem cfg.skills antes
+                    // daqui — sincronização que lia window.storyEnemiesRemaining
+                    // (undefined: a fila é `let` lexical no historia.js) e
+                    // nunca acontecia. No solo isso não aparecia porque o
+                    // V12.1 desvia fases 1-3 para storyEnemyAI; no coop ele
+                    // força este caminho e o boss só dava dano básico.
+                    // Ler skill1/skill2 do deus atual dispensa a sincronização
+                    // e nunca usa skill de outro deus/nacao_default.
+                    const skillsDeus = [enemyAtual.skill1, enemyAtual.skill2]
+                        .filter(s => s && s.handler);
+                    skill = skillsDeus[Math.floor(Math.random() * skillsDeus.length)];
                 } else {
                     skill = cfg.skills[Math.floor(Math.random() * cfg.skills.length)];
                 }
@@ -2429,8 +2462,33 @@
                     await evento_aoao_fissao();
                 }
 
-                const mock = { id: _eventoBatalha.bossId, nome: boss.nome || cfg.nome, atk: enemyAtkAtual() };
-                await eventoAplicarSkill(mock, skill);
+                // Nas Nações o mock leva id/atk do deus atual: é o que a
+                // captura do coop grava (enemyId/enemyAtk) para o replay
+                // no parceiro. Antes ia o id da nação ('nacao_tainos') e
+                // atk NaN (cfg da nação não tem atk), que a captura
+                // convertia para 4. Selados/Pesadelo: mock inalterado.
+                const ehDeusNacao = !!(enemyAtual
+                    && String(enemyIdAtual || '').startsWith('nacao_'));
+                const mock = {
+                    id: ehDeusNacao ? enemyIdAtual : _eventoBatalha.bossId,
+                    nome: boss.nome || cfg.nome,
+                    atk: ehDeusNacao && Number(enemyAtual.atk) > 0
+                        ? Number(enemyAtual.atk) : enemyAtkAtual(),
+                };
+                // ⭐ Chama pela cadeia window.eventoAplicarSkill, NÃO pela
+                // função local: os wrappers de captura do coop (boss_skill
+                // com snapshot p/ replay no parceiro) e os wrappers das
+                // Nações moram em window. A chamada local pulava todos —
+                // no coop das Nações (e na fase boss dos Selados) o parceiro
+                // via só os números de dano, sem efeito nem sprite da skill.
+                // A cadeia termina nesta mesma função local (base), então
+                // solo Selados/Pesadelo não muda; Nações solo passa pelo
+                // wrapper V2.6 do nacoes.js, equivalente ao ramo local.
+                if (typeof window.eventoAplicarSkill === 'function') {
+                    await window.eventoAplicarSkill(mock, skill);
+                } else {
+                    await eventoAplicarSkill(mock, skill);
+                }
             }
         }
 
@@ -2512,6 +2570,12 @@
             : EVENTO_BOSSES[bossId];
 
         if (!bossCfg) { uiAviso('Boss do evento não encontrado.'); return; }
+
+        // Defesa na entrada do evento (solo e coop compartilham):
+        // PvP residual sempre limpa; coop so fica com marca intencional.
+        if (typeof window._limparOnlineResidual === 'function') {
+            window._limparOnlineResidual('evento');
+        }
 
         const isPesadelo = (bossId === 'pesadelo');
 
@@ -4436,8 +4500,12 @@
 
             const isFaseBoss = (window._eventoBatalha && window._eventoBatalha.faseId === 'boss');
             
-            if (isFaseBoss) {
-                // Se for a fase do boss, roda a IA do boss normalmente
+            if (isFaseBoss || window._coopMode) {
+                // Fase do boss: IA do boss. No coop, a IA original ja trata
+                // animal (move 4 + skill do animal); desviar para
+                // storyEnemyAI recursava com o roteador do coop
+                // (V11.5 -> eventoBossAI -> V12.1 -> storyEnemyAI...)
+                // e o turno caia no fallback sem movimento adjacente.
                 return _origBossAI.apply(this, arguments);
             } else {
                 // Se for fase normal (animal), roda a IA dos animais do modo história

@@ -674,7 +674,7 @@
             window.playSfx._fxBoi = true;
         }
         window.applyStorySkill = async function (enemy, skill) {
-            atual = skill && skill.handler && HISTORIA_FX[skill.handler] ? skill.handler : null;
+            atual = skill && skill.handler && SKILL_FX[skill.handler] ? skill.handler : null;
             acentoUsado = 0;
             window._fxBotoJatoFeito = false;
             if (atual === 'boi_empurrao') nevoaBoi();
@@ -683,6 +683,137 @@
             finally { atual = null; }
         };
         window.applyStorySkill._fxProtoHistoria = true;
+
+        // Boss de evento/nação ao vivo NÃO passa por applyStorySkill:
+        // vai por eventoAplicarSkill. Sem armar `atual` aqui, handlers
+        // que chamam spawnFxAt direto ficavam no impacto genérico
+        // (o replay já armava; a tela de quem roda o boss, não).
+        const origEventoAplicar = window.eventoAplicarSkill;
+        if (typeof origEventoAplicar === 'function' && !origEventoAplicar._fxEvento) {
+            window.eventoAplicarSkill = async function (enemy, skill) {
+                const anterior = atual;
+                atual = skill && skill.handler && SKILL_FX[skill.handler] ? skill.handler : anterior;
+                if (atual !== anterior) {
+                    acentoUsado = 0;
+                    window._fxBotoJatoFeito = false;
+                }
+                try { return await origEventoAplicar.apply(this, arguments); }
+                finally { atual = anterior; }
+            };
+            window.eventoAplicarSkill._fxEvento = true;
+        }
+
+        // ═══════════════════════════════════════════════════════
+        // PARIDADE COOP/PvP (só visual/som, sem tocar dano/estado)
+        // • Boss ao vivo já passa por applyStorySkill acima.
+        // • Boss no replay chama o handler direto (sem
+        //   applyStorySkill): aqui o contexto `atual` é armado
+        //   em volta do replay p/ spawnFxAt/trigger* ganharem a
+        //   assinatura 1x, igual ao cliente que jogou.
+        // • PA do herói ao vivo: triggerBravelyChain em coop/PvP
+        //   cai no fluxo base (sem assinatura); dispara cartão +
+        //   cinemática e delega o resto (dano/tiles) ao original.
+        // • PA no replay: evento 'bravely' só mostrava animação;
+        //   dispara a mesma assinatura 1x no cliente que assiste.
+        // Sem duplicar: replay filtra eventos do próprio UID, e o
+        // PA ao vivo é barrado durante replay (flags abaixo).
+        // ═══════════════════════════════════════════════════════
+        function emReplayCoopPvp() {
+            return !!window._coopReplaySkillActive
+                || (typeof coopReplayRodando !== 'undefined' && !!coopReplayRodando)
+                || (typeof pvpReplayRodando !== 'undefined' && !!pvpReplayRodando);
+        }
+        function dispararAssinaturaPA(activeLike, targetLike) {
+            try {
+                if (!activeLike || !activeLike.class) return;
+                const heroData = (typeof STORY_HERO_CLASSES !== 'undefined'
+                    && STORY_HERO_CLASSES[activeLike.class]) || null;
+                const paKey = heroData && heroData.paKey;
+                if (!paKey || !SKILL_FX[paKey]) return;
+                const element = activeLike.element || 'FOGO';
+                if (typeof window.showSkillSignature === 'function') {
+                    window.showSkillSignature(activeLike, paKey, element);
+                }
+                let tiles = [];
+                if (typeof window.getStoryPATiles === 'function') {
+                    tiles = window.getStoryPATiles(activeLike, paKey,
+                        targetLike ? { x: targetLike.x, y: targetLike.y } : null) || [];
+                }
+                if (!tiles.length) {
+                    const t = (targetLike && Number.isInteger(targetLike.x)
+                        && Number.isInteger(targetLike.y)) ? targetLike : activeLike;
+                    if (Number.isInteger(t.x) && Number.isInteger(t.y)) {
+                        tiles = [t.y * 8 + t.x];
+                    }
+                }
+                if (tiles.length && typeof window.playSkillCinematic === 'function') {
+                    window.playSkillCinematic(paKey, tiles, {
+                        element,
+                        origin: { x: activeLike.x, y: activeLike.y },
+                        target: targetLike || null,
+                    });
+                }
+            } catch (e) { /* FX nunca quebra o combate */ }
+        }
+
+        // PA ao vivo em coop/PvP
+        const origBravely = window.triggerBravelyChain;
+        if (typeof origBravely === 'function' && !origBravely._fxCoopPvp) {
+            window.triggerBravelyChain = async function (active, target, totalAtk) {
+                if ((window._coopMode || window._pvpMode) && !emReplayCoopPvp()) {
+                    dispararAssinaturaPA(active, target);
+                }
+                return origBravely.apply(this, arguments);
+            };
+            window.triggerBravelyChain._fxCoopPvp = true;
+        }
+
+        // Replay coop: boss_skill (contexto) + bravely (assinatura)
+        const origReproCoop = window.coopReproduzirEventoIndividual;
+        if (typeof origReproCoop === 'function' && !origReproCoop._fxCoopPvp) {
+            window.coopReproduzirEventoIndividual = async function (evento) {
+                if (evento && evento.tipo === 'boss_skill') {
+                    const handler = evento.skill;
+                    atual = handler && SKILL_FX[handler] ? handler : null;
+                    acentoUsado = 0;
+                    window._fxBotoJatoFeito = false;
+                    if (atual === 'boi_empurrao') nevoaBoi();
+                    if (atual === 'anhanga_devora') sugarAnhanga();
+                    try { return await origReproCoop.apply(this, arguments); }
+                    finally { atual = null; }
+                }
+                if (evento && evento.tipo === 'bravely') {
+                    const idx = evento.role === 'criador' ? 0 : 1;
+                    const dono = (typeof players !== 'undefined' && players[idx]) || {};
+                    dispararAssinaturaPA(
+                        { class: evento.heroClass || dono.class,
+                          element: dono.element,
+                          x: Number.isInteger(evento.sourceX) ? evento.sourceX : dono.x,
+                          y: Number.isInteger(evento.sourceY) ? evento.sourceY : dono.y },
+                        { x: evento.targetX, y: evento.targetY });
+                }
+                return origReproCoop.apply(this, arguments);
+            };
+            window.coopReproduzirEventoIndividual._fxCoopPvp = true;
+        }
+
+        // Replay PvP: bravely (evento não traz heroClass; o dono é
+        // o adversário local, alvo sou eu)
+        const origReproPvp = window.pvpReproduzirEvento;
+        if (typeof origReproPvp === 'function' && !origReproPvp._fxCoopPvp) {
+            window.pvpReproduzirEvento = async function (ev) {
+                if (ev && ev.tipo === 'bravely'
+                    && typeof players !== 'undefined' && Array.isArray(players)) {
+                    const meuIdx = Number.isInteger(window.currentPlayerIdx)
+                        ? window.currentPlayerIdx : 0;
+                    const adv = players[1 - meuIdx] || players[1];
+                    const eu = players[meuIdx];
+                    if (adv) dispararAssinaturaPA(adv, eu || null);
+                }
+                return origReproPvp.apply(this, arguments);
+            };
+            window.pvpReproduzirEvento._fxCoopPvp = true;
+        }
     })();
 
     // ═══════════════════════════════════════════════════════════

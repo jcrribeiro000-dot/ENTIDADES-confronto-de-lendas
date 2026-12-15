@@ -27,6 +27,152 @@ const fbAuth = firebase.auth();
 const fbDb = firebase.firestore();
 const COOP_ROOMS = 'salas_coop_v2';
 
+// Fallback do escape (segurança v257): se o entidades.js em cache for
+// anterior ao helper, define aqui para a listagem de salas não quebrar.
+if (typeof window.escapeHtmlEntidades !== 'function') {
+    window.escapeHtmlEntidades = function (valor) {
+        return String(valor == null ? '' : valor)
+            .replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;')
+            .replace(/"/g, '&quot;').replace(/'/g, '&#39;');
+    };
+}
+
+
+
+// =================================================================
+// ELEMENTAL 30/30 — COOP (desenho fechado 2026-12-15)
+// -----------------------------------------------------------------
+// Regra: vantagem x1,30 / desvantagem x0,70 sobre o dano FINAL,
+// nos dois lados, arredondando por golpe (min. 1 se dano > 0).
+// +1 de ATK se o elemento efetivo do herói = elemento do save do
+// dono (sem debuff). Anhanga/neutro = x1,00.
+//
+// SINCRONIA (critico): quem calcula e' o cliente AUTORITATIVO do
+// turno (o dono do heroi no turno dele; o P2 no turno do boss) e
+// publica o HP final em estadoJogo. O replay do outro cliente e'
+// so' visual (attack/boss_attack mostram evento.dmg; skill de boss
+// roda com applyDmg suprimido). Por isso o multiplicador entra
+// UMA vez, no funil autoritativo, e NUNCA no replay.
+// O elemento efetivo do colega vem do dono: criador/oponente.
+// heroiElemento + saveElemento na sala e estadoJogo.players[].
+// element/saveElement. Nao usar p.element do colega: o
+// updateHeroCard (historia-sistemas V16.5) recalcula o elemento de
+// TODOS os players com o save LOCAL, o que envenena heroi base
+// (Tupa/Sume/Caipora) do colega. Guardamos a verdade em
+// p._elemSync / p._saveElemSync.
+// =================================================================
+const COOP_ELEMS = ['FOGO', 'AGUA', 'TERRA', 'AR'];
+function coopElemNorm(e) {
+    if (!e) return null;
+    const n = String(e).toUpperCase().normalize('NFD').replace(/[\u0300-\u036f]/g, '');
+    return COOP_ELEMS.includes(n) ? n : null;
+}
+function coopElemMultLocal(atacante, defensor) {
+    const a = coopElemNorm(atacante), d = coopElemNorm(defensor);
+    if (!a || !d || a === d) return 1;
+    const forte = { FOGO: 'TERRA', TERRA: 'AR', AR: 'AGUA', AGUA: 'FOGO' };
+    if (forte[a] === d) return 1.3;
+    if (forte[d] === a) return 0.7;
+    return 1;
+}
+function coopElemMult(atacante, defensor) {
+    // window._elemMult (fatia historia) tem prioridade; fallback local.
+    if (typeof window._elemMult === 'function') {
+        try {
+            const m = Number(window._elemMult(coopElemNorm(atacante), coopElemNorm(defensor)));
+            if (Number.isFinite(m) && m > 0) return m;
+        } catch (e) {}
+    }
+    return coopElemMultLocal(atacante, defensor);
+}
+function coopElemDanoFinal(amt, atacante, defensor) {
+    const base = Number(amt) || 0;
+    if (base <= 0) return base;
+    return Math.max(1, Math.round(base * coopElemMult(atacante, defensor)));
+}
+// Elemento efetivo do MEU heroi (dono): fixo da classe ou do save,
+// com override de amuleto. So' vale para o heroi local.
+function coopElemHeroiLocal(heroClass) {
+    let el = null;
+    if (typeof STORY_HERO_CLASSES !== 'undefined' && STORY_HERO_CLASSES[heroClass]?.element) {
+        el = STORY_HERO_CLASSES[heroClass].element;
+    } else if (typeof getHeroStoryElement === 'function') {
+        try { el = getHeroStoryElement(heroClass); } catch (e) {}
+    }
+    if (!el && typeof getSaveElement === 'function') {
+        try { el = getSaveElement(); } catch (e) {}
+    }
+    try {
+        if (typeof getHeroEquipment === 'function' && typeof getAmuletById === 'function') {
+            const eq = getHeroEquipment(heroClass);
+            const am = eq?.amuleto ? getAmuletById(eq.amuleto) : null;
+            if (am?.efeito?.elementOverride) el = am.efeito.elementOverride;
+        }
+    } catch (e) {}
+    return coopElemNorm(el) || 'FOGO';
+}
+function coopElemSaveLocal() {
+    if (typeof getSaveElement === 'function') {
+        try { return coopElemNorm(getSaveElement()); } catch (e) {}
+    }
+    return null;
+}
+// Elemento efetivo de um player qualquer, sem confiar em p.element.
+function coopElemDoPlayer(p, idx) {
+    if (!p) return null;
+    if (idx === coopMeuIdx() && !p.placeholder) return coopElemHeroiLocal(p.class);
+    return coopElemNorm(p._elemSync) || coopElemNorm(p.element);
+}
+function coopElemBonusJogador(active) {
+    const save = coopElemSaveLocal();
+    if (!save || !active) return 0;
+    return coopElemHeroiLocal(active.class) === save ? 1 : 0;
+}
+// Elemento do inimigo atual. Prefere a tabela do inimigo em campo
+// (animal herda o elemento do ato; Anhanga = null/neutro) a um
+// boss.elemento que pode estar velho de outra batalha.
+function coopElemBoss() {
+    try {
+        const id = (typeof storyEnemiesRemaining !== 'undefined'
+            && Array.isArray(storyEnemiesRemaining)) ? storyEnemiesRemaining[0] : null;
+        if (id && typeof STORY_ENEMIES !== 'undefined' && STORY_ENEMIES[id]
+            && 'elemento' in STORY_ENEMIES[id]) {
+            return coopElemNorm(STORY_ENEMIES[id].elemento);
+        }
+        if (coopContent?.type === 'selados' && window.EVENTO_BOSSES?.[coopContent.bossId]) {
+            return coopElemNorm(window.EVENTO_BOSSES[coopContent.bossId].elemento);
+        }
+        if (coopContent?.type === 'nacoes' && window.NACOES?.[coopContent.nacaoId]) {
+            return coopElemNorm(window.NACOES[coopContent.nacaoId].elemento);
+        }
+    } catch (e) {}
+    if (typeof boss !== 'undefined' && boss) {
+        return coopElemNorm(boss.elemento) || coopElemNorm(boss.element);
+    }
+    return null;
+}
+// Resolve elemento/save de um player a partir da sala (dono) com
+// fallback compativel para salas antigas (sem os campos novos):
+// heroi de elemento fixo pela classe; heroi base pelo saveName ja'
+// sincronizado; amuleto do colega em sala antiga e' desconhecido.
+function coopElemResolverDaSala(rd, idx, heroClass, estadoP) {
+    const dono = idx === 0 ? rd?.criador : rd?.oponente;
+    let save = coopElemNorm(dono?.saveElemento) || coopElemNorm(estadoP?.saveElement);
+    if (!save && dono?.saveName && typeof getElementFromName === 'function') {
+        try { save = coopElemNorm(getElementFromName(dono.saveName)); } catch (e) {}
+    }
+    let elem = coopElemNorm(dono?.heroiElemento);
+    if (!elem && estadoP?.saveElement) elem = coopElemNorm(estadoP.element);
+    if (!elem && idx === coopMeuIdx()) elem = coopElemHeroiLocal(heroClass);
+    if (!elem && typeof STORY_HERO_CLASSES !== 'undefined'
+        && STORY_HERO_CLASSES[heroClass]?.element) {
+        elem = coopElemNorm(STORY_HERO_CLASSES[heroClass].element);
+    }
+    if (!elem) elem = save;
+    if (idx === coopMeuIdx()) save = coopElemSaveLocal() || save;
+    return { elem: elem || 'FOGO', save: save || null };
+}
+
 // =================================================================
 // 2. ESTADO LOCAL
 // =================================================================
@@ -49,6 +195,8 @@ let coopEventosTurno = [];
 let coopReplayRodando = false;
 let coopReplayRoomId = null;
 let coopUltimoEventoHash = '';
+let coopEventosReproduzidos = new Set();
+let coopListenerFila = Promise.resolve();
 let coopSalasAbertasCache = [];
 let coopUltimoTurnoBossKey = null;
 let coopBossTurnoArmado = false;
@@ -237,7 +385,59 @@ function coopValidarConteudo(content, heroClass, isHost) {
     return { valido: false, motivo: 'Tipo de sala cooperativa desconhecido.' };
 }
 
+// Finalização da entrada em conteúdo de evento (Nações/Selados).
+// O evento monta a batalha como solo (1 herói, grid sorteado) e o
+// rebuild do coop roda dentro do initGame. Se qualquer camada do
+// evento abortar no caminho, o cliente ficava com o tabuleiro solo:
+// só o próprio herói, tiles sorteados e inimigo sem sprite.
+// Aqui forçamos, depois do início, o estado autoritativo da sala.
+function coopFinalizarEntradaEvento() {
+    // UI solo do evento duplicava badge/banner e o SAIR visivel era o
+    // solo (nao pausava a sala). No coop quem manda e a UI do coop.
+    document.querySelectorAll('#eventoBadge, #eventoBanner, .evento-sair-btn')
+        .forEach(el => el.remove());
+    try { coopRebuildPlayers(); } catch (e) { console.warn('[coop] rebuild pós-evento:', e); }
+    try {
+        if (coopRoomData?.estadoJogo) coopAplicarEstadoDoRoom(coopRoomData);
+    } catch (e) { console.warn('[coop] aplicar estado pós-evento:', e); }
+    try {
+        const enemyId = Array.isArray(storyEnemiesRemaining) ? storyEnemiesRemaining[0] : null;
+        if (enemyId && typeof applyStoryEnemyToBoss === 'function') {
+            // applyStoryEnemyToBoss reseta a forma 2x2 (fx-identidade);
+            // retomar sala com Anhanga transformado encolhia o token.
+            const forma2x2 = boss?._forma2x2 === true;
+            const hpAntes = boss?.hp, maxHpAntes = boss?.maxHp;
+            const xAntes = boss?.x, yAntes = boss?.y;
+            applyStoryEnemyToBoss(enemyId);
+            if (forma2x2 && boss) {
+                boss._forma2x2 = true; boss.size = 2; boss.sizeH = 2; boss.sizeV = 2;
+                boss.hp = hpAntes; boss.maxHp = maxHpAntes;
+                boss.x = xAntes; boss.y = yAntes;
+            }
+        }
+    } catch (e) { console.warn('[coop] sprite do inimigo pós-evento:', e); }
+    try { coopRenderTudo(); } catch (e) {}
+    if (coopRoomId) {
+        try { coopInstalarListener(); } catch (e) {}
+    }
+    setTimeout(() => { try { coopInjetarUI(); } catch (e) {} }, 300);
+}
+
 async function coopIniciarConteudo(content, options = {}) {
+    // Marca de intencao: a entrada da batalha (ato/evento/raid)
+    // consome a marca e mantem o coop; sem marca fresca, _coopMode
+    // ligado numa entrada solo e residuo e e limpo la.
+    window._coopEntradaIntencionalEm = Date.now();
+    // v267: entrando em conteudo que nao e raid com _raidMode ligado
+    // e resquicio da raid anterior (sprite do boss vazava para as
+    // Nacoes coop do P2). Limpa antes de montar a batalha nova.
+    if (content?.type !== 'raid-regional' && window._raidMode
+        && typeof window._limparOnlineResidual === 'function') {
+        window._limparOnlineResidual(content?.type === 'nacoes' || content?.type === 'selados' ? 'evento' : 'ato');
+        // A marca intencional foi consumida pela limpeza; renova para
+        // a entrada da batalha nao tratar o coop como residuo.
+        window._coopEntradaIntencionalEm = Date.now();
+    }
     if (content?.type === 'raid-regional') {
         if (typeof window.raidIniciarSoloViaCoop !== 'function') {
             throw new Error('O inicializador da Raid regional não está disponível.');
@@ -249,6 +449,16 @@ async function coopIniciarConteudo(content, options = {}) {
             coop: true,
             resume: options.resume === true,
         });
+        // O inicializador da raid reconfigura o boss (HP cheio, 3,0)
+        // DEPOIS do rebuild do coop. Sem reaplicar a sala, convidado/
+        // resume via boss resetado e grid visual sorteado local.
+        if (coopRoomData?.estadoJogo) {
+            try { coopRebuildPlayers(); } catch (e) {}
+            try { coopAplicarEstadoDoRoom(coopRoomData); } catch (e) {}
+            try { coopRenderTudo(); } catch (e) {}
+            if (coopRoomId) { try { coopInstalarListener(); } catch (e) {} }
+            setTimeout(() => { try { coopInjetarUI(); } catch (e) {} }, 300);
+        }
         return;
     }
 
@@ -278,8 +488,12 @@ async function coopIniciarConteudo(content, options = {}) {
             bossId: `nacao_${content.nacaoId}`,
             faseId: String(content.phaseId),
         };
-        await window.eventoIniciarBatalha(`nacao_${content.nacaoId}`, String(content.phaseId));
-        if (coopRoomData?.estadoJogo) coopAplicarEstadoDoRoom(coopRoomData);
+        try {
+            await window.eventoIniciarBatalha(`nacao_${content.nacaoId}`, String(content.phaseId));
+        } catch (e) {
+            console.warn('[coop] eventoIniciarBatalha (nações) abortou; finalizando entrada:', e);
+        }
+        coopFinalizarEntradaEvento();
         return;
     }
 
@@ -293,8 +507,12 @@ async function coopIniciarConteudo(content, options = {}) {
             faseId: String(content.phaseId),
             isPesadelo: content.bossId === 'pesadelo',
         };
-        await window.eventoIniciarBatalha(content.bossId, String(content.phaseId));
-        if (coopRoomData?.estadoJogo) coopAplicarEstadoDoRoom(coopRoomData);
+        try {
+            await window.eventoIniciarBatalha(content.bossId, String(content.phaseId));
+        } catch (e) {
+            console.warn('[coop] eventoIniciarBatalha (selados) abortou; finalizando entrada:', e);
+        }
+        coopFinalizarEntradaEvento();
     }
 }
 
@@ -538,6 +756,12 @@ function coopRenderSalasAbertas(salas) {
 }
 
 function coopAbrirPainel() {
+    if (window._coopMode && coopPartidaConcluida) {
+        // Painel a partir de partida encerrada: limpa o estado coop
+        // antes, senao ele vaza para a proxima tela (inclusive solo).
+        Promise.resolve(window.coopSairParaAldeia()).then(() => coopAbrirPainel());
+        return;
+    }
     if (!coopUser) {
         coopInit().then(ok => { if (ok) coopAbrirPainel(); });
         return;
@@ -870,6 +1094,23 @@ async function coopEntrarSala(roomId) {
         uiAviso('Esta sala já tem oponente.');
         return;
     }
+    if (room.status === 'concluida' || room.status === 'cancelada') {
+        uiAviso('Esta partida já foi concluída.');
+        return;
+    }
+    // Sala em turno aberto com o boss final ja morto (ex.: anfitriao
+    // matou no turno de criacao e o resultado nao foi publicado):
+    // entrar so fazia o monitor encerrar como vitoria sem recompensa.
+    // Boss morto com proximo inimigo na fila e legitimo (P1 avanca).
+    const _bossSala = room.estadoJogo?.boss;
+    const _filaSala = room.estadoJogo?.enemiesRemaining;
+    const _temProximoSala = Array.isArray(_filaSala) && _filaSala.length > 1;
+    if (_bossSala && (_bossSala.dead === true
+            || (Number(_bossSala.maxHp) > 0 && Number(_bossSala.hp) <= 0))
+            && !_temProximoSala) {
+        uiAviso('O chefe desta sala já foi derrotado. Peça ao anfitrião para criar uma nova sala.');
+        return;
+    }
 
     const meuHeroClass = (STORY_PROGRESS.selectedHeroes || ['Tupa'])[0];
     const meuHeroData = STORY_HERO_CLASSES[meuHeroClass];
@@ -890,14 +1131,33 @@ async function coopEntrarSala(roomId) {
         return;
     }
 
+    // Publica MEUS stats reais (nivel/equipamento/divino do meu save)
+    // no retrato: sem isso o anfitriao via o placeholder que ele mesmo
+    // criou (ou recalculava meu heroi com o save dele) e os dois
+    // clientes divergiam em HP/ATK. Mesmo padrao do PvP.
+    const _placeholderP2 = room.estadoJogo?.players?.[1] || {};
+    const _meuPlayerCoop = coopPrepararStatsLocais({
+        id: 1,
+        x: _placeholderP2.x ?? 5, y: _placeholderP2.y ?? 7,
+        hp: meuHeroData.hp || 16, maxHp: meuHeroData.hp || 16,
+        class: meuHeroClass, element: meuHeroData.element || 'FOGO',
+        name: meuNome, skillUsed: false, dead: false, bonusAtk: 0,
+        placeholder: false,
+    }, false);
+    const _playersPublicados = [...(room.estadoJogo?.players || [])];
+    _playersPublicados[1] = coopCapturarJogador(_meuPlayerCoop, 1);
+
     try {
         await fbDb.collection(COOP_ROOMS).doc(roomId).update({
+            'estadoJogo.players': _playersPublicados,
             oponente: {
                 uid: coopUser.uid,
                 nome: meuNome,
                 heroi: meuHeroData.displayName,
                 heroiClass: meuHeroClass,
                 saveName: STORY_CURRENT_SAVE_NAME,
+                heroiElemento: coopElemHeroiLocal(meuHeroClass),
+                saveElemento: coopElemSaveLocal(),
             },
             status: 'turno_maria',
             atualizadaEm: firebase.firestore.FieldValue.serverTimestamp(),
@@ -908,6 +1168,8 @@ async function coopEntrarSala(roomId) {
             heroi: meuHeroData.displayName,
             heroiClass: meuHeroClass,
             saveName: STORY_CURRENT_SAVE_NAME,
+            heroiElemento: coopElemHeroiLocal(meuHeroClass),
+            saveElemento: coopElemSaveLocal(),
         };
         room.status = 'turno_maria';
         coopLog('Entrou na sala:', roomId);
@@ -968,6 +1230,125 @@ async function coopEntrarSala(roomId) {
     await coopIniciarConteudo(coopContent);
 }
 
+
+// =================================================================
+// 7b. STATS POR DONO (nivel + equipamento + Selo Divino)
+// -----------------------------------------------------------------
+// Regra (mesma do PvP): cada cliente calcula os stats do PROPRIO
+// heroi a partir do proprio save e publica o retrato
+// (statsPublicados). O heroi do parceiro NUNCA e recalculado com o
+// save local — era isso que igualava os dois Tupa em 250/250: o
+// rebuild somava nivel/equipamento do save local nos DOIS jogadores
+// e o herois-divinos.js aplicava o Selo Divino do save local nos
+// dois; no cliente do parceiro (save novo) o delta do selo era
+// subtraido de volta, entao HP/ATK oscilavam entre os clientes.
+// Composicao mantida: bonusAtk = nivel.atk + arma/amuleto.atk +
+// divino.atk (o executor coop e o card leem bonusAtk);
+// maxHp = base + nivel.hp + amuleto.hp + divino.hp.
+// Lideranca normal (V82) continua fora do coop/PvP, como anunciado
+// na tela de lider; a lideranca DIVINA entra no divino do dono
+// (seloDivinoBonusStats), sem vazar para o parceiro.
+// =================================================================
+function coopBonusDivino(classe) {
+    try {
+        if (typeof window.seloDivinoBonusStats === 'function') {
+            const b = window.seloDivinoBonusStats(classe) || {};
+            return { hp: Number(b.hp) || 0, atk: Number(b.atk) || 0 };
+        }
+    } catch (e) {}
+    return { hp: 0, atk: 0 };
+}
+
+function coopPrepararStatsLocais(p, preservarHp) {
+    const heroData = (typeof STORY_HERO_CLASSES !== 'undefined')
+        ? STORY_HERO_CLASSES[p.class] : null;
+    const hpAntes = p.hp;
+    p.maxHp = heroData?.hp || p.maxHp || 16;
+    p.bonusAtk = 0;
+
+    let nivel = { hp: 0, atk: 0 };
+    if (typeof getHeroBonusFromLevel === 'function') {
+        try { nivel = getHeroBonusFromLevel(p.class) || nivel; } catch (e) {}
+    }
+    if (nivel.hp > 0) p.maxHp += nivel.hp;
+    p.bonusAtk += nivel.atk || 0;
+
+    // Arma (atk) + amuleto (hp/atk/cura/elemento), ja com encanto.
+    if (typeof applyHeroEquipment === 'function') {
+        try { applyHeroEquipment(p); } catch (e) {}
+    }
+
+    const divino = coopBonusDivino(p.class);
+    p.divinoHp = divino.hp;
+    p.divinoAtk = divino.atk;
+    if (divino.hp > 0) p.maxHp += divino.hp;
+    p.bonusAtk += divino.atk;
+    // Flags do herois-divinos.js ja satisfeitas: garantirStats vira
+    // no-op para o meu heroi (e nao toca mais no parceiro).
+    p._seloDivinoHpAplicado = divino.hp;
+    p._seloDivinoAtkAplicado = divino.atk;
+
+    p.hp = preservarHp
+        ? Math.max(0, Math.min(p.maxHp, hpAntes ?? p.maxHp))
+        : p.maxHp;
+    p.levelBonusApplied = true;
+    p.equipApplied = true;
+    p._statsAplicadosNoEvento = true;
+    p.statsPublicados = true;
+
+    p.element = coopElemHeroiLocal(p.class);
+    p._elemSync = p.element;
+    p._saveElemSync = coopElemSaveLocal();
+
+    if (p.equippedAmulet) {
+        const a = p.equippedAmulet;
+        p._amuletoParidade = {
+            tier: a.tier || 0,
+            encanto: a.encanto || null,
+            efeito: {
+                healPerTurn: a.efeito?.healPerTurn || 0,
+                atkBonus: a.efeito?.atkBonus || 0,
+                hpBonus: a.efeito?.hpBonus || 0,
+                elementoBonus: a.efeito?.elementoBonus || 0,
+            },
+        };
+    }
+    try {
+        const eq = (typeof getHeroEquipment === 'function')
+            ? getHeroEquipment(p.class) : null;
+        if (eq && typeof window.getEncantoDoUid === 'function') {
+            const rec = window.getEncantoDoUid(eq.arma)
+                || window.getEncantoDoUid(eq.amuleto);
+            if (rec) p._encantoTema = rec.temaId;
+        }
+    } catch (e) {}
+
+    coopLog('Stats locais:', p.class, '| HP', p.hp + '/' + p.maxHp,
+        '| bonusAtk', p.bonusAtk,
+        '| divino', divino.hp + 'HP/' + divino.atk + 'ATK');
+    return p;
+}
+
+// Retrato completo de um jogador para o Firestore.
+function coopCapturarJogador(p, i) {
+    return {
+        id: p.id, x: p.x, y: p.y, hp: p.hp, maxHp: p.maxHp,
+        class: p.class,
+        element: coopElemDoPlayer(p, i) || p.element,
+        saveElement: i === coopMeuIdx() ? coopElemSaveLocal() : (p._saveElemSync || null),
+        name: p.name,
+        skillUsed: p.skillUsed, dead: p.dead, bonusAtk: p.bonusAtk || 0,
+        statsPublicados: !!p.statsPublicados,
+        divinoHp: p.divinoHp || 0, divinoAtk: p.divinoAtk || 0,
+        _seloDivinoHpAplicado: p._seloDivinoHpAplicado || 0,
+        _seloDivinoAtkAplicado: p._seloDivinoAtkAplicado || 0,
+        _negrinhoReviveUsed: p._negrinhoReviveUsed === true,
+        _abyaEcoUsado: p._abyaEcoUsado === true,
+        encantoTema: coopParidadeEncantoDoHeroi(p),
+        amuletoParidade: coopParidadeAmuletoSnapshot(p),
+    };
+}
+
 // =================================================================
 // 8. REBUILD DE PLAYERS + TOKENS
 // =================================================================
@@ -986,42 +1367,80 @@ function coopRebuildPlayers() {
     const estadoP1 = estadoPlayers[1] || null;
 
     const p2EhPlaceholder = !rd.oponente || !rd.oponente.uid;
+    const meuIdx = coopMeuIdx();
 
     players.length = 0;
 
-    players.push({
-        id: 0,
-        x: estadoP0?.x ?? 2,
-        y: estadoP0?.y ?? 7,
-        hp: estadoP0?.hp ?? (dataC?.hp || 16),
-        maxHp: estadoP0?.maxHp ?? (dataC?.hp || 16),
-        class: heroCriador,
-        element: estadoP0?.element || 'FOGO',
-        name: rd.criador?.nome || 'Criador',
-        skillUsed: estadoP0?.skillUsed || false,
-        dead: estadoP0?.dead || false,
-        bonusAtk: estadoP0?.bonusAtk || 0,
-        _seloDivinoHpAplicado: estadoP0?._seloDivinoHpAplicado ?? 0,
-        _seloDivinoAtkAplicado: estadoP0?._seloDivinoAtkAplicado ?? 0,
-        placeholder: false,
-    });
+    // Retrato e a autoridade. Stats locais so sao calculados para o
+    // MEU heroi e so quando o retrato ainda nao traz statsPublicados
+    // (criacao da sala, entrada do convidado ou sala legada). Com
+    // statsPublicados, maxHp/bonusAtk vem do retrato — inclusive
+    // buffs de batalha (muiraquita) ja publicados. O parceiro nunca
+    // e recalculado com o meu save.
+    const montar = (i, estadoP, heroClass, nome, placeholder) => {
+        const data = STORY_HERO_CLASSES[heroClass];
+        const _elem = coopElemResolverDaSala(rd, i, heroClass, estadoP);
+        const jogador = {
+            id: i,
+            x: estadoP?.x ?? (i === 0 ? 2 : 5),
+            y: estadoP?.y ?? 7,
+            hp: placeholder ? (data?.hp || 16) : (estadoP?.hp ?? (data?.hp || 16)),
+            maxHp: placeholder ? (data?.hp || 16) : (estadoP?.maxHp ?? (data?.hp || 16)),
+            class: placeholder ? 'Tupa' : heroClass,
+            element: _elem.elem,
+            _elemSync: _elem.elem,
+            _saveElemSync: _elem.save,
+            name: nome,
+            skillUsed: estadoP?.skillUsed || false,
+            dead: estadoP?.dead || false,
+            bonusAtk: placeholder ? 0 : (estadoP?.bonusAtk || 0),
+            divinoHp: placeholder ? 0 : (estadoP?.divinoHp ?? estadoP?._seloDivinoHpAplicado ?? 0),
+            divinoAtk: placeholder ? 0 : (estadoP?.divinoAtk ?? estadoP?._seloDivinoAtkAplicado ?? 0),
+            _seloDivinoHpAplicado: placeholder ? 0 : (estadoP?._seloDivinoHpAplicado ?? estadoP?.divinoHp ?? 0),
+            _seloDivinoAtkAplicado: placeholder ? 0 : (estadoP?._seloDivinoAtkAplicado ?? estadoP?.divinoAtk ?? 0),
+            statsPublicados: !placeholder && estadoP?.statsPublicados === true,
+            _negrinhoReviveUsed: estadoP?._negrinhoReviveUsed === true,
+            _abyaEcoUsado: estadoP?._abyaEcoUsado === true,
+            _encantoTema: estadoP?.encantoTema || null,
+            _amuletoParidade: estadoP?.amuletoParidade || null,
+            placeholder: !!placeholder,
+            // Travas contra as camadas solo (nivel/equipamento do
+            // initStoryBattle/evento) reaplicarem o save local nos
+            // dois jogadores depois do rebuild.
+            levelBonusApplied: true,
+            equipApplied: true,
+            _statsAplicadosNoEvento: true,
+        };
+        if (i === meuIdx && !placeholder) {
+            if (!jogador.statsPublicados) {
+                // Sala legada em andamento: preserva o HP atual e so
+                // corrige o teto/ATK. Criacao/entrada (placeholder ou
+                // sem estado): HP cheio com os meus stats reais.
+                const estadoReal = !!(estadoP && estadoP.class === heroClass
+                    && estadoP.name && estadoP.name !== 'aguardando...');
+                coopPrepararStatsLocais(jogador, estadoReal);
+            } else {
+                // Stats ja publicados: so religa meu amuleto (cura de
+                // fim de turno), sem somar bonus de novo.
+                jogador._seloDivinoHpAplicado = jogador.divinoHp;
+                jogador._seloDivinoAtkAplicado = jogador.divinoAtk;
+                try {
+                    const eq = (typeof getHeroEquipment === 'function')
+                        ? getHeroEquipment(jogador.class) : null;
+                    const a = (eq && eq.amuleto && typeof getAmuletById === 'function')
+                        ? getAmuletById(eq.amuleto) : null;
+                    if (a) jogador.equippedAmulet = a;
+                } catch (e) {}
+            }
+        }
+        return jogador;
+    };
 
-    players.push({
-        id: 1,
-        x: estadoP1?.x ?? 5,
-        y: estadoP1?.y ?? 7,
-        hp: estadoP1?.hp ?? (dataO?.hp || 16),
-        maxHp: estadoP1?.maxHp ?? (dataO?.hp || 16),
-        class: p2EhPlaceholder ? 'Tupa' : heroOponente,
-        element: estadoP1?.element || 'FOGO',
-        name: p2EhPlaceholder ? 'aguardando...' : (rd.oponente?.nome || 'Oponente'),
-        skillUsed: estadoP1?.skillUsed || false,
-        dead: estadoP1?.dead || false,
-        bonusAtk: estadoP1?.bonusAtk || 0,
-        _seloDivinoHpAplicado: estadoP1?._seloDivinoHpAplicado ?? 0,
-        _seloDivinoAtkAplicado: estadoP1?._seloDivinoAtkAplicado ?? 0,
-        placeholder: p2EhPlaceholder,
-    });
+    players.push(montar(0, estadoP0, heroCriador,
+        rd.criador?.nome || 'Criador', false));
+    players.push(montar(1, estadoP1, heroOponente,
+        p2EhPlaceholder ? 'aguardando...' : (rd.oponente?.nome || 'Oponente'),
+        p2EhPlaceholder));
 
     const board = document.getElementById('board');
     if (board) {
@@ -1032,7 +1451,7 @@ function coopRebuildPlayers() {
         players.forEach((p, i) => {
             const tok = document.createElement('div');
             tok.id = `tokenP${i}`;
-            tok.className = `token p-hue-${i}`;
+            tok.className = `token p-hue-${typeof window._classeTokenHue === 'function' ? window._classeTokenHue(i) : (i && players[0] && players[0].class === p.class ? i : 0)}`;
             if (p.placeholder) tok.classList.add('placeholder');
             if (p.dead) tok.classList.add('dead');
 
@@ -1053,6 +1472,11 @@ function coopRebuildPlayers() {
         const bt = coopBossTypeNormalize(rd.estadoJogo.boss.type);
         Object.assign(boss, rd.estadoJogo.boss);
         boss.type = bt;
+        boss._forma2x2 = rd.estadoJogo.boss._forma2x2 === true;
+        if (!window._raidMode) {
+            const tamBoss = boss._forma2x2 ? 2 : 1;
+            boss.size = tamBoss; boss.sizeH = tamBoss; boss.sizeV = tamBoss;
+        }
     }
 
     if (rd.estadoJogo?.grid) {
@@ -1064,28 +1488,18 @@ function coopRebuildPlayers() {
         amulets.length = 0;
         rd.estadoJogo.amulets.forEach(a => amulets.push(a));
     }
+    if (Array.isArray(rd.estadoJogo?.corruptedTiles)) {
+        window._corruptedTiles = [...new Set(rd.estadoJogo.corruptedTiles
+            .filter(idx => Number.isInteger(idx) && idx >= 0 && idx < 64))];
+        if (window._corruptedTiles.length > 0 && typeof boss !== 'undefined' && boss) {
+            boss._corruptedTriggered = true;
+        }
+    }
 
     window.currentPlayerIdx = coopMeuIdx();
     window.editingIdx = coopMeuIdx();
 
-    // Aplica bônus de nível + equipamento
-    if (typeof applyHeroLevelBonus === 'function' || typeof applyHeroEquipment === 'function') {
-        players.forEach(p => {
-            if (!p.levelBonusApplied && typeof getHeroBonusFromLevel === 'function') {
-                const bonus = getHeroBonusFromLevel(p.class);
-                if (bonus.hp > 0 && !p.levelBonusApplied) {
-                    p.maxHp += bonus.hp;
-                    p.hp = p.maxHp;
-                }
-                p.bonusAtk = (p.bonusAtk || 0) + (bonus.atk || 0);
-                p.levelBonusApplied = true;
-            }
-            if (typeof applyHeroEquipment === 'function' && !p.equipApplied) {
-                try { applyHeroEquipment(p); p.equipApplied = true; } catch(e) {}
-            }
-        });
-    }
-
+    // Stats ja resolvidos por dono na montagem acima.
     coopRenderTudo();
 
     if ((rd.coopContent?.type === 'raid-regional' || window._raidMode)
@@ -1098,6 +1512,15 @@ function coopRebuildPlayers() {
 }
 
 function coopRenderTudo() {
+    // Nome do inimigo atual (Nacoes/animal): updateBossCard deriva de
+    // boss.type e mostrava o id cru (nacao_yucahu). STORY_ENEMIES manda.
+    try {
+        const _eid = Array.isArray(storyEnemiesRemaining) ? storyEnemiesRemaining[0] : null;
+        const _enemy = _eid && typeof STORY_ENEMIES !== 'undefined' ? STORY_ENEMIES[_eid] : null;
+        if (_enemy && typeof boss !== 'undefined' && boss && !window._raidMode) {
+            boss.nome = _enemy.name || _enemy.nome || boss.nome;
+        }
+    } catch (e) {}
     if (typeof updateVisuals === 'function') updateVisuals();
     if (typeof updateHeroCard === 'function') updateHeroCard();
     if (typeof updateBossCard === 'function') updateBossCard();
@@ -1110,6 +1533,23 @@ function coopRenderTudo() {
         if (url && imgBoss.src !== url) {
             imgBoss.src = url;
             imgBoss.style.display = '';
+        }
+    }
+
+    // Anhangá 2×2: token ocupa o corpo inteiro (visual do fx-identidade).
+    const tokBoss = document.getElementById('tokenBoss');
+    if (tokBoss && typeof boss !== 'undefined' && boss) {
+        if (boss._forma2x2 && !boss.dead) {
+            const s = (typeof getStep === 'function') ? getStep() : 59;
+            tokBoss.classList.add('fx-anhanga-2x2');
+            tokBoss.style.width = (s * 2) + 'px';
+            tokBoss.style.height = (s * 2) + 'px';
+            tokBoss.style.left = (boss.x * s + 8) + 'px';
+            tokBoss.style.top = (boss.y * s + 8) + 'px';
+        } else if (tokBoss.classList.contains('fx-anhanga-2x2')) {
+            tokBoss.classList.remove('fx-anhanga-2x2');
+            tokBoss.style.width = '';
+            tokBoss.style.height = '';
         }
     }
 
@@ -1184,7 +1624,9 @@ function coopHandleSelect(idx) {
     }
 
     if (skillActive) {
-        grid[idx] = p.element;
+        const _elemSkill = coopElemHeroiLocal(p.class);
+        p.element = _elemSkill;
+        grid[idx] = _elemSkill;
         if (tileCorrompido) {
             window._corruptedTiles = window._corruptedTiles.filter(i => i !== idx);
             window._purifyEligibleTiles = (window._purifyEligibleTiles || []).filter(i => i !== idx);
@@ -1198,7 +1640,7 @@ function coopHandleSelect(idx) {
         if (tileCorrompido && tile && typeof createTile === 'function') {
             tile.replaceWith(createTile(idx));
         } else if (tile) {
-            tile.className = `tile bg-${p.element}`;
+            tile.className = `tile bg-${_elemSkill}`;
         }
         p.skillUsed = true;
         skillActive = false;
@@ -1209,7 +1651,7 @@ function coopHandleSelect(idx) {
             tipo: 'skill',
             x: idx % 8,
             y: Math.floor(idx / 8),
-            elemento: p.element,
+            elemento: _elemSkill,
             heroClass: p.class,
             em: Date.now(),
         });
@@ -1221,7 +1663,49 @@ function coopHandleSelect(idx) {
     const x = idx % 8;
     const y = Math.floor(idx / 8);
 
-    if (isOccupied(x, y, p.id) || (x === p.x && y === p.y)) return;
+    // Selo Divino do Tupã: clicar no boss adjacente empurra 1 tile e
+    // causa 5 de dano (história: _empurrarBoss, fora do coop). Anhangá
+    // 2×2 é imune. Posição/dano entram em evento + retrato do turno.
+    if (typeof boss !== 'undefined' && boss && !boss.dead && !boss._forma2x2
+        && !(typeof coopBossTamanho === 'function' && coopBossTamanho(boss) > 1)
+        && coopBossOcupa(x, y)
+        && typeof window.seloDivinoPodeEmpurrar === 'function'
+        && window.seloDivinoPodeEmpurrar(p)
+        && coopDistBoss(p.x, p.y) === 1
+        && !(window._bossPushCooldown && Date.now() < window._bossPushCooldown)) {
+        const dirx = boss.x - p.x;
+        const diry = boss.y - p.y;
+        const destinos = [{ x: boss.x + dirx, y: boss.y + diry }];
+        if (dirx !== 0) destinos.push({ x: boss.x, y: boss.y + 1 }, { x: boss.x, y: boss.y - 1 });
+        else destinos.push({ x: boss.x + 1, y: boss.y }, { x: boss.x - 1, y: boss.y });
+        destinos.push({ x: boss.x - dirx, y: boss.y - diry });
+        const destino = destinos.find(c => c.x >= 0 && c.x <= 7 && c.y >= 0 && c.y <= 7
+            && !(c.x === p.x && c.y === p.y)
+            && !(typeof isOccupied === 'function' && isOccupied(c.x, c.y, -1)));
+        if (!destino) {
+            if (typeof addLog === 'function') addLog('⛔ O boss não tem para onde ser empurrado!');
+            return;
+        }
+        const deX = boss.x, deY = boss.y;
+        boss.x = destino.x; boss.y = destino.y;
+        window._bossPushCooldown = Date.now() + 350;
+        coopRegistrarEvento({
+            tipo: 'boss_push', deX, deY, paraX: boss.x, paraY: boss.y,
+            heroClass: p.class, motivo: 'selo_divino_tupa', em: Date.now(),
+        });
+        if (typeof addLog === 'function') {
+            addLog(`⚡ ${window.escapeHtmlEntidades(p.name)} empurrou o boss (Trovão Divino)!`);
+        }
+        coopApplyDmg(boss, 5);
+        coopParidadeTalvezTransformarAnhanga();
+        path = [];
+        if (typeof renderPath === 'function') renderPath();
+        coopRenderTudo();
+        coopAtualizarUI();
+        return;
+    }
+
+    if (isOccupied(x, y, p.id) || coopBossOcupa(x, y) || (x === p.x && y === p.y)) return;
 
     if (path.length === 0) {
         if ((Math.abs(x - p.x) + Math.abs(y - p.y)) === 1) {
@@ -1285,6 +1769,7 @@ async function coopExecuteAction() {
     if (!path || path.length === 0) {
         coopLog('Path vazio, passando turno');
         coopAplicarCurasFimDeTurno(active);
+        coopRegistrarEstadoParidade('passar_turno');
         await coopPublicarEstado();
         return;
     }
@@ -1338,6 +1823,421 @@ function coopAplicarCurasFimDeTurno(player) {
 }
 
 // =================================================================
+// 10a. PARIDADE COOP × HISTÓRIA (PA / passivas / empurrão / 2×2)
+// -----------------------------------------------------------------
+// Coop tem executor manual próprio; sem esta camada, tudo que nasceu
+// nos caminhos de história (PA dos 24 heróis novos, passivas de dano,
+// empurrão/puxão, Anhangá 2×2, encantos, Selo Divino) ficava fora.
+// Regra de sincronia: toda mudança de HP/posição/tile/forma entra
+// (1) no executor de quem joga, (2) num evento de replay e
+// (3) no retrato publicado (coopCapturarEstado/coopPublicarEstado).
+// Elemental NÃO é tocado aqui (fatia própria).
+// =================================================================
+let coopParidadeMultAtivo = 1;
+
+function coopBossTamanho(alvo) {
+    const b = alvo || (typeof boss !== 'undefined' ? boss : null);
+    if (!b) return 1;
+    if (b._forma2x2) return 2;
+    if (window._raidMode) return Math.max(b.sizeH || 1, b.sizeV || 1, b.size || 1);
+    return b.size || 1;
+}
+
+function coopBossTiles(alvo) {
+    const b = alvo || (typeof boss !== 'undefined' ? boss : null);
+    if (!b || typeof b.x !== 'number') return [];
+    const tam = coopBossTamanho(b);
+    const tiles = [];
+    for (let dx = 0; dx < tam; dx++) {
+        for (let dy = 0; dy < tam; dy++) tiles.push({ x: b.x + dx, y: b.y + dy });
+    }
+    return tiles;
+}
+
+function coopBossOcupa(x, y, alvo) {
+    return coopBossTiles(alvo).some(t => t.x === x && t.y === y);
+}
+
+function coopDistBoss(x, y, alvo) {
+    const tiles = coopBossTiles(alvo);
+    if (!tiles.length) return 99;
+    return Math.min(...tiles.map(t => Math.abs(x - t.x) + Math.abs(y - t.y)));
+}
+
+function coopEhAnhanga(alvo) {
+    const b = alvo || (typeof boss !== 'undefined' ? boss : null);
+    if (!b) return false;
+    if ((b.type || '').toString().toUpperCase() === 'ANHANGA') return true;
+    if (/anhang/i.test((b.nome || b.name || '').toString())) return true;
+    return Array.isArray(window.storyEnemiesRemaining)
+        && window.storyEnemiesRemaining[0] === 'anhanga';
+}
+
+// Passiva ofensiva (mesma regra/tempo da história: avaliada no início
+// da ação, antes do movimento; multiplicador por golpe no boss).
+function coopParidadeMultPassiva(active, alvo) {
+    if (!active || !alvo || alvo.dead) return 1;
+    if (active.class === 'Curupira' && coopDistBoss(active.x, active.y, alvo) <= 1) {
+        if (typeof addLog === 'function') addLog('⭐ Instinto Selvagem!');
+        return 1.5;
+    }
+    if (active.class === 'Kianumanka-Manã'
+        && coopBossTiles(alvo).some(t => grid[t.y * 8 + t.x] === 'FOGO')) {
+        if (typeof addLog === 'function') addLog('⭐ Chama Ancestral!');
+        return 1.5;
+    }
+    return 1;
+}
+
+// Passivas defensivas de dano (Matinta adjacente: -1 em qualquer herói;
+// Tupinambá: -1 nele mesmo; piso 1, igual à história).
+function coopParidadeReduzirDanoHeroi(alvo, amt) {
+    let dano = Number(amt) || 0;
+    if (!alvo || alvo.dead || dano <= 0) return dano;
+    if (typeof players === 'undefined' || !Array.isArray(players)
+        || !players.includes(alvo)) return dano;
+    const matinta = players.find(p => p && !p.dead && p.class === 'Matinta Pereira');
+    if (matinta && typeof boss !== 'undefined' && boss && !boss.dead
+        && coopDistBoss(matinta.x, matinta.y) <= 1) {
+        dano = Math.max(1, dano - 1);
+    }
+    if (alvo.class === 'Tupinambá') dano = Math.max(1, dano - 1);
+    return dano;
+}
+
+// Negrinho (50%) / Abya (60%): reviver com 1 HP, 1× por batalha.
+// O sorteio acontece UMA vez, no cliente que executa o dano; o outro
+// recebe hp/dead/flag pelo evento de estado + retrato publicado.
+function coopParidadeTalvezReviver(p) {
+    if (!p || p.hp > 0) return false;
+    if (p.class === 'Negrinho do Pastoreio' && !p._negrinhoReviveUsed
+        && Math.random() < 0.5) {
+        p._negrinhoReviveUsed = true;
+        p.hp = 1; p.dead = false;
+        if (typeof addLog === 'function') addLog('💚 Negrinho do Pastoreio reviveu com 1 HP!');
+        return true;
+    }
+    if (p.class === 'Abya' && !p._abyaEcoUsado && Math.random() < 0.6) {
+        p._abyaEcoUsado = true;
+        p.hp = 1; p.dead = false;
+        if (typeof addLog === 'function') addLog('🌟 Abya: ECO ANCESTRAL — sobreviveu com 1 HP!');
+        return true;
+    }
+    return false;
+}
+
+function coopParidadeSnapshot() {
+    return {
+        grid: [...grid],
+        corruptedTiles: Array.isArray(window._corruptedTiles)
+            ? [...window._corruptedTiles] : [],
+        boss: (typeof boss !== 'undefined' && boss) ? {
+            x: boss.x, y: boss.y, hp: boss.hp, maxHp: boss.maxHp,
+            type: boss.type, dead: boss.dead, atk: boss.atk || null,
+            _forma2x2: boss._forma2x2 === true,
+            size: coopBossTamanho(boss),
+        } : null,
+        players: (typeof players !== 'undefined' && Array.isArray(players))
+            ? players.map(p => ({
+                id: p.id, x: p.x, y: p.y, hp: p.hp, maxHp: p.maxHp,
+                dead: p.dead === true, class: p.class,
+                bonusAtk: p.bonusAtk || 0, skillUsed: p.skillUsed === true,
+                statsPublicados: !!p.statsPublicados,
+                divinoHp: p.divinoHp || 0, divinoAtk: p.divinoAtk || 0,
+                _seloDivinoHpAplicado: p._seloDivinoHpAplicado || 0,
+                _seloDivinoAtkAplicado: p._seloDivinoAtkAplicado || 0,
+                _negrinhoReviveUsed: p._negrinhoReviveUsed === true,
+                _abyaEcoUsado: p._abyaEcoUsado === true,
+            })) : [],
+    };
+}
+
+// Evento final do turno: garante HP/posição/tile/forma no replay mesmo
+// quando a mudança veio de cura de PA, passiva, encanto ou Selo Divino.
+function coopRegistrarEstadoParidade(origem) {
+    coopRegistrarEvento({
+        tipo: 'estado_paridade',
+        origem: origem || 'acao',
+        estado: coopParidadeSnapshot(),
+        em: Date.now(),
+    });
+}
+
+function coopParidadeAplicarSnapshot(estado) {
+    if (!estado) return;
+    if (Array.isArray(estado.grid)) {
+        for (let i = 0; i < 64; i++) {
+            if (estado.grid[i]) grid[i] = estado.grid[i];
+            const tile = document.querySelectorAll('#grid .tile')[i];
+            if (tile && estado.grid[i]) tile.className = `tile bg-${estado.grid[i]}`;
+        }
+    }
+    if (Array.isArray(estado.corruptedTiles)) {
+        window._corruptedTiles = [...estado.corruptedTiles];
+        if (window._corruptedTiles.length > 0 && typeof boss !== 'undefined' && boss) {
+            boss._corruptedTriggered = true;
+        }
+    }
+    if (estado.boss && typeof boss !== 'undefined' && boss) {
+        boss.x = estado.boss.x; boss.y = estado.boss.y;
+        boss.hp = estado.boss.hp; boss.maxHp = estado.boss.maxHp;
+        boss.dead = estado.boss.dead;
+        if (estado.boss.atk) boss.atk = estado.boss.atk;
+        boss._forma2x2 = estado.boss._forma2x2 === true;
+        const tam = boss._forma2x2 ? 2 : 1;
+        if (!window._raidMode) { boss.size = tam; boss.sizeH = tam; boss.sizeV = tam; }
+    }
+    if (Array.isArray(estado.players) && typeof players !== 'undefined') {
+        estado.players.forEach((ps, i) => {
+            const p = players[ps.id != null ? ps.id : i];
+            if (!p) return;
+            p.x = ps.x; p.y = ps.y; p.hp = ps.hp;
+            // Snapshot legado (sem statsPublicados) nao rebaixa os
+            // stats que o dono ja publicou para o proprio heroi.
+            const protegerMeusStats = p.id === coopMeuIdx()
+                && p.statsPublicados && ps.statsPublicados !== true;
+            if (!protegerMeusStats) {
+                p.maxHp = ps.maxHp;
+                p.bonusAtk = ps.bonusAtk;
+                if (ps.statsPublicados === true) {
+                    p.statsPublicados = true;
+                    p.divinoHp = ps.divinoHp || 0;
+                    p.divinoAtk = ps.divinoAtk || 0;
+                    p._seloDivinoHpAplicado = ps._seloDivinoHpAplicado || 0;
+                    p._seloDivinoAtkAplicado = ps._seloDivinoAtkAplicado || 0;
+                }
+            } else {
+                p.hp = Math.min(p.hp, p.maxHp);
+            }
+            p.dead = ps.dead;
+            p.skillUsed = ps.skillUsed;
+            p._negrinhoReviveUsed = ps._negrinhoReviveUsed;
+            p._abyaEcoUsado = ps._abyaEcoUsado;
+            const tok = document.getElementById(`tokenP${p.id}`);
+            if (tok) tok.classList.toggle('dead', !!ps.dead);
+        });
+    }
+    coopRenderTudo();
+}
+
+// Encanto do MEU herói (save local é a fonte; do parceiro vem do retrato).
+function coopParidadeEncantoDoHeroi(p) {
+    if (!p) return null;
+    const meu = typeof players !== 'undefined' && players[coopMeuIdx()] === p;
+    if (!meu) return p._encantoTema || null;
+    try {
+        const eq = (typeof getHeroEquipment === 'function')
+            ? getHeroEquipment(p.class) : null;
+        if (eq && typeof window.getEncantoDoUid === 'function') {
+            const rec = window.getEncantoDoUid(eq.arma)
+                || window.getEncantoDoUid(eq.amuleto);
+            if (rec) { p._encantoTema = rec.temaId; return rec.temaId; }
+        }
+    } catch (e) {}
+    return p._encantoTema || null;
+}
+
+function coopParidadeAmuletoSnapshot(p) {
+    if (!p) return null;
+    const meu = typeof players !== 'undefined' && players[coopMeuIdx()] === p;
+    if (meu) {
+        try {
+            const eq = (typeof getHeroEquipment === 'function')
+                ? getHeroEquipment(p.class) : null;
+            // getAmuletById já vem com o tier Encantado aplicado
+            // (encantos-tematicos.js): heal/atk/hp/elemento corretos.
+            const a = (eq && eq.amuleto && typeof getAmuletById === 'function')
+                ? getAmuletById(eq.amuleto) : null;
+            if (a) {
+                p.equippedAmulet = a;
+                p._amuletoParidade = {
+                    tier: a.tier || 0,
+                    encanto: a.encanto || null,
+                    efeito: {
+                        healPerTurn: a.efeito?.healPerTurn || 0,
+                        atkBonus: a.efeito?.atkBonus || 0,
+                        hpBonus: a.efeito?.hpBonus || 0,
+                        elementoBonus: a.efeito?.elementoBonus || 0,
+                    },
+                };
+                return p._amuletoParidade;
+            }
+        } catch (e) {}
+    }
+    return p._amuletoParidade || null;
+}
+
+// Anhangá 2×2 no coop: transforma aos 50% (ATK base 6 → 8, como na
+// história), cresce para dentro nas bordas, empurra heróis de baixo
+// do corpo com 1 de dano e fica imune a empurrão/puxão (os PA de
+// empurrão já checam _forma2x2; o clique do Tupã divino também).
+function coopParidadeTalvezTransformarAnhanga() {
+    if (!window._coopMode || window._raidMode) return false;
+    if (typeof boss === 'undefined' || !boss || boss.dead) return false;
+    if (!coopEhAnhanga(boss) || boss._forma2x2) return false;
+    if (!boss.maxHp || boss.hp > boss.maxHp * 0.5) return false;
+
+    boss._forma2x2 = true;
+    boss.size = 2; boss.sizeH = 2; boss.sizeV = 2;
+    boss.x = Math.max(0, Math.min(6, boss.x));
+    boss.y = Math.max(0, Math.min(6, boss.y));
+
+    // ATK fase 2 com multiplicador de dificuldade (igual V77 história).
+    let atkFinal = 8;
+    try {
+        const diff = (typeof STORY_DIFFICULTIES !== 'undefined'
+            && typeof storyCurrentDifficulty !== 'undefined')
+            ? STORY_DIFFICULTIES[storyCurrentDifficulty] : null;
+        if (diff && storyCurrentDifficulty !== 'normal' && diff.atkMult) {
+            atkFinal = Math.ceil(8 * diff.atkMult);
+        }
+    } catch (e) {}
+    boss.atk = atkFinal;
+    if (typeof STORY_ENEMIES !== 'undefined' && STORY_ENEMIES.anhanga) {
+        STORY_ENEMIES.anhanga.atk = 8;
+    }
+    const atkInput = document.getElementById('atk_BOSS_cfg');
+    if (atkInput) atkInput.value = atkFinal;
+
+    // Heróis sob o corpo novo: tile livre mais próximo + 1 de dano.
+    if (typeof players !== 'undefined' && Array.isArray(players)) {
+        players.forEach(p => {
+            if (!p || p.dead || !coopBossOcupa(p.x, p.y)) return;
+            let melhor = null, dist = 99;
+            for (let x = 0; x < 8; x++) for (let y = 0; y < 8; y++) {
+                if (coopBossOcupa(x, y)) continue;
+                if (players.some(o => o !== p && !o.dead && o.x === x && o.y === y)) continue;
+                const d = Math.abs(x - p.x) + Math.abs(y - p.y);
+                if (d < dist) { dist = d; melhor = { x, y }; }
+            }
+            if (melhor) { p.x = melhor.x; p.y = melhor.y; }
+            p.hp -= 1;
+            if (typeof showDmgEffect === 'function') showDmgEffect(p.x, p.y, 1);
+            if (p.hp <= 0 && !coopParidadeTalvezReviver(p)) {
+                p.hp = 0; p.dead = true;
+                const tok = document.getElementById(`tokenP${p.id}`);
+                if (tok) tok.classList.add('dead');
+            }
+        });
+    }
+
+    if (typeof addLog === 'function') {
+        addLog('👹 ANHANGÁ DRENA A MATA E SE TRANSFORMA! (2×2, imune a empurrão)');
+    }
+    coopRegistrarEvento({
+        tipo: 'anhanga_forma2x2',
+        x: boss.x, y: boss.y, atk: boss.atk,
+        estado: coopParidadeSnapshot(),
+        em: Date.now(),
+    });
+    coopRenderTudo();
+    return true;
+}
+
+// Depois do turno do boss: corpo 2×2 nunca sai do tabuleiro nem fica
+// sobre herói (a IA da história move só a âncora). Sem dano aqui —
+// igual ao empurrar() de manutenção do fx-identidade.
+function coopParidadeNormalizarBoss2x2(eventosDestino) {
+    if (typeof boss === 'undefined' || !boss || !boss._forma2x2 || boss.dead) return;
+    const deX = boss.x, deY = boss.y;
+    boss.x = Math.max(0, Math.min(6, boss.x));
+    boss.y = Math.max(0, Math.min(6, boss.y));
+    const registrar = (ev) => {
+        ev.uid = coopMeuUid(); ev.role = coopRole; ev.em = Date.now();
+        if (Array.isArray(eventosDestino)) eventosDestino.push(ev);
+        else coopRegistrarEvento(ev);
+    };
+    if (boss.x !== deX || boss.y !== deY) {
+        registrar({ tipo: 'boss_push', deX, deY, paraX: boss.x, paraY: boss.y,
+                    motivo: 'anhanga_2x2_limite' });
+    }
+    if (typeof players !== 'undefined' && Array.isArray(players)) {
+        players.forEach(p => {
+            if (!p || p.dead || !coopBossOcupa(p.x, p.y)) return;
+            let melhor = null, dist = 99;
+            for (let x = 0; x < 8; x++) for (let y = 0; y < 8; y++) {
+                if (coopBossOcupa(x, y)) continue;
+                if (players.some(o => o !== p && !o.dead && o.x === x && o.y === y)) continue;
+                const d = Math.abs(x - p.x) + Math.abs(y - p.y);
+                if (d < dist) { dist = d; melhor = { x, y }; }
+            }
+            if (melhor) {
+                registrar({ tipo: 'hero_move', alvoId: p.id,
+                            deX: p.x, deY: p.y, x: melhor.x, y: melhor.y,
+                            motivo: 'anhanga_2x2' });
+                p.x = melhor.x; p.y = melhor.y;
+            }
+        });
+    }
+}
+
+// PA da história no coop: liga _storyMode (e desliga _coopMode, senão
+// os wrappers de Curupira/Rudá/Mãe da Mata/Mãe-do-Ouro/V75 delegam e
+// a seleção de tile nunca abre) SÓ durante o triggerBravelyChain, com
+// applyDmg roteado para coopApplyDmg (evento attack + morte do boss
+// pelo fluxo coop). Tudo restaurado no finally, mesmo com erro.
+async function coopParidadeExecutarPA(active, target, totalAtk) {
+    const bossAntes = { x: target.x, y: target.y };
+    const playersAntes = players.map(p => ({ id: p.id, x: p.x, y: p.y }));
+    const prevStory = window._storyMode;
+    const prevCoop = window._coopMode;
+    const prevApplyDmg = window.applyDmg;
+    window._storyMode = true;
+    window._coopMode = false;
+    window.applyDmg = function (t, amt) {
+        // coopApplyDmg/coopRegistrarEvento exigem _coopMode ligado.
+        window._coopMode = true;
+        try {
+            return coopApplyDmg(t, amt);
+        } finally {
+            window._coopMode = false;
+        }
+    };
+    try {
+        if (typeof triggerBravelyChain === 'function') {
+            await triggerBravelyChain(active, target, totalAtk);
+        }
+    } catch (e) {
+        // PA falhou no meio: estado parcial ainda vai no snapshot/retrato;
+        // não trava o turno nem deixa _storyMode/_coopMode trocados.
+        console.warn('[coop paridade] Erro no PA:', e);
+    } finally {
+        window.applyDmg = prevApplyDmg;
+        window._storyMode = prevStory;
+        window._coopMode = prevCoop;
+    }
+
+    // Empurrão/puxão do boss (Caboclo, Tupinambá, Matinta, Pajé-Açu,
+    // Mbaraká, Kanarott): posição final entra no evento/replay.
+    if (target.x !== bossAntes.x || target.y !== bossAntes.y) {
+        coopRegistrarEvento({
+            tipo: 'boss_push',
+            deX: bossAntes.x, deY: bossAntes.y,
+            paraX: target.x, paraY: target.y,
+            heroClass: active.class,
+            motivo: 'pa',
+            em: Date.now(),
+        });
+    }
+    // Herói que se move no PA (ex.: salto do Mbaraká).
+    players.forEach((p, i) => {
+        const antes = playersAntes[i];
+        if (antes && (p.x !== antes.x || p.y !== antes.y)) {
+            coopRegistrarEvento({
+                tipo: 'hero_move',
+                alvoId: p.id,
+                deX: antes.x, deY: antes.y,
+                x: p.x, y: p.y,
+                heroClass: active.class,
+                motivo: 'pa',
+                em: Date.now(),
+            });
+        }
+    });
+    coopRenderTudo();
+}
+
+// =================================================================
 // 10b. COOP EXECUTAR AÇÃO MANUAL (com bônus de nível + arma)
 // =================================================================
 async function coopExecutarAcaoManual(active) {
@@ -1347,21 +2247,14 @@ async function coopExecutarAcaoManual(active) {
                      ? STORY_HERO_CLASSES[active.class]
                      : { role: 'Guerreiro' };
     const usedPath = [...path];
-    const isAdjacentToTarget = (x, y) => {
-        if (window._raidMode) {
-            const sizeH = target.sizeH || target.size || 1;
-            const sizeV = target.sizeV || target.size || 1;
-            for (let dx = 0; dx < sizeH; dx++) {
-                for (let dy = 0; dy < sizeV; dy++) {
-                    if (Math.abs(x - (target.x + dx)) + Math.abs(y - (target.y + dy)) <= 1) {
-                        return true;
-                    }
-                }
-            }
-            return false;
-        }
-        return Math.abs(x - target.x) + Math.abs(y - target.y) <= 1;
-    };
+    // Adjacência ao CORPO do alvo (raid e Anhangá 2×2 inclusos).
+    const isAdjacentToTarget = (x, y) => coopDistBoss(x, y, target) <= 1;
+    // Passiva ofensiva avaliada antes do movimento (igual à história).
+    coopParidadeMultAtivo = coopParidadeMultPassiva(active, target);
+    window._passiveAtkMultiplier = coopParidadeMultAtivo;
+    // Encanto/amuleto frescos do meu herói (tier Encantado aplicado).
+    coopParidadeEncantoDoHeroi(active);
+    coopParidadeAmuletoSnapshot(active);
     let skillAtkBonus = 0;
     const shape = (typeof detectShape === 'function') ? detectShape(usedPath) : null;
     if (shape && RANKING.shapes[shape] !== undefined) {
@@ -1402,7 +2295,7 @@ async function coopExecutarAcaoManual(active) {
                 const firstTileElement = grid[usedPath[0]];
                 const weaponElem = w.elemento;
                 if (weaponElem === 'ANY') {
-                    if (firstTileElement === active.element) {
+                    if (firstTileElement === coopElemHeroiLocal(active.class)) {
                         weaponElementBonus = w.elementoBonus || 0;
                     }
                 } else if (firstTileElement === weaponElem) {
@@ -1413,11 +2306,17 @@ async function coopExecutarAcaoManual(active) {
     }
 
     const titleAtkBonus = active.titleBonus?.ATK || 0;
-    const tileBonus = (usedPath.length > 0 && grid[usedPath[0]] === active.element) ? 1 : 0;
+    const _elemAtivo = coopElemHeroiLocal(active.class);
+    active.element = _elemAtivo;
+    active._elemSync = _elemAtivo;
+    active._saveElemSync = coopElemSaveLocal();
+    const tileBonus = (usedPath.length > 0 && grid[usedPath[0]] === _elemAtivo) ? 1 : 0;
     const formAtkBonus = shape ? (levelBonus.formAtk || 0) : 0;
     const elementAtkBonus = usedPath.length > 0
-        && grid[usedPath[0]] === active.element
+        && grid[usedPath[0]] === _elemAtivo
         ? (levelBonus.bonusElemento || 0) : 0;
+    // +1 de ATK: heroi do elemento do jogador (sem debuff pros demais).
+    const jogadorElemBonus = coopElemBonusJogador(active);
     // O bônus de nível já está em bonusAtk e é sincronizado no estado coop.
     const totalAtk = info.atk
                    + (active.bonusAtk || 0)
@@ -1426,6 +2325,7 @@ async function coopExecutarAcaoManual(active) {
                    + formAtkBonus
                    + elementAtkBonus
                    + titleAtkBonus
+                   + jogadorElemBonus
                    + weaponElementBonus;
 
     coopLog('Ação:', active.name, '| totalAtk:', totalAtk, '| isBravely:', isBravely);
@@ -1433,6 +2333,11 @@ async function coopExecutarAcaoManual(active) {
     coopRegistrarEvento({
         tipo: 'preparar',
         atk: totalAtk,
+        passivaMult: coopParidadeMultAtivo,
+        encantoTema: active._encantoTema || null,
+        weaponElementBonus,
+        seloDivino: (typeof window.seloDivinoLiderAtivo === 'function')
+            ? window.seloDivinoLiderAtivo(active.class) : false,
         em: Date.now(),
     });
 
@@ -1459,7 +2364,7 @@ async function coopExecutarAcaoManual(active) {
 
             if (typeof checkAmulet === 'function') checkAmulet(active, active.x, active.y);
             coopRenderTudo();
-            if (isOccupied(active.x, active.y, active.id)) break;
+            if (isOccupied(active.x, active.y, active.id) || coopBossOcupa(active.x, active.y, target)) break;
             dealDmg();
             await coopSleep(120);
         }
@@ -1477,7 +2382,7 @@ async function coopExecutarAcaoManual(active) {
 
             if (typeof checkAmulet === 'function') checkAmulet(active, active.x, active.y);
             coopRenderTudo();
-            if (isOccupied(active.x, active.y, active.id)) break;
+            if (isOccupied(active.x, active.y, active.id) || coopBossOcupa(active.x, active.y, target)) break;
             await coopSleep(100);
         }
         if (usedPath.length >= minTiles && !target.dead) {
@@ -1508,9 +2413,11 @@ async function coopExecutarAcaoManual(active) {
         if (typeof showBravelyAnimation === 'function') await showBravelyAnimation(active.class);
         const hpAntesPA = Number(target.hp) || 0;
         const eventosAntesPA = coopEventosTurno.length;
-        if (typeof triggerBravelyChain === 'function') {
-            await triggerBravelyChain(active, target, totalAtk);
-        }
+        // PA dos 24 heróis novos (dano de área/efeito/empurrão/cura)
+        // pelo triggerBravelyChain da história, com dano roteado para
+        // coopApplyDmg: cada golpe vira evento 'attack' (sem duplicar
+        // no 'bravely', que só mostra dano se nenhum attack capturou).
+        await coopParidadeExecutarPA(active, target, totalAtk);
 
         coopRegistrarEvento({
             tipo: 'bravely',
@@ -1522,17 +2429,24 @@ async function coopExecutarAcaoManual(active) {
             dmg: Math.max(0, hpAntesPA - (Number(target.hp) || 0)),
             damageCaptured: coopEventosTurno.slice(eventosAntesPA)
                 .some(evento => evento.tipo === 'attack'),
+            estado: coopParidadeSnapshot(),
             em: Date.now(),
         });
     }
 
     coopAplicarCurasFimDeTurno(active);
+    // Anhangá cruza 50% neste turno → forma 2×2 antes de publicar.
+    coopParidadeTalvezTransformarAnhanga();
+
+    coopParidadeMultAtivo = 1;
+    window._passiveAtkMultiplier = 1;
 
     path = [];
     if (typeof renderPath === 'function') renderPath();
 
     RANKING.turns++;
 
+    coopRegistrarEstadoParidade('fim_acao');
     coopRegistrarEvento({
         tipo: 'fim',
         em: Date.now(),
@@ -1550,7 +2464,30 @@ async function coopExecutarAcaoManual(active) {
 // 11. APLICAR DANO
 // =================================================================
 function coopApplyDmg(t, amt) {
-    if (t.dead) return;
+    if (!t || t.dead) return 0;
+
+    // Passivas de dano da história, aplicadas UMA vez aqui (o dano do
+    // PA chega roteado para cá; os wrappers de applyDmg da história
+    // têm guarda anti-coop e não rodam neste caminho).
+    if (typeof boss !== 'undefined' && t === boss && coopParidadeMultAtivo > 1) {
+        amt = Math.floor(amt * coopParidadeMultAtivo);
+    } else if (typeof players !== 'undefined' && Array.isArray(players)
+        && players.includes(t)) {
+        amt = coopParidadeReduzirDanoHeroi(t, amt);
+    }
+
+    // Elemental 30/30 por último, sobre o dano final já com passiva,
+    // uma vez, no cliente autoritativo: heroi -> boss (meu turno) e
+    // boss -> heroi (fallback do turno do boss no P2). Replay e dano
+    // fora desses contextos nao multiplica.
+    if (window._coopMode && !coopReplayRodando && !window._coopReplaySkillActive) {
+        if (typeof boss !== 'undefined' && t === boss && !coopForcarBoss) {
+            const atacante = players[coopMeuIdx()];
+            amt = coopElemDanoFinal(amt, coopElemDoPlayer(atacante, coopMeuIdx()), coopElemBoss());
+        } else if (coopForcarBoss && Array.isArray(players) && players.includes(t)) {
+            amt = coopElemDanoFinal(amt, coopElemBoss(), coopElemDoPlayer(t, players.indexOf(t)));
+        }
+    }
 
     t.hp -= amt;
     if (window._coopMode && typeof boss !== 'undefined' && t === boss) {
@@ -1566,6 +2503,11 @@ function coopApplyDmg(t, amt) {
             dmg: amt,
             alvoX: t.x,
             alvoY: t.y,
+            bossX: t.x,
+            bossY: t.y,
+            bossHpApos: Math.max(0, t.hp),
+            forma2x2: t._forma2x2 === true,
+            passivaMult: coopParidadeMultAtivo,
             sourceX: Number.isInteger(active?.x) ? active.x : 0,
             sourceY: Number.isInteger(active?.y) ? active.y : 0,
             heroClass: active?.class || null,
@@ -1578,10 +2520,17 @@ function coopApplyDmg(t, amt) {
     if (t === boss && !t.dead && t.hp > 0
         && t.maxHp > 0 && t.hp <= t.maxHp * 0.5
         && window._coopMode
-        && ['selados', 'nacoes'].includes(coopContent?.type)
+        && !coopReplayRodando && !window._coopReplaySkillActive
         && !t._corruptedTriggered
         && typeof window.triggerTabuleiroCorrompido === 'function') {
         window.triggerTabuleiroCorrompido();
+    }
+
+    if (t.hp <= 0 && t !== boss && coopParidadeTalvezReviver(t)) {
+        // Negrinho/Abya reviveram: hp/dead/flag vão no estado do turno.
+        if (typeof updateVisuals === 'function') updateVisuals();
+        if (typeof updateHeroCard === 'function') updateHeroCard();
+        return;
     }
 
     if (t.hp <= 0) {
@@ -1605,6 +2554,7 @@ function coopApplyDmg(t, amt) {
     if (typeof updateVisuals === 'function') updateVisuals();
     if (typeof updateBossCard === 'function') updateBossCard();
     if (typeof updateHeroCard === 'function') updateHeroCard();
+    return amt;
 }
 
 // =================================================================
@@ -1675,6 +2625,9 @@ async function coopProcessarMorteBoss() {
             boss.dead = false;
             boss.x = 4;
             boss.y = 0;
+            boss._forma2x2 = false; boss.size = 1; boss.sizeH = 1; boss.sizeV = 1;
+            boss.atk = proximoEnemy.atk || null;
+            if (typeof STORY_ENEMIES !== 'undefined' && STORY_ENEMIES.anhanga) STORY_ENEMIES.anhanga.atk = 6;
 
             const board = document.getElementById('board');
             if (board) {
@@ -1807,17 +2760,17 @@ function coopCapturarEstado() {
         raid: window._raidMode && typeof window.raidCapturarEstadoCoop === 'function'
             ? window.raidCapturarEstadoCoop()
             : null,
-        players: players.map(p => ({
-            id: p.id, x: p.x, y: p.y, hp: p.hp, maxHp: p.maxHp,
-            class: p.class, element: p.element, name: p.name,
-            skillUsed: p.skillUsed, dead: p.dead, bonusAtk: p.bonusAtk || 0,
-            _seloDivinoHpAplicado: p._seloDivinoHpAplicado || 0,
-            _seloDivinoAtkAplicado: p._seloDivinoAtkAplicado || 0,
-        })),
+        players: players.map((p, i) => coopCapturarJogador(p, i)),
         enemiesRemaining: Array.isArray(storyEnemiesRemaining) ? [...storyEnemiesRemaining] : [],
         boss: {
             x: boss.x, y: boss.y, hp: boss.hp, maxHp: boss.maxHp,
             type: boss.type, nome: boss.nome, dead: boss.dead,
+            elemento: coopElemBoss(),
+            atk: boss.atk || null,
+            _forma2x2: boss._forma2x2 === true,
+            size: coopBossTamanho(boss),
+            sizeH: boss._forma2x2 ? 2 : (boss.sizeH || boss.size || 1),
+            sizeV: boss._forma2x2 ? 2 : (boss.sizeV || boss.size || 1),
             _corruptedTriggered: boss._corruptedTriggered === true,
         },
     };
@@ -1844,6 +2797,8 @@ async function coopCriarSalaNoFirestore(estado) {
             heroi: heroData?.displayName || heroClass,
             heroiClass: heroClass,
             saveName: window._coopCriadorSave,
+            heroiElemento: coopElemHeroiLocal(heroClass),
+            saveElemento: coopElemSaveLocal(),
         },
         oponente: null,
         estadoJogo: {
@@ -1993,6 +2948,22 @@ async function coopRodarBossP2() {
         const isEventoCoop = ['selados', 'nacoes'].includes(coopContent?.type);
         if (isEventoCoop) window._eventoTurnoJogador = false;
 
+        // Passivas defensivas no dano do boss (Matinta/Tupinambá) e
+        // revive (Negrinho/Abya): a IA da história chama applyDmg,
+        // cujos wrappers têm guarda anti-coop. Envolve só neste turno.
+        const _prevApplyDmgBoss = window.applyDmg;
+        if (typeof _prevApplyDmgBoss === 'function') {
+            window.applyDmg = function (t, amt) {
+                const reduzido = coopParidadeReduzirDanoHeroi(t, amt);
+                const r = _prevApplyDmgBoss.call(this, t, reduzido);
+                if (t && t !== boss && t.hp <= 0 && coopParidadeTalvezReviver(t)) {
+                    const tok = document.getElementById(`tokenP${t.id}`);
+                    if (tok) tok.classList.remove('dead');
+                    if (typeof updateHeroCard === 'function') updateHeroCard();
+                }
+                return r;
+            };
+        }
         try {
             // Aguarda banner "BOSS ENFURECIDO" sair antes de agir (máx. 4s)
             if (window._bossEnfurecidoAviso) {
@@ -2014,6 +2985,7 @@ async function coopRodarBossP2() {
         } catch (e) {
             console.error('[coop] Erro na IA:', e);
         } finally {
+            window.applyDmg = _prevApplyDmgBoss;
             if (isEventoCoop) window._eventoTurnoJogador = true;
         }
 
@@ -2066,8 +3038,16 @@ async function coopRodarBossP2() {
             }
         }
 
-        // Fallback conservador: só aplica dano se dist <= 1 E se a skill não aplicou
-        players.forEach((p, i) => {
+        if (boss._forma2x2 && Number(boss.atk) > 0) bossAtk = Number(boss.atk);
+
+        // Corpo 2×2 dentro do tabuleiro e fora dos heróis antes do fallback.
+        coopParidadeNormalizarBoss2x2(coopBufferEventosBoss);
+
+        // Fallback conservador: só aplica dano se dist <= 1 (ao CORPO)
+        // E se a skill não aplicou. Redução de passiva e revive inclusos.
+        // Na raid NAO: a IA da raid ja e a autoridade completa do turno
+        // (mover+skill/telegrafia, sem melee no solo).
+        if (!window._raidMode) players.forEach((p, i) => {
             if (p.dead) return;
             const antes = hpAntes[i];
             if (!antes) return;
@@ -2076,12 +3056,17 @@ async function coopRodarBossP2() {
                 coopLog(`${p.name} já recebeu dano da IA (${antes.hp} → ${p.hp})`);
                 return;
             }
-            const dist = Math.abs(p.x - boss.x) + Math.abs(p.y - boss.y);
+            const dist = coopDistBoss(p.x, p.y);
             if (dist <= 1) {
-                p.hp = Math.max(0, p.hp - bossAtk);
-                if (typeof showDmgEffect === 'function') showDmgEffect(p.x, p.y, bossAtk);
-                coopLog(`Fallback: dano ${bossAtk} em ${p.name} (dist ${dist})`);
-                if (p.hp <= 0) {
+                // Passiva defensiva primeiro, elemental 30/30 por
+                // último sobre o dano final (uma vez, aqui no P2).
+                const dano = coopElemDanoFinal(
+                    coopParidadeReduzirDanoHeroi(p, bossAtk),
+                    coopElemBoss(), coopElemDoPlayer(p, i));
+                p.hp = Math.max(0, p.hp - dano);
+                if (typeof showDmgEffect === 'function') showDmgEffect(p.x, p.y, dano);
+                coopLog(`Fallback: dano ${dano} em ${p.name} (dist ${dist})`);
+                if (p.hp <= 0 && !coopParidadeTalvezReviver(p)) {
                     p.dead = true;
                     const tok = document.getElementById(`tokenP${i}`);
                     if (tok) tok.classList.add('dead');
@@ -2118,6 +3103,15 @@ async function coopRodarBossP2() {
                     em: Date.now(),
                 });
             }
+        });
+
+        eventosBoss.push({
+            tipo: 'estado_paridade',
+            origem: 'turno_boss',
+            estado: coopParidadeSnapshot(),
+            uid: coopMeuUid(),
+            role: coopRole,
+            em: Date.now(),
         });
 
         const update = {
@@ -2199,6 +3193,15 @@ function coopAplicarEstadoDoRoom(room) {
 
         Object.assign(boss, room.estadoJogo.boss);
         boss.type = bt;
+        boss._forma2x2 = room.estadoJogo.boss._forma2x2 === true;
+        if (!window._raidMode) {
+            const tamBoss = boss._forma2x2 ? 2 : 1;
+            boss.size = tamBoss; boss.sizeH = tamBoss; boss.sizeV = tamBoss;
+            if (boss._forma2x2 && boss.atk && typeof STORY_ENEMIES !== 'undefined'
+                && STORY_ENEMIES.anhanga && coopEhAnhanga(boss)) {
+                STORY_ENEMIES.anhanga.atk = 8;
+            }
+        }
 
         if (tipoMudou) {
             coopLog('[coop] Tipo do boss mudou:', bt);
@@ -2243,7 +3246,7 @@ function coopAplicarEstadoDoRoom(room) {
         }
         if (typeof room.estadoJogo.corruptionPurificationFor !== 'undefined') {
             window._corruptionPurificationFor = room.estadoJogo.corruptionPurificationFor || null;
-            const podePurificar = ['selados', 'nacoes'].includes(room.coopContent?.type)
+            const podePurificar = (['selados', 'nacoes', 'raid-regional'].includes(room.coopContent?.type) || window._raidMode)
                 && window._corruptionPurificationFor === coopRole
                 && window._corruptedTiles.length > 0;
             window._corruptionPurificationPending = podePurificar;
@@ -2266,8 +3269,48 @@ function coopAplicarEstadoDoRoom(room) {
                 players[i].x = pData.x;
                 players[i].y = pData.y;
                 players[i].hp = pData.hp;
-                players[i].maxHp = pData.maxHp;
+                // Retrato legado nao rebaixa os stats que eu ja
+                // publiquei para o meu heroi (sala antiga em transicao).
+                const protegerMeusStats = i === coopMeuIdx()
+                    && players[i].statsPublicados
+                    && pData.statsPublicados !== true;
+                if (!protegerMeusStats) {
+                    players[i].maxHp = pData.maxHp;
+                    if (typeof pData.bonusAtk === 'number') players[i].bonusAtk = pData.bonusAtk;
+                    if (pData.statsPublicados === true) {
+                        players[i].statsPublicados = true;
+                        players[i].divinoHp = pData.divinoHp || 0;
+                        players[i].divinoAtk = pData.divinoAtk || 0;
+                    }
+                    players[i]._seloDivinoHpAplicado = pData._seloDivinoHpAplicado ?? pData.divinoHp ?? 0;
+                    players[i]._seloDivinoAtkAplicado = pData._seloDivinoAtkAplicado ?? pData.divinoAtk ?? 0;
+                } else {
+                    players[i].hp = Math.min(players[i].hp, players[i].maxHp);
+                }
                 players[i].dead = pData.dead;
+                if (typeof pData.skillUsed === 'boolean') players[i].skillUsed = pData.skillUsed;
+                players[i]._negrinhoReviveUsed = pData._negrinhoReviveUsed === true;
+                players[i]._abyaEcoUsado = pData._abyaEcoUsado === true;
+                if (pData.encantoTema) players[i]._encantoTema = pData.encantoTema;
+                if (pData.amuletoParidade) {
+                    players[i]._amuletoParidade = pData.amuletoParidade;
+                    // Amuleto do parceiro vem do retrato (save local é meu).
+                    if (i !== coopMeuIdx()) {
+                        players[i].equippedAmulet = {
+                            tier: pData.amuletoParidade.tier || 0,
+                            encanto: pData.amuletoParidade.encanto || null,
+                            efeito: { ...(pData.amuletoParidade.efeito || {}) },
+                        };
+                    }
+                }
+                // Elemento: so' aceita do protocolo novo (saveElement
+                // presente). Sala antiga pode trazer element errado
+                // (FOGO default ou recalculado com o save do outro).
+                if (pData.saveElement && coopElemNorm(pData.element)) {
+                    players[i]._elemSync = coopElemNorm(pData.element);
+                    players[i]._saveElemSync = coopElemNorm(pData.saveElement);
+                    players[i].element = players[i]._elemSync;
+                }
 
                 const tok = document.getElementById(`tokenP${i}`);
                 if (tok) {
@@ -2310,10 +3353,19 @@ async function coopReproduzirEventos(eventos) {
     if (coopReplayRodando) return;
 
     const meuUid = coopMeuUid();
+    // Dedupe por evento: lote republicado/mutado (publish bloqueado
+    // carregando eventos antigos) nao reproduz o que ja foi visto.
     const eventosOutros = eventos.filter(e => {
-        if (e.uid && e.uid !== meuUid) return true;
-        if (e.role && e.role !== coopRole) return true;
-        return false;
+        const doOutro = (e.uid && e.uid !== meuUid) || (e.role && e.role !== coopRole);
+        if (!doOutro) return false;
+        let chave;
+        try { chave = JSON.stringify(e); } catch (_) { return true; }
+        if (coopEventosReproduzidos.has(chave)) return false;
+        coopEventosReproduzidos.add(chave);
+        if (coopEventosReproduzidos.size > 600) {
+            coopEventosReproduzidos.delete(coopEventosReproduzidos.values().next().value);
+        }
+        return true;
     });
 
     if (eventosOutros.length === 0) {
@@ -2418,6 +3470,53 @@ async function coopReproduzirEventoIndividual(evento) {
             break;
         }
 
+        case 'boss_push': {
+            boss.x = evento.paraX;
+            boss.y = evento.paraY;
+            const bossToken = document.getElementById('tokenBoss');
+            if (bossToken) {
+                const s = (typeof getStep === 'function') ? getStep() : 59;
+                bossToken.style.transition = 'left 0.25s, top 0.25s';
+                bossToken.style.left = (evento.paraX * s + 8) + 'px';
+                bossToken.style.top = (evento.paraY * s + 8) + 'px';
+            }
+            if (typeof spawnFxAt === 'function') {
+                spawnFxAt('impact', 'fx-impact', evento.paraX, evento.paraY, { duration: 500 });
+            }
+            await coopSleep(300);
+            break;
+        }
+
+        case 'hero_move': {
+            const p = players[evento.alvoId];
+            if (p) { p.x = evento.x; p.y = evento.y; }
+            const token = document.getElementById(`tokenP${evento.alvoId}`);
+            if (token) {
+                const s = (typeof getStep === 'function') ? getStep() : 59;
+                token.style.transition = 'left 0.2s, top 0.2s';
+                token.style.left = (evento.x * s + 8) + 'px';
+                token.style.top = (evento.y * s + 8) + 'px';
+            }
+            await coopSleep(250);
+            break;
+        }
+
+        case 'anhanga_forma2x2': {
+            coopParidadeAplicarSnapshot(evento.estado);
+            if (typeof addLog === 'function') {
+                addLog('👹 ANHANGÁ DRENA A MATA E SE TRANSFORMA! (2×2)');
+            }
+            await coopSleep(800);
+            break;
+        }
+
+        case 'estado_paridade': {
+            // Estado autoritativo do fim do turno (HP/posição/tile/forma).
+            coopParidadeAplicarSnapshot(evento.estado);
+            await coopSleep(150);
+            break;
+        }
+
         case 'attack': {
             const source = {
                 x: Number.isFinite(evento.sourceX) ? evento.sourceX : 0,
@@ -2425,6 +3524,12 @@ async function coopReproduzirEventoIndividual(evento) {
                 class: evento.heroClass,
             };
             const target = { x: evento.alvoX, y: evento.alvoY };
+            if (typeof evento.bossX === 'number') {
+                boss.x = evento.bossX;
+                boss.y = evento.bossY;
+                if (typeof evento.bossHpApos === 'number') boss.hp = evento.bossHpApos;
+                boss._forma2x2 = evento.forma2x2 === true;
+            }
             if (evento.attackType === 'arrow' && typeof spawnArrowProjectile === 'function') {
                 await spawnArrowProjectile(source, target);
             } else if (evento.attackType === 'magic' && typeof spawnProjectile === 'function') {
@@ -2573,6 +3678,8 @@ async function coopReproduzirEventoIndividual(evento) {
                 && typeof showDmgEffect === 'function') {
                 showDmgEffect(evento.targetX, evento.targetY, evento.dmg);
             }
+            // Tiles/HP/posição/forma resultantes do PA (sem reaplicar dano).
+            if (evento.estado) coopParidadeAplicarSnapshot(evento.estado);
             await coopSleep(1000);
             break;
         }
@@ -2602,10 +3709,20 @@ function coopInstalarListener() {
     if (coopReplayRoomId !== coopRoomId) {
         coopReplayRoomId = coopRoomId;
         coopUltimoEventoHash = '';
+        coopEventosReproduzidos = new Set();
     }
 
+    // Fila de snapshots: callback async sem fila aplicava o estado mais
+    // recente antes do replay seguinte e o boss "rodava de novo".
     coopListenerUnsub = fbDb.collection(COOP_ROOMS).doc(coopRoomId)
-        .onSnapshot(async doc => {
+        .onSnapshot(doc => {
+            coopListenerFila = coopListenerFila
+                .then(() => coopProcessarSnapshotSala(doc))
+                .catch(e => console.warn('[coop] snapshot:', e));
+        }, err => console.warn('[coop] Erro no listener:', err));
+}
+
+async function coopProcessarSnapshotSala(doc) {
             if (!doc.exists) {
                 if (window._coopMode) {
                     uiAviso('⚠️ A sala foi cancelada.');
@@ -2634,10 +3751,46 @@ function coopInstalarListener() {
                 coopP1Atualizado = true;
                 if (players[1]) {
                     players[1].class = data.oponente.heroiClass;
+                    const _elemOponente = coopElemResolverDaSala(data, 1, data.oponente.heroiClass, null);
+                    players[1].element = _elemOponente.elem;
+                    players[1]._elemSync = _elemOponente.elem;
+                    players[1]._saveElemSync = _elemOponente.save;
                     players[1].name = data.oponente.nome;
                     players[1].placeholder = false;
-                    players[1].maxHp = STORY_HERO_CLASSES[data.oponente.heroiClass]?.hp || 16;
-                    players[1].hp = players[1].maxHp;
+                    // Stats do convidado vem do retrato que ELE
+                    // publicou ao entrar; sala legada cai na base.
+                    const _estadoP2 = data.estadoJogo?.players?.[1] || null;
+                    if (_estadoP2 && _estadoP2.statsPublicados === true) {
+                        players[1].maxHp = _estadoP2.maxHp;
+                        players[1].hp = _estadoP2.hp;
+                        players[1].bonusAtk = _estadoP2.bonusAtk || 0;
+                        players[1].statsPublicados = true;
+                        players[1].divinoHp = _estadoP2.divinoHp || 0;
+                        players[1].divinoAtk = _estadoP2.divinoAtk || 0;
+                        players[1]._seloDivinoHpAplicado = _estadoP2._seloDivinoHpAplicado || 0;
+                        players[1]._seloDivinoAtkAplicado = _estadoP2._seloDivinoAtkAplicado || 0;
+                        if (_estadoP2.amuletoParidade) {
+                            players[1]._amuletoParidade = _estadoP2.amuletoParidade;
+                            players[1].equippedAmulet = {
+                                tier: _estadoP2.amuletoParidade.tier || 0,
+                                encanto: _estadoP2.amuletoParidade.encanto || null,
+                                efeito: { ...(_estadoP2.amuletoParidade.efeito || {}) },
+                            };
+                        }
+                        if (_estadoP2.encantoTema) players[1]._encantoTema = _estadoP2.encantoTema;
+                    } else {
+                        players[1].maxHp = STORY_HERO_CLASSES[data.oponente.heroiClass]?.hp || 16;
+                        players[1].hp = players[1].maxHp;
+                        players[1].bonusAtk = 0;
+                        players[1].statsPublicados = false;
+                        players[1].divinoHp = 0;
+                        players[1].divinoAtk = 0;
+                        players[1]._seloDivinoHpAplicado = 0;
+                        players[1]._seloDivinoAtkAplicado = 0;
+                    }
+                    players[1].levelBonusApplied = true;
+                    players[1].equipApplied = true;
+                    players[1]._statsAplicadosNoEvento = true;
 
                     const board = document.getElementById('board');
                     const oldTok = document.getElementById('tokenP1');
@@ -2645,7 +3798,7 @@ function coopInstalarListener() {
                     if (board) {
                         const tok = document.createElement('div');
                         tok.id = 'tokenP1';
-                        tok.className = 'token p-hue-1';
+                        tok.className = 'token' + (players[0] && players[0].class === players[1].class ? ' p-hue-1' : '');
                         tok.innerHTML = `
                             <div class="hp-container"><div id="hpBarP1" class="hp-bar"></div></div>
                             <img id="imgP1" src="${SPRITES[players[1].class]}" class="normal">
@@ -2781,7 +3934,6 @@ function coopInstalarListener() {
             } else {
                 coopPausar();
             }
-        }, err => console.warn('[coop] Erro no listener:', err));
 }
 
 // =================================================================
@@ -2822,6 +3974,7 @@ function coopInjetarUI() {
 function coopAtualizarUI() {
     const banner = document.getElementById('coopBanner');
     if (!banner) return;
+    if (!window._coopMode) { banner.remove(); return; }
     if (coopReplayRodando) return;
 
     const meuIdx = coopMeuIdx();
@@ -2910,6 +4063,7 @@ function coopHabilitarBotoes() {
 }
 
 function coopDesbloquear(tentativa) {
+    if (!window._coopMode) return;
     tentativa = Number(tentativa) || 0;
     if (coopReplayRodando) {
         // ⭐ O replay ainda está rodando. Antes retornávamos de vez e o
@@ -2969,6 +4123,7 @@ function coopDesbloquear(tentativa) {
 }
 
 function coopPausar() {
+    if (!window._coopMode) return;
     if (coopReplayRodando) return;
 
     const btnPlay = document.getElementById('btnPlay');
@@ -3035,7 +4190,10 @@ async function coopSairParaAldeia() {
             window._nacaoAtivo = false;
             window._nacaoBatalha = { ativa: false };
         }
-    } else if (leavingRaid && typeof window.raidLimparEstado === 'function') {
+    }
+    // v267: limpeza da raid independente do conteudo da sala (antes
+    // era else-if: sala de evento com _raidMode residual nao limpava).
+    if (leavingRaid && typeof window.raidLimparEstado === 'function') {
         window.raidLimparEstado();
         ['raidBadge', 'raidBanner', 'raidResumo'].forEach(id => {
             document.getElementById(id)?.remove();
@@ -3080,6 +4238,19 @@ async function coopSairParaAldeia() {
         gridEl.style.pointerEvents = '';
         gridEl.style.opacity = '';
     }
+    window._coopEntradaIntencionalEm = 0;
+    const _ovFinal = document.getElementById('gameOverlay');
+    if (_ovFinal) {
+        _ovFinal.classList.remove('active');
+        _ovFinal.style.display = 'none';
+        _ovFinal.innerHTML = '';
+    }
+    window._endGameShowing = false;
+    const _btnPlaySair = document.getElementById('btnPlay');
+    const _btnSkillSair = document.getElementById('btnSkill');
+    if (_btnPlaySair) _btnPlaySair.disabled = false;
+    if (_btnSkillSair) _btnSkillSair.disabled = false;
+    try { skillActive = false; } catch (e) {}
 
     if (typeof showStoryScreen === 'function') {
         showStoryScreen();
@@ -3271,10 +4442,34 @@ async function coopFinalizar(vitoria) {
     }
     if (finalizarPeloMotorRaid && vitoria) {
         if (typeof window.raidAplicarRecompensaCoop === 'function') {
-            resultadoRaidCoop = window.raidAplicarRecompensaCoop(
-                salaConcluida?.raidReward,
-                salaConcluidaId
-            );
+            let raidReward = salaConcluida?.raidReward || null;
+            // Snapshot local pode estar atrasado em relacao a
+            // publicacao do resultado: busca fresco antes de
+            // mostrar 0 XP/ouro numa vitoria real.
+            if (!raidReward && salaConcluidaId && typeof fbDb !== 'undefined') {
+                try {
+                    const docFresco = await fbDb.collection(COOP_ROOMS)
+                        .doc(salaConcluidaId).get();
+                    if (docFresco.exists) raidReward = docFresco.data()?.raidReward || null;
+                } catch (e) {}
+            }
+            if (raidReward) {
+                resultadoRaidCoop = window.raidAplicarRecompensaCoop(
+                    raidReward,
+                    salaConcluidaId
+                );
+            } else if (window._raidRewardLocalPendente?.resultado) {
+                // Vitoria sem sala (morte no turno de criacao e
+                // publicacao indisponivel): recompensa local.
+                const pendente = window._raidRewardLocalPendente;
+                window._raidRewardLocalPendente = null;
+                resultadoRaidCoop = window.raidAplicarRecompensaCoop(
+                    pendente.resultado,
+                    pendente.roomId
+                );
+            } else {
+                console.error('[coop] Vitoria de raid sem raidReward; recompensa nao aplicada.');
+            }
         } else {
             console.error('[coop] Helper de recompensa da Raid Coop não carregado.');
         }
@@ -3541,12 +4736,19 @@ async function coopFinalizar(vitoria) {
                                    && storyEnemiesRemaining.length > 1;
 
                 if (!temProximo) {
-                    coopPartidaConcluida = true;
-                    fbDb.collection(COOP_ROOMS).doc(coopRoomId).update({
-                        status: 'concluida',
-                        vencedor: 'jogadores',
-                        atualizadaEm: firebase.firestore.FieldValue.serverTimestamp(),
-                    }).catch(() => {});
+                    if (window._raidMode) {
+                        // Raid: quem publica e o processador de morte
+                        // (com raidReward). Publicar 'concluida' aqui
+                        // encerrava com 0 XP/ouro para os dois.
+                        coopProcessarMorteBoss();
+                    } else {
+                        coopPartidaConcluida = true;
+                        fbDb.collection(COOP_ROOMS).doc(coopRoomId).update({
+                            status: 'concluida',
+                            vencedor: 'jogadores',
+                            atualizadaEm: firebase.firestore.FieldValue.serverTimestamp(),
+                        }).catch(() => {});
+                    }
                 } else {
                     if (typeof advanceStoryEnemy === 'function') {
                         try { advanceStoryEnemy(); } catch(e) {}
@@ -4306,6 +5508,10 @@ console.log('✅ coop.js V8.5 (boss não renasce + skills sem duplicata + IA rod
                 coopLog('[V8.7] Partida já concluída.');
                 return;
             }
+            if (!boss || boss.dead !== true) {
+                coopLog('[V8.7] Morte ignorada: o inimigo atual não está morto.');
+                return;
+            }
 
             coopProcessandoMorteBoss = true;
             coopLog('[V8.7] Iniciando processamento de morte.');
@@ -4355,6 +5561,9 @@ console.log('✅ coop.js V8.5 (boss não renasce + skills sem duplicata + IA rod
                     boss.dead = false;
                     boss.x = 4;
                     boss.y = 0;
+                    boss._forma2x2 = false; boss.size = 1; boss.sizeH = 1; boss.sizeV = 1;
+                    boss.atk = proximoEnemy.atk || null;
+                    if (typeof STORY_ENEMIES !== 'undefined' && STORY_ENEMIES.anhanga) STORY_ENEMIES.anhanga.atk = 6;
 
                     // ⭐⭐⭐ RESETA A FLAG CRÍTICA ⭐⭐⭐
                     // O novo boss está VIVO, então a flag de "boss morto"
@@ -4416,6 +5625,13 @@ console.log('✅ coop.js V8.5 (boss não renasce + skills sem duplicata + IA rod
                 // ÚLTIMO BOSS → VITÓRIA FINAL
                 // ============================
                 coopLog('[V8.7] Último boss morto. Vitória final!');
+                // Morte no turno de criacao: a sala ainda nao existe.
+                // Cria a sala antes de concluir, senao o resultado
+                // nunca e publicado e o anfitriao fica preso (ou a
+                // sala nasce depois com o boss morto em turno aberto).
+                if (!coopRoomId) {
+                    try { await coopPublicarEstado(); } catch (e) {}
+                }
                 coopPartidaConcluida = true;
 
                 await coopSleep(800);
@@ -4662,6 +5878,9 @@ console.log('✅ coop.js V8.5 (boss não renasce + skills sem duplicata + IA rod
                     maxHp: boss.maxHp,
                     type: boss.type,
                     dead: boss.dead,
+                    elemento: coopElemBoss(),
+                    atk: boss.atk || null,
+                    _forma2x2: boss._forma2x2 === true,
                 };
 
                 // Snapshot dos players
@@ -4672,7 +5891,7 @@ console.log('✅ coop.js V8.5 (boss não renasce + skills sem duplicata + IA rod
                     hp: p.hp,
                     maxHp: p.maxHp,
                     dead: p.dead,
-                    element: p.element,
+                    element: p._elemSync || p.element,
                     class: p.class,
                 }));
 
@@ -4743,7 +5962,7 @@ console.log('✅ coop.js V8.5 (boss não renasce + skills sem duplicata + IA rod
             },
             players: players.map(p => ({
                 x: p.x, y: p.y, hp: p.hp, maxHp: p.maxHp,
-                dead: p.dead, element: p.element,
+                dead: p.dead, element: p._elemSync || p.element,
             })),
             grid: [...grid],
             amulets: [...amulets],
@@ -4756,6 +5975,7 @@ console.log('✅ coop.js V8.5 (boss não renasce + skills sem duplicata + IA rod
         boss.maxHp = snap.boss.maxHp;
         boss.type = snap.boss.type;
         boss.dead = snap.boss.dead;
+        if ('elemento' in snap.boss) boss.elemento = snap.boss.elemento;
 
         snap.players.forEach((pSnap, i) => {
             if (players[i]) {
@@ -5954,36 +7174,9 @@ console.log('✅ coop.js V8.5 (boss não renasce + skills sem duplicata + IA rod
 
     console.log('✅ [V10.14] Instalando correções de HP e Retry...');
 
-    // -----------------------------------------------------------------
-    // FIX 1 — Impedir HP Dobrado
-    // -----------------------------------------------------------------
-    const _origRebuild = window.coopRebuildPlayers;
-    if (typeof _origRebuild === 'function') {
-        window.coopRebuildPlayers = function() {
-            const rd = coopRoomData || {};
-            const temEstado = rd.estadoJogo && rd.estadoJogo.players && rd.estadoJogo.players.length === 2;
-            
-            // Chama o rebuild original (que aplica o bônus de nível erroneamente)
-            const r = _origRebuild.apply(this, arguments);
-            
-            // ⭐ SE O ESTADO VEIO DO FIRESTORE: O HP JÁ ESTÁ CALCULADO!
-            // Vamos reverter o bônus que foi somado por engano.
-            if (temEstado && players && players.length === 2) {
-                players.forEach((p, i) => {
-                    const estadoP = rd.estadoJogo.players[i];
-                    if (estadoP && p.levelBonusApplied) {
-                        // O HP verdadeiro é o que veio do Firestore
-                        p.maxHp = estadoP.maxHp;
-                        p.hp = estadoP.hp;
-                        console.log(`[V10.14] HP de ${p.name} restaurado do Firestore: ${p.hp}/${p.maxHp}`);
-                    }
-                });
-                if (typeof updateVisuals === 'function') updateVisuals();
-                if (typeof updateHeroCard === 'function') updateHeroCard();
-            }
-            return r;
-        };
-    }
+    // FIX 1 (HP dobrado) aposentado: o rebuild monta stats por
+    // dono a partir do retrato; restaurar o HP do Firestore por
+    // cima desfazia a correcao de sala legada.
 
     // -----------------------------------------------------------------
     // FIX 2 — Remover o botão "Tentar Novamente" (Retry)
@@ -6184,33 +7377,9 @@ console.log('✅ coop.js V8.5 (boss não renasce + skills sem duplicata + IA rod
         };
     }
 
-    // -----------------------------------------------------------------
-    // FIX 3 — Bloquear duplicação de Nível no COOP (A correção faltante)
-    // -----------------------------------------------------------------
-    const _origCoopRebuild = window.coopRebuildPlayers;
-    if (typeof _origCoopRebuild === 'function') {
-        window.coopRebuildPlayers = function() {
-            const temEstado = coopRoomData?.estadoJogo?.players?.length === 2;
-
-            if (temEstado) {
-                const _origLvlBonus = window.getHeroBonusFromLevel;
-                const _origEquip = window.applyHeroEquipment;
-                const _origTitle = window.applyTitleBonus;
-
-                window.getHeroBonusFromLevel = () => ({ hp: 0, atk: 0, formAtk: 0, paAtk: 0 });
-                window.applyHeroEquipment = () => {};
-                window.applyTitleBonus = () => {};
-
-                const r = _origCoopRebuild.apply(this, arguments);
-
-                window.getHeroBonusFromLevel = _origLvlBonus;
-                window.applyHeroEquipment = _origEquip;
-                window.applyTitleBonus = _origTitle;
-                return r;
-            }
-            return _origCoopRebuild.apply(this, arguments);
-        };
-    }
+    // FIX 3 (stub de nivel/equipamento no rebuild coop) aposentado:
+    // o rebuild so calcula stats do proprio heroi e precisa das
+    // funcoes reais; o parceiro vem do retrato.
 
     console.log('✅ [V10.23] Correção aplicada no PVP e no Coop.');
 })();
@@ -6285,38 +7454,11 @@ console.log('✅ coop.js V8.5 (boss não renasce + skills sem duplicata + IA rod
         window.initGame = async function() {
             const r = await _origInit.apply(this, arguments);
 
-            // Se estamos no PVP ou Coop, a gente conserta os status
+            // Aposentado no coop/PvP: aplicar nivel/equipamento do
+            // save local em todos os jogadores igualava os dois
+            // herois. Stats sao por dono no rebuild de cada modo.
             if (window._pvpMode || window._coopMode) {
-                if (!players || players.length === 0) return r;
-
-                players.forEach(p => {
-                    // 1. DESTRUIR O TÍTULO
-                    p.titleBonus = null;
-
-                    // 2. Aplicar os bônus de nível uma vez. O ATK fica em
-                    // bonusAtk, que já é sincronizado entre os jogadores.
-                    if (!p.levelBonusApplied && typeof getHeroBonusFromLevel === 'function') {
-                        const b = getHeroBonusFromLevel(p.class) || {};
-                        if (window._coopMode && b.hp > 0) {
-                            p.maxHp += b.hp;
-                            p.hp = p.maxHp;
-                        }
-                        p.bonusAtk = (p.bonusAtk || 0) + (b.atk || 0);
-                        p.levelBonusApplied = true;
-                    }
-
-                    // 3. APLICAR O EQUIPAMENTO (Arma/Amuleto)
-                    if (!p.equipApplied && typeof applyHeroEquipment === 'function') {
-                        try { 
-                            applyHeroEquipment(p); 
-                            p.equipApplied = true; 
-                        } catch(e) {}
-                    }
-                });
-
-                // Atualiza a tela após aplicar os bônus do modo.
-                if (typeof updateHeroCard === 'function') updateHeroCard();
-                if (typeof updateVisuals === 'function') updateVisuals();
+                players.forEach(p => { p.titleBonus = null; });
             }
             return r;
         };
@@ -6339,6 +7481,10 @@ console.log('✅ coop.js V8.5 (boss não renasce + skills sem duplicata + IA rod
     console.log('✅ [V10.32] Isolando HP do P2 (PVP e Coop)...');
 
     function limparHpPlaceholder(rd, meuIdx, playerConfigsArray) {
+        // Coop: aposentado — convidado publica os proprios stats e o
+        // rebuild monta por dono (este recalc ignorava o Selo Divino
+        // e resetava o HP cheio a cada rebuild).
+        if (window._coopMode) return;
         if (!rd?.estadoJogo?.players) return;
         
         const p2Data = rd.estadoJogo.players[1];
@@ -6396,6 +7542,7 @@ console.log('✅ coop.js V8.5 (boss não renasce + skills sem duplicata + IA rod
     console.log('✅ [V10.33] Isolamento forçado de HP no PVP e Coop...');
 
     function fixP2State(rd, meuIdx, heroOponente) {
+        if (window._coopMode) return; // ver V10.32: stats por dono
         if (!rd || !rd.estadoJogo || !rd.estadoJogo.players || !rd.estadoJogo.players[1]) return;
         const p2Data = rd.estadoJogo.players[1];
 
@@ -6598,11 +7745,12 @@ console.log('✅ coop.js V8.5 (boss não renasce + skills sem duplicata + IA rod
             if (coopCapturandoEventosBoss && window._coopMode && skill) {
                 const bossSnapshot = {
                     x: boss.x, y: boss.y, hp: boss.hp, maxHp: boss.maxHp,
-                    type: boss.type, dead: boss.dead,
+                    type: boss.type, dead: boss.dead, elemento: coopElemBoss(),
+                    atk: boss.atk || null, _forma2x2: boss._forma2x2 === true,
                 };
                 const playersSnapshot = players.map(p => ({
                     id: p.id, x: p.x, y: p.y, hp: p.hp, maxHp: p.maxHp,
-                    dead: p.dead, element: p.element, class: p.class,
+                    dead: p.dead, element: p._elemSync || p.element, class: p.class,
                 }));
                 const gridSnapshot = [...grid];
                 const amuletsSnapshot = [...amulets];
@@ -6626,7 +7774,20 @@ console.log('✅ coop.js V8.5 (boss não renasce + skills sem duplicata + IA rod
                 });
                 coopLog('[V11] Skill de nação/evento capturada com snapshot:', skill.nome || skill.handler);
             }
-            return _orig.apply(this, arguments);
+            // Arma a identidade FX em volta da skill ao vivo: nas Nações
+            // quem executa é o wrapper do nacoes.js (não passa pelo ramo
+            // que arma o FX na base), então sem isto o _fx() caía no
+            // impacto genérico na tela de quem roda o boss. Nos Selados a
+            // base arma um token interno equivalente — sem duplicar.
+            const tokFx = (skill?.handler && typeof window._skillFxBegin === 'function')
+                ? window._skillFxBegin(skill.handler) : null;
+            try {
+                return await _orig.apply(this, arguments);
+            } finally {
+                if (tokFx !== null && typeof window._skillFxEnd === 'function') {
+                    window._skillFxEnd(tokFx);
+                }
+            }
         };
         console.log('✅ [V11] eventoAplicarSkill hookado com snapshot.');
         return true;
@@ -6749,20 +7910,27 @@ console.log('✅ coop.js V8.5 (boss não renasce + skills sem duplicata + IA rod
                 return _orig.apply(this, arguments);
             }
 
-            const coopEvento = ['selados', 'nacoes'].includes(coopContent?.type);
-            // Em eventos, só o cliente que está executando o turno detecta a
-            // transição de HP; o outro recebe a corrupção pelo estado da sala.
-            if (coopEvento ? !coopEhMeuTurno() : coopRole !== 'criador') {
-                if (typeof boss !== 'undefined' && boss) {
-                    boss._corruptedTriggered = true; // trava monitor local
-                }
+            // NUNCA durante replay: quem assiste via o turno ja virado na
+            // sala, se achava autor e sorteava padrao proprio por cima
+            // do parceiro. Sem travar a flag: o aplicar-estado marca se
+            // houver tiles; senao o monitor dispara no turno real.
+            if (coopReplayRodando || window._coopReplaySkillActive) return;
+            // Autoridade unica em TODOS os modos: quem executou o turno
+            // que cruzou 50% (meu turno, ou P2 executando o boss).
+            const souAutor = coopEhMeuTurno() || (coopForcarBoss && coopRole === 'oponente');
+            if (!souAutor) {
                 console.log('[V11] Trigger local ignorado; aguardando o cliente ativo.');
+                return;
+            }
+            // Padrao ja vivo (veio do parceiro): nao sortear outro.
+            if (Array.isArray(window._corruptedTiles) && window._corruptedTiles.length > 0) {
+                if (typeof boss !== 'undefined' && boss) boss._corruptedTriggered = true;
                 return;
             }
 
             const r = _orig.apply(this, arguments);
 
-            if (coopEvento && window._corruptedTiles?.length > 0) {
+            if (window._corruptedTiles?.length > 0) {
                 window._corruptionPurificationFor = coopRole === 'criador' ? 'oponente' : 'criador';
                 window._corruptionPurificationPending = false;
                 window._purifyEligibleTiles = [];
@@ -6879,7 +8047,7 @@ console.log('✅ coop.js V8.5 (boss não renasce + skills sem duplicata + IA rod
                         type: boss.type, dead: boss.dead },
                 players: players.map(p => ({
                     x: p.x, y: p.y, hp: p.hp, maxHp: p.maxHp,
-                    dead: p.dead, element: p.element,
+                    dead: p.dead, element: p._elemSync || p.element,
                 })),
                 grid: [...grid],
                 amulets: [...amulets],
@@ -7143,6 +8311,13 @@ console.log('✅ coop.js V8.5 (boss não renasce + skills sem duplicata + IA rod
             const doc = await fbDb.collection(COOP_ROOMS).doc(coopRoomId).get();
             if (!doc.exists) return;
             const data = doc.data();
+            const ehRaidSala = data.coopContent?.type === 'raid-regional'
+                || (typeof data.fase === 'string' && data.fase.startsWith('Raid:'));
+            if (ehRaidSala && data.vencedor !== 'boss' && !data.raidReward) {
+                // Sem raidReward, forcar 'concluida' encerra a raid
+                // com 0 XP/ouro. Quem publica e o processador de morte.
+                return;
+            }
             if (data.status !== 'concluida' && data.status !== 'cancelada') {
                 console.log('[V11.1] Safety: corrigindo', data.status, '→ concluida');
                 await fbDb.collection(COOP_ROOMS).doc(coopRoomId).update({
@@ -7228,7 +8403,7 @@ console.log('✅ coop.js V8.5 (boss não renasce + skills sem duplicata + IA rod
             boss: { x: boss.x, y: boss.y, hp: boss.hp, maxHp: boss.maxHp,
                     type: boss.type, dead: boss.dead, elemento: boss.elemento },
             players: players.map(p => ({ x: p.x, y: p.y, hp: p.hp, maxHp: p.maxHp,
-                                          dead: p.dead, element: p.element })),
+                                          dead: p.dead, element: p._elemSync || p.element })),
             grid: [...grid],
             amulets: [...amulets],
         };
@@ -7239,6 +8414,7 @@ console.log('✅ coop.js V8.5 (boss não renasce + skills sem duplicata + IA rod
         boss.maxHp = snap.boss.maxHp;
         boss.type = snap.boss.type;
         boss.dead = snap.boss.dead;
+        if ('elemento' in snap.boss) boss.elemento = snap.boss.elemento;
         snap.players.forEach((ps, i) => {
             if (players[i]) {
                 players[i].x = ps.x; players[i].y = ps.y;
@@ -7669,6 +8845,7 @@ console.log('✅ coop.js V8.5 (boss não renasce + skills sem duplicata + IA rod
         window._eventoBossRunning = false;
         window._eventoProcessandoAcao = false;
         window._eventoTurnoJogador = false;
+        if (typeof bossAIIsRunning !== 'undefined') bossAIIsRunning = false;
 
         const hpAntes = (players || []).map(p => p.hp);
         const posAntes = (players || []).map(p => ({ x: p.x, y: p.y }));
@@ -8531,4 +9708,105 @@ console.log('✅ coop.js V8.5 (boss não renasce + skills sem duplicata + IA rod
         console.log('btnSkill.disabled:', document.getElementById('btnSkill')?.disabled);
         console.groupEnd();
     };
+})();
+
+// =================================================================
+// ELEMENTAL 30/30 — COOP: funil applyDmg global
+// -----------------------------------------------------------------
+// A IA/skills do boss e o Poder Ancestral/passivas do heroi causam
+// dano pelo applyDmg global (nao pelo coopApplyDmg). Este wrapper
+// fica por fora dos hooks do proprio coop.js e multiplica UMA vez:
+//   • boss -> heroi: so' no turno autoritativo do boss (P2,
+//     coopForcarBoss/captura ligada), nunca no replay do P1
+//     (la' o applyDmg ja' e' suprimido e o HP vem do Firestore);
+//   • heroi -> boss: fora do turno do boss, no meu turno (PA e
+//     passivas de quem esta' agindo; o HP final e' publicado).
+// Dano direto em hp fora do applyDmg (skills que fazem p.hp -= x)
+// NAO passa por aqui — ver relatorio de riscos.
+// A fatia historia/raid NAO deve multiplicar applyDmg com
+// _coopMode ligado, senao conta duas vezes.
+// =================================================================
+(function coopElementalApplyDmg() {
+    if (window._coopElementalApplyDmg) return;
+    window._coopElementalApplyDmg = true;
+    const _origApplyDmgElem = window.applyDmg;
+    if (typeof _origApplyDmgElem !== 'function') return;
+    window.applyDmg = function(t, amt) {
+        // Em raid (solo ou coop) quem multiplica e' a fatia raid nos
+        // funis dela (raidApplyDmgHero/raidAplicarDanoNoBoss), que
+        // depois chamam applyDmg com o numero final: nao repetir.
+        if (window._coopMode && !window._raidMode && t && Number(amt) > 0
+            && !coopReplayRodando && !window._coopReplaySkillActive) {
+            const turnoBoss = coopForcarBoss || coopCapturandoEventosBoss;
+            if (turnoBoss && Array.isArray(players) && players.includes(t)) {
+                amt = coopElemDanoFinal(amt, coopElemBoss(),
+                    coopElemDoPlayer(t, players.indexOf(t)));
+            } else if (!turnoBoss && typeof boss !== 'undefined' && t === boss) {
+                const atacante = players[coopMeuIdx()];
+                amt = coopElemDanoFinal(amt,
+                    coopElemDoPlayer(atacante, coopMeuIdx()), coopElemBoss());
+            }
+        }
+        return _origApplyDmgElem.call(this, t, amt);
+    };
+    window.applyDmg._coopElemental = true;
+    console.log('[coop] Elemental 30/30 no applyDmg (boss<->heroi) instalado.');
+})();
+
+// =================================================================
+// V264 — Anel vermelho do empurrao do Tupa divino no coop
+// O anel da historia (#bossPushRing) e' escondido a cada 250ms no
+// coop (_escapeAtivo false fora da raid). Ids proprios, mesma classe
+// CSS, condicao identica a do clique em coopHandleSelect + meu turno.
+// Boss 2x2 (raid/Anhanga transformado) imune: sem anel, sem clique.
+// =================================================================
+(function coopAnelEmpurraoV264() {
+    if (window._coopAnelEmpurraoV264) return;
+    window._coopAnelEmpurraoV264 = true;
+    function atualizar() {
+        let mostrar = false;
+        try {
+            const p = (typeof players !== 'undefined' && Array.isArray(players))
+                ? players[coopMeuIdx()] : null;
+            mostrar = !!(window._coopMode && !coopPartidaConcluida
+                && !coopReplayRodando && !coopBossRunning && !coopForcarBoss
+                && coopEhMeuTurno() && p && !p.dead
+                && typeof boss !== 'undefined' && boss && !boss.dead
+                && !boss._forma2x2 && coopBossTamanho(boss) <= 1
+                && typeof window.seloDivinoPodeEmpurrar === 'function'
+                && window.seloDivinoPodeEmpurrar(p)
+                && coopDistBoss(p.x, p.y) === 1
+                && !(typeof skillActive !== 'undefined' && skillActive)
+                && !window._corruptionPurificationPending);
+        } catch (e) { mostrar = false; }
+        let ring = document.getElementById('coopBossPushRing');
+        let hint = document.getElementById('coopBossPushHint');
+        if (!mostrar) {
+            if (ring) ring.style.display = 'none';
+            if (hint) hint.remove();
+            return;
+        }
+        const board = document.getElementById('board');
+        if (!board) return;
+        if (!ring) {
+            ring = document.createElement('div');
+            ring.id = 'coopBossPushRing';
+            ring.className = 'boss-push-ring';
+            board.appendChild(ring);
+        }
+        const s = (typeof getStep === 'function') ? getStep() : 64;
+        ring.style.left = (boss.x * s + 8) + 'px';
+        ring.style.top = (boss.y * s + 8) + 'px';
+        ring.style.width = s + 'px';
+        ring.style.height = s + 'px';
+        ring.style.display = 'block';
+        if (!hint) {
+            hint = document.createElement('div');
+            hint.id = 'coopBossPushHint';
+            hint.className = 'boss-push-hint';
+            hint.textContent = '👹 Clique no boss para empurrá-lo!';
+            document.body.appendChild(hint);
+        }
+    }
+    setInterval(atualizar, 250);
 })();

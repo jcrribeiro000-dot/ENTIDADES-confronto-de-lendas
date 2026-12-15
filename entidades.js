@@ -5,6 +5,133 @@ window.escapeHtmlEntidades = function (valor) {
     }[c]));
 };
 
+// Cor do token (paridade coop/PvP): o hue-rotate só entra para
+// diferenciar heróis da MESMA classe. P2 com classe diferente do P1
+// fica com a cor original (p-hue-0), sem o tom esverdeado de 90deg.
+// Uso (coop.js/pvp.js, na criação/recriação de qualquer token):
+//   token.className = `token p-hue-${window._classeTokenHue(i)}`;
+// O 2º argumento é opcional: passe a lista (players/configs) quando
+// o global `players` ainda não refletir as classes finais.
+window._classeTokenHue = function (i, lista) {
+    const ps = Array.isArray(lista) ? lista
+        : (typeof players !== 'undefined' && Array.isArray(players) ? players : []);
+    const atual = ps[i];
+    if (!atual || !atual.class || !(i > 0)) return 0;
+    for (let j = 0; j < i; j++) {
+        if (ps[j] && ps[j].class === atual.class) return i % 4;
+    }
+    return 0;
+};
+
+// Limpeza de estado online residual (v266 — solo travava depois de
+// PvP/coop sem recarregar: banner "SEU TURNO", grid com
+// pointer-events none, botoes desabilitados e cliques roteados para
+// pvpHandleSelect/coopHandleSelect).
+// Chamado na ENTRADA de batalhas solo/coop compartilhadas (ato,
+// evento Selados/Nacoes, raid). PvP nunca entra por essas portas:
+// _pvpMode ligado aqui e sempre residuo de saida incompleta. Coop
+// legitimo marca a intencao em coopIniciarConteudo
+// (_coopEntradaIntencionalEm, janela de 60s, consumido aqui); coop
+// sem marca fresca e residuo. Os listeners de sala ficam inertes com
+// o modo desligado (snapshot tem guarda) e sao fechados na proxima
+// entrada online (instalarListener fecha o anterior).
+window._limparOnlineResidual = function (contexto) {
+    const coopIntencional = contexto !== 'pvp'
+        && window._coopMode === true
+        && Number(window._coopEntradaIntencionalEm) > 0
+        && (Date.now() - Number(window._coopEntradaIntencionalEm)) < 60000;
+    if (coopIntencional) window._coopEntradaIntencionalEm = 0;
+    const pvpResidual = window._pvpMode === true && contexto !== 'pvp';
+    const coopResidual = window._coopMode === true && !coopIntencional;
+    // v267: raid residual vazava para o proximo modo (sprite do boss
+    // da raid no tabuleiro das Nacoes coop do P2, sem mover/atacar).
+    // A saida da raid coop so limpa no botao VOLTAR da tela final ou
+    // no coopSairParaAldeia; sair pelo menu lateral depois da tela
+    // final (_coopMode ja desligado) nao limpava _raidMode, e o
+    // wrapper de updateVisuals da raid recriava o token 2x2 a cada
+    // render, mesmo apos o initGame remover todos os tokens.
+    const raidResidual = window._raidMode === true && contexto !== 'raid';
+    // Tokens especiais de outro modo sao sempre resquicio na entrada:
+    // raid-* fora da raid; evento-* fora do evento (na entrada do
+    // evento animais/eco sao resetados logo em seguida e recriados
+    // pela batalha nova, entao remover aqui tambem e seguro).
+    const boardResidual = document.getElementById('board');
+    let tokensResiduais = 0;
+    if (boardResidual) {
+        const seletores = [];
+        if (contexto !== 'raid') {
+            seletores.push('.token.raid-boss-token', '.token.raid-animal', '.token.raid-raiz');
+        }
+        seletores.push('.token.evento-animal', '.token.evento-eco-aoao');
+        boardResidual.querySelectorAll(seletores.join(', ')).forEach(el => {
+            el.remove();
+            tokensResiduais++;
+        });
+    }
+    if (!pvpResidual && !coopResidual && !raidResidual && !tokensResiduais) return false;
+
+    console.warn('[online-residual] Limpando estado online residual ao entrar em',
+        contexto, { pvpResidual, coopResidual, raidResidual, tokensResiduais });
+
+    if (raidResidual) {
+        if (typeof window.raidLimparEstado === 'function') {
+            try { window.raidLimparEstado(); } catch (e) {}
+        }
+        // raidLimparEstado ja desliga _raidMode e remove os tokens;
+        // garante mesmo se ela nao estiver carregada/falhar.
+        window._raidMode = false;
+        window.raidAtual = null;
+        window.raidBosses = [];
+        window.raidAnimais = [];
+        window.raidRaizes = [];
+        ['raidBadge', 'raidBanner', 'raidResumo'].forEach(id => {
+            const el = document.getElementById(id);
+            if (el) el.remove();
+        });
+        document.querySelectorAll('.raid-sair-btn, .raid-salas-btn')
+            .forEach(el => el.remove());
+        const boardRaid = document.getElementById('board');
+        if (boardRaid) {
+            boardRaid.querySelectorAll(
+                '.token.raid-boss-token, .token.raid-animal, .token.raid-raiz'
+            ).forEach(el => el.remove());
+        }
+    }
+
+    if (pvpResidual) window._pvpMode = false;
+    if (coopResidual) {
+        window._coopMode = false;
+        window._coopContent = null;
+        window._coopRole = null;
+        window._coopRoomId = null;
+    }
+    // Coop intencional / entrada PvP: so o resquicio (raid/tokens)
+    // foi limpo; nao desbloqueia grid/botoes nem remove banner do
+    // modo legitimo que esta entrando (pausa do turno e do coop).
+    if (coopIntencional || contexto === 'pvp') return true;
+    window._coopEntradaIntencionalEm = 0;
+    try { if (mode === 'PVP') { mode = 'BOSS'; window.mode = 'BOSS'; } } catch (e) {}
+    window.currentPlayerIdx = 0;
+    window.editingIdx = 0;
+    try { skillActive = false; } catch (e) {}
+
+    ['pvpBanner', 'coopBanner', 'pvpBadge', 'coopBadge', 'coopOverlay', 'coopResumo']
+        .forEach(id => { const el = document.getElementById(id); if (el) el.remove(); });
+    document.querySelectorAll('.pvp-sair-btn, .coop-sair-btn')
+        .forEach(el => el.remove());
+    if (pvpResidual) {
+        const bossTitle = document.querySelector('#bossSectionWrapper .status-section-title');
+        if (bossTitle) bossTitle.textContent = 'Boss';
+    }
+    const gridEl = document.getElementById('grid');
+    if (gridEl) { gridEl.style.pointerEvents = ''; gridEl.style.opacity = ''; }
+    const btnPlay = document.getElementById('btnPlay');
+    const btnSkill = document.getElementById('btnSkill');
+    if (btnPlay) btnPlay.disabled = false;
+    if (btnSkill) btnSkill.disabled = false;
+    return true;
+};
+
 // =================================================================
 // ENTIDADES: Confronto de Lendas
 // entidades.js — V10.5
@@ -942,8 +1069,34 @@ async function backToTitle() {
         overlay.innerHTML = '';
     }
     
+    // Saida generica (menu lateral / pausa) durante PvP/coop: delega
+    // para a saida online, que pausa a sala, fecha o listener e limpa
+    // flags/banner. Sem isto o estado online vazava para o solo.
+    if (currentScreen === 'game' && (window._pvpMode || window._coopMode)) {
+        if (await uiConfirm('Deseja sair da partida online? Você poderá retomar pela lista de salas.')) {
+            if (window._pvpMode && typeof window.pvpSairParaAldeia === 'function') {
+                await window.pvpSairParaAldeia();
+            } else if (window._coopMode && typeof window.coopSairParaAldeia === 'function') {
+                await window.coopSairParaAldeia();
+            }
+        }
+        return;
+    }
+
     if (currentScreen === 'game') {
         if (await uiConfirm('Deseja voltar ao menu? O progresso atual será perdido.')) {
+            // v267: tela final da raid coop ja desliga _coopMode, entao
+            // sair pelo menu caia aqui sem limpar a raid (_raidMode e
+            // token 2x2 vazavam para o proximo modo).
+            if (window._raidMode && typeof window.raidLimparEstado === 'function') {
+                try { window.raidLimparEstado(); } catch (e) {}
+                ['raidBadge', 'raidBanner', 'raidResumo'].forEach(id => {
+                    const el = document.getElementById(id);
+                    if (el) el.remove();
+                });
+                document.querySelectorAll('.raid-sair-btn, .raid-salas-btn')
+                    .forEach(el => el.remove());
+            }
             gameActive = false;
             hideScreen('gameScreen');
             const gs = document.getElementById('gameScreen');
@@ -3087,6 +3240,24 @@ async function initGame() {
     bossAIIsRunning = false;
     arcadeBossTransition = false;
     isExecutingAction = false;
+    skillActive = false;
+
+    // Fora do online, nenhuma trava de turno pode sobreviver a uma
+    // batalha nova (grid/botoes travados pelo PvP/coop anterior
+    // deixavam o solo inclicavel). No coop/PvP quem manda e
+    // desbloquear/pausar de cada modo, entao nao mexe.
+    if (!window._pvpMode && !window._coopMode) {
+        const _gridTrava = document.getElementById('grid');
+        if (_gridTrava) { _gridTrava.style.pointerEvents = ''; _gridTrava.style.opacity = ''; }
+        const _btnPlayTrava = document.getElementById('btnPlay');
+        const _btnSkillTrava = document.getElementById('btnSkill');
+        if (_btnPlayTrava) _btnPlayTrava.disabled = false;
+        if (_btnSkillTrava) _btnSkillTrava.disabled = false;
+        ['pvpBanner', 'coopBanner', 'pvpBadge', 'coopBadge', 'coopOverlay', 'coopResumo']
+            .forEach(id => { const el = document.getElementById(id); if (el) el.remove(); });
+        document.querySelectorAll('.pvp-sair-btn, .coop-sair-btn')
+            .forEach(el => el.remove());
+    }
     
     arcadeIndex = 0;
     if (mode === "ARCADE") {
@@ -3125,7 +3296,7 @@ async function initGame() {
         
         const token = document.createElement('div'); 
         token.id = `tokenP${i}`; 
-        token.className = `token p-hue-${i}`; 
+        token.className = `token p-hue-${window._classeTokenHue(i, playerConfigs)}`; 
         token.innerHTML = `<div class="hp-container"><div id="hpBarP${i}" class="hp-bar"></div></div><img id="imgP${i}" src="${SPRITES[config.class]}" class="normal">`; 
         board.appendChild(token); 
     }

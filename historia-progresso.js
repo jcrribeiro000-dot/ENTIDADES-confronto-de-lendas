@@ -237,6 +237,10 @@ function handleRitualAscend(heroClass) {
     if (typeof _origInitBattle !== 'function') return;
     window.initStoryBattle = async function() {
         await _origInitBattle.apply(this, arguments);
+        // No coop/PvP os stats sao por dono (rebuild de cada modo);
+        // aplicar nivel/equipamento do save local aqui atingia os
+        // dois jogadores, inclusive o parceiro.
+        if (window._coopMode || window._pvpMode) return;
         if (Array.isArray(players)) {
             players.forEach(p => {
                 applyHeroLevelBonus(p);
@@ -1445,7 +1449,7 @@ console.log('✅ historia.js V8.2 — MEGA BLOCO carregado (Ritual + Bestiário 
                 <div class="story-ald-save-info">
                     <div class="story-ald-save-name">
                         <span class="story-ald-save-label">SAVE:</span>
-                        <span class="story-ald-save-value">${window.escapeHtmlEntidades(saveName)}</span>
+                        <span class="story-ald-save-value">${saveName}</span>
                     </div>
                     <div class="story-ald-save-element elem-${saveEl}">${elemIcon(saveEl)} ${saveEl}</div>
                     <button class="story-ald-change-save" onclick="changeStorySave()">${uiIcon('swap')} TROCAR SAVE</button>

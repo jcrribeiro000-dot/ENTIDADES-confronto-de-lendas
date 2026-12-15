@@ -488,7 +488,7 @@ function raidSalvarSnapshotBoss() {
     if (typeof boss === 'undefined') return;
     if (window._raidBossSnapshot) return;
     window._raidBossSnapshot = {
-        type: boss.type, hp: boss.hp, maxHp: boss.maxHp,
+        type: boss.type, hp: boss.hp, maxHp: boss.maxHp, elemento: boss.elemento,
         x: boss.x, y: boss.y, dead: boss.dead,
         _corruptedTriggered: boss._corruptedTriggered === true,
     };
@@ -578,6 +578,7 @@ function raidConfigurarBossGlobal(cfg) {
     boss.sizeV = 2;
     boss.isBoss = true;
     boss.raidId = cfg.id;
+    boss.elemento = cfg.elemento;
     boss.nome = cfg.nome;
 
     window.raidBosses = [boss];
@@ -597,6 +598,9 @@ function raidRenderBosses() {
     if (!board) return;
 
     board.querySelectorAll('.token.raid-boss-token').forEach(t => t.remove());
+    // v267: fora da raid nunca recria o token (resquicio de _raidMode
+    // vazado recriava o sprite do boss no tabuleiro do proximo modo).
+    if (!window._raidMode) return;
 
     const bs = raidGetBosses();
     const s = (typeof getStep === 'function') ? getStep() : 59;
@@ -630,6 +634,13 @@ function raidRenderBosses() {
 }
 
 function raidAtualizarTokenBoss() {
+    // v267: sem raid ativa, remove resquicio em vez de recriar token.
+    if (!window._raidMode) {
+        document.querySelectorAll(
+            '.token.raid-boss-token, .token.raid-animal, .token.raid-raiz'
+        ).forEach(t => t.remove());
+        return;
+    }
     const bs = raidGetBosses();
     const s = (typeof getStep === 'function') ? getStep() : 59;
     const gap = s > 50 ? 4 : 2;
@@ -656,6 +667,7 @@ function raidRenderAnimais() {
     const board = document.getElementById('board');
     if (!board) return;
     board.querySelectorAll('.token.raid-animal').forEach(t => t.remove());
+    if (!window._raidMode) return;
     if (!window.raidAnimais || window.raidAnimais.length === 0) return;
 
     const s = (typeof getStep === 'function') ? getStep() : 59;
@@ -687,6 +699,7 @@ function raidRenderRaizes() {
     const board = document.getElementById('board');
     if (!board) return;
     board.querySelectorAll('.token.raid-raiz').forEach(t => t.remove());
+    if (!window._raidMode) return;
     if (!window.raidRaizes || window.raidRaizes.length === 0) return;
 
     const s = (typeof getStep === 'function') ? getStep() : 59;
@@ -812,6 +825,64 @@ function raidRegistrarEventoCoop(evento) {
 // -----------------------------------------------------------------
 // Helpers de dano
 // -----------------------------------------------------------------
+// ELEMENTAL 30/30 (desenho fechado 2026-12-15): vantagem x1,30,
+// desvantagem x0,70, sobre o dano FINAL, nos dois lados, arredondando
+// por golpe (inteiro mais próximo, mínimo 1). Ciclo:
+// FOGO > TERRA > AR > AGUA > FOGO. Elemento fora do ciclo
+// (VARIÁVEL do Pesadelo/Jaci, ANY, ausente) = neutro total, como o
+// Anhangá sombrio. Usa window._elemMult(atacante, defensor) da fatia
+// da história se existir; senão, fallback local idêntico.
+function raidElemNorm(el) {
+    if (!el) return null;
+    const norm = String(el).normalize('NFD').replace(/[\u0300-\u036f]/g, '')
+        .toUpperCase().trim();
+    return ['FOGO', 'TERRA', 'AR', 'AGUA'].includes(norm) ? norm : null;
+}
+
+function raidElemMult(atacante, defensor) {
+    const a = raidElemNorm(atacante);
+    const d = raidElemNorm(defensor);
+    if (!a || !d || a === d) return 1;
+    if (typeof window._elemMult === 'function') {
+        try {
+            const m = Number(window._elemMult(a, d));
+            if (Number.isFinite(m) && m > 0) return m;
+        } catch (e) { /* cai no fallback local */ }
+    }
+    const forteContra = { FOGO: 'TERRA', TERRA: 'AR', AR: 'AGUA', AGUA: 'FOGO' };
+    if (forteContra[a] === d) return 1.3;
+    if (forteContra[d] === a) return 0.7;
+    return 1;
+}
+
+function raidElemAplicar(dano, atacante, defensor) {
+    const base = Number(dano);
+    if (!Number.isFinite(base) || base <= 0) return dano;
+    const mult = raidElemMult(atacante, defensor);
+    if (mult === 1) return dano;
+    return Math.max(1, Math.round(base * mult));
+}
+
+// Elemento próprio da raid (config do raidAtual cobre raid base,
+// regional do raid-solo.js e temática, que sobrescreve o elemento da
+// base). NÃO usar skill.elementoPerigo: é o tile de perigo da skill
+// clonada, não o elemento de quem bate (ex.: Boto AGUA com skills do
+// Moñái AR; Pesadelo VARIÁVEL invocando skills de outros bosses).
+function raidElementoBoss(metade) {
+    const cfg = raidGetConfig(metade?.raidId) || raidGetConfig(window.raidAtual);
+    return raidElemNorm(cfg?.elemento || metade?.elemento || metade?.element);
+}
+
+// Elemento efetivo do herói em batalha (amuleto já refletido em
+// hero.element); fallback pelo elemento de história da classe.
+function raidElementoHeroi(heroi) {
+    if (!heroi) return null;
+    if (typeof heroi === 'string') return raidElemNorm(heroi);
+    return raidElemNorm(heroi.element || heroi.elemento)
+        || (typeof getHeroStoryElement === 'function'
+            ? raidElemNorm(getHeroStoryElement(heroi.class)) : null);
+}
+
 function raidApplyDmgHero(hero, danoBase, skillCfg) {
     if (!hero || hero.dead) return;
     let danoFinal = danoBase;
@@ -824,6 +895,15 @@ function raidApplyDmgHero(hero, danoBase, skillCfg) {
         if (grid[hero.y * 8 + hero.x] === skillCfg.danoDobradoElemento) {
             danoFinal = danoBase * 2;
         }
+    }
+    // Elemental 30/30 por último, sobre o dano final (tile/dobrado já
+    // entraram). O evento coop leva o número já multiplicado e o
+    // replay do outro cliente é só visual, então não multiplica 2x.
+    // Passivas defensivas (hook no fim do arquivo) reduzem depois.
+    const danoAntesElem = danoFinal;
+    danoFinal = raidElemAplicar(danoFinal, raidElementoBoss(), raidElementoHeroi(hero));
+    if (danoFinal !== danoAntesElem && typeof addLog === 'function') {
+        addLog(`⚗️ Elemental raid: ${danoAntesElem} → ${danoFinal} em ${hero.name || 'herói'} (${danoFinal > danoAntesElem ? 'vantagem do boss' : 'desvantagem do boss'})`);
     }
     raidRegistrarEventoCoop({
         tipo: 'raid_damage',
@@ -1121,8 +1201,24 @@ function raidEmbaralharTiles(tiles) {
     });
 }
 
-function raidAplicarDanoNoBoss(metade, amt) {
+function raidAplicarDanoNoBoss(metade, amt, atacante) {
     if (!metade || metade.dead) return;
+    // Elemental 30/30 sobre o dano final, por golpe (guerreiro
+    // multi-golpe arredonda cada aplicação). Quem chamou sem informar
+    // o atacante (PA/passivas via applyDmg, ex.: Chuva de Flechas do
+    // Curupira, Raio do Anhangá-Mirim) cai no herói ativo, que é a
+    // origem dessas skills. O golpe normal e o PA da raid informam o
+    // atacante explicitamente e não passam pelo V71 da história, então
+    // a fraqueza não é contada duas vezes.
+    const heroiAtacante = atacante
+        || ((typeof players !== 'undefined' && Array.isArray(players)
+            && typeof currentPlayerIdx !== 'undefined')
+            ? players[currentPlayerIdx] : null);
+    const amtAntesElem = amt;
+    amt = raidElemAplicar(amt, raidElementoHeroi(heroiAtacante), raidElementoBoss(metade));
+    if (amt !== amtAntesElem && typeof addLog === 'function') {
+        addLog(`⚗️ Elemental raid: ${amtAntesElem} → ${amt} no boss (${amt > amtAntesElem ? 'vantagem' : 'desvantagem'})`);
+    }
     metade.hp -= amt;
     if (typeof showDmgEffect === 'function') showDmgEffect(metade.x, metade.y, amt);
 
@@ -1136,14 +1232,10 @@ function raidAplicarDanoNoBoss(metade, amt) {
                 sobrevivente.hp = Math.min(sobrevivente.maxHp, sobrevivente.hp + 1);
                 if (typeof raidAoAoReFusao === 'function') raidAoAoReFusao(sobrevivente);
             } else {
-                if (!window._raidResolvingHeroAction && typeof raidHandleBossDefeat === 'function') {
-                    raidHandleBossDefeat();
-                }
+                raidBossMorreu();
             }
         } else {
-            if (!window._raidResolvingHeroAction && typeof raidHandleBossDefeat === 'function') {
-                raidHandleBossDefeat();
-            }
+            raidBossMorreu();
         }
     }
     raidAtualizarTokenBoss();
@@ -1483,6 +1575,7 @@ RAID_SKILLS['raid_kurupi_chamado_mata'] = async function(enemy, skill) {
         x: pos.x, y: pos.y,
         hp: skill.animal?.hp || 15, maxHp: skill.animal?.hp || 15,
         atk: 1,
+        elemento: raidElementoBoss(),
         dead: false, isAnimal: true,
         emoji: cabureAsset.emoji || '🦉',
         sprite: cabureAsset.sprite || '',
@@ -1916,7 +2009,9 @@ async function raidTurnoBoss() {
             ?.danoPorTurnoPreso || 1;
         players.forEach(p => {
             if (!p.dead && p.preso) {
-                if (typeof applyDmg === 'function') applyDmg(p, dano);
+                if (typeof applyDmg === 'function') {
+                    applyDmg(p, raidElemAplicar(dano, raidElementoBoss(), raidElementoHeroi(p)));
+                }
             }
         });
     }
@@ -1939,7 +2034,10 @@ async function raidTurnoAnimais() {
         });
 
         if (menor <= 1) {
-            if (typeof applyDmg === 'function') applyDmg(alvo, animal.atk);
+            if (typeof applyDmg === 'function') {
+                applyDmg(alvo, raidElemAplicar(animal.atk,
+                    animal.elemento || raidElementoBoss(), raidElementoHeroi(alvo)));
+            }
             if (typeof spawnFxAt === 'function') spawnFxAt('impact', 'fx-impact', alvo.x, alvo.y, { duration: 500 });
             await raidSleep(400);
         } else {
@@ -2076,20 +2174,15 @@ async function raidIniciarBatalha(raidId) {
                     return;
                 }
 
-                if (!raidTemOuroSuficiente(cfg.custoEntrada)) {
-                    uiAviso('Ouro insuficiente.');
-                    return;
-                }
-                if (!raidCobrarEntrada(cfg.custoEntrada)) {
-                    uiAviso('Erro ao cobrar entrada.');
-                    return;
-                }
-
-                raidPrepararModoRaid(raidId);
-
-                // Chama o coop original com um id fake
-                // O coop vai ler STORY_PROGRESS.selectedHeroes
-                await _orig.call(this, 0, faseId);
+                // Roteia para o caminho regional (unico funcional):
+                // sem cobrar aqui (quem cobra, apos confirm, e o
+                // raidIniciarSoloViaCoop) e sem fase fake inexistente.
+                await _orig.call(this, 0, faseId, {
+                    type: 'raid-regional',
+                    raidId,
+                    difficulty: 'normal',
+                    title: cfg.nome || faseId,
+                });
                 return;
             }
             return _orig.apply(this, arguments);
@@ -2162,6 +2255,8 @@ async function raidIniciarBatalha(raidId) {
 async function raidProcessarMorteBossCoop() {
     if (coopProcessandoMorteBoss) return;
     if (coopPartidaConcluida) return;
+    // Sem boss morto nao ha vitoria: chamada espuria nao encerra a raid.
+    if (typeof boss === 'undefined' || !boss || boss.dead !== true) return;
 
     coopProcessandoMorteBoss = true;
 
@@ -2194,8 +2289,29 @@ async function raidProcessarMorteBossCoop() {
             try { await showPurificacao(boss.type, boss.x, boss.y, false); } catch (e) {}
         }
 
+        // Morte no turno de criacao: a sala ainda nao existe (ela so
+        // nasce na publicacao do turno). Sem criar a sala aqui, o
+        // executor publicava depois uma sala em turno aberto com o
+        // boss morto, e quem entrava via a raid "completada" pelo
+        // monitor, sem raidReward (0 XP/ouro). Cria a sala primeiro
+        // e ja publica o resultado em seguida.
+        if (!coopRoomId && typeof coopPublicarEstado === 'function') {
+            try { await coopPublicarEstado(); } catch (e) {}
+        }
+        if (!coopRoomId) {
+            // Sem sala (publicacao falhou): credita local e finaliza
+            // sem deixar sala morta aberta para um convidado.
+            coopPartidaConcluida = true;
+            window._raidRewardLocalPendente = {
+                resultado: recompensaRaid,
+                roomId: `local-${Date.now()}`,
+            };
+            if (typeof coopFinalizar === 'function') await coopFinalizar(true);
+            return;
+        }
+
         // Publica vitória
-        if (!coopRoomId) throw new Error('Não há sala Coop para publicar o resultado da Raid.');
+        coopPartidaConcluida = true;
         await fbDb.collection(COOP_ROOMS).doc(coopRoomId).update({
             status: 'concluida',
             vencedor: 'jogadores',
@@ -2210,7 +2326,6 @@ async function raidProcessarMorteBossCoop() {
         });
 
         coopEventosTurno = [];
-        coopPartidaConcluida = true;
     } catch (e) {
         console.error('[raid] Erro em raidProcessarMorteBossCoop:', e);
     } finally {
@@ -2442,6 +2557,11 @@ async function raidIniciarSoloViaCoop(raidId, options = {}) {
     const multiplayer = options.coop === true;
     const isResume = options.resume === true;
     const isCoopHost = !multiplayer || coopRole === 'criador';
+    // Defesa na entrada da raid: PvP residual sempre limpa; coop so
+    // fica com marca intencional (raid coop via coopIniciarConteudo).
+    if (typeof window._limparOnlineResidual === 'function') {
+        window._limparOnlineResidual('raid');
+    }
     window._regionalRaidKnowledgeResult = null;
     window._regionalRaidWonEquipment = null;
 
@@ -2636,7 +2756,11 @@ async function raidIniciarSoloViaCoop(raidId, options = {}) {
                 }
             });
         }
-        raidConfigurarBossGlobal(cfg);
+        // Convidado/resume: boss vem do retrato da sala; reconfigurar
+        // aqui resetava HP/posicao depois do rebuild do coop.
+        if (!(multiplayer && typeof coopRoomData !== 'undefined' && coopRoomData?.estadoJogo)) {
+            raidConfigurarBossGlobal(cfg);
+        }
         raidRenderBosses();
         if (typeof updateHeroCard === 'function') updateHeroCard();
         raidInjetarUI();
@@ -2845,7 +2969,7 @@ async function raidExecutarPoderAncestral(active, target, totalAtk) {
             const raidBoss = raidGetBosses().find(b =>
                 b === alvo || (alvo === targetForPoderAncestral && b === target)
             );
-            if (raidBoss) return raidAplicarDanoNoBoss(raidBoss, dano);
+            if (raidBoss) return raidAplicarDanoNoBoss(raidBoss, dano, active);
 
             window._storyMode = storyModeAnterior;
             try {
@@ -2943,7 +3067,17 @@ async function raidExecutarAcao(active) {
         }
     }
 
-    const totalAtk = Math.floor((info.atk + (active.bonusAtk || 0) + (levelBonus.atk || 0)
+    // +1 de ATK para herói do elemento do jogador (save), sem debuff
+    // para os demais. Pelo elemento efetivo em batalha (com amuleto),
+    // igual ao tileBonus acima; entra no totalAtk, então vale também
+    // como base do Poder Ancestral. O multiplicador 30/30 vem depois,
+    // no funil raidAplicarDanoNoBoss.
+    const elementoJogadorBonus = (typeof getSaveElement === 'function'
+        && raidElementoHeroi(active)
+        && raidElementoHeroi(active) === raidElemNorm(getSaveElement())) ? 1 : 0;
+
+    const totalAtk = Math.floor((info.atk + elementoJogadorBonus + (active.bonusAtk || 0)
+        + (levelBonus.atk || 0)
         + tileBonus + skillAtkBonus + titleAtkBonus + weaponElementBonus + stat11AtkBonus)
         * passiveMult);
 
@@ -2971,7 +3105,7 @@ async function raidExecutarAcao(active) {
             const tiles = raidGetOccupiedTiles(b);
             if (tiles.some(t => Math.abs(active.x - t.x) + Math.abs(active.y - t.y) <= 1)) {
                 if (typeof playSfx === 'function') playSfx('atkg');
-                raidAplicarDanoNoBoss(b, totalAtk);
+                raidAplicarDanoNoBoss(b, totalAtk, active);
                 if (typeof spawnSwordEffect === 'function') spawnSwordEffect(b.x, b.y);
             }
         };
@@ -3006,10 +3140,11 @@ async function raidExecutarAcao(active) {
                 if (typeof spawnProjectile === 'function') await spawnProjectile(active, { x: b.x, y: b.y }, 'Magic');
                 if (typeof playSfx === 'function') playSfx('atkm');
             }
-            raidAplicarDanoNoBoss(b, totalAtk + extra);
+            raidAplicarDanoNoBoss(b, totalAtk + extra, active);
             // ⭐ V227 — Caipora: 30% de chance de um SEGUNDO ataque base.
             if (typeof window.seloDivinoAtaqueExtra === 'function') {
-                window.seloDivinoAtaqueExtra(active, b, totalAtk + extra, raidAplicarDanoNoBoss);
+                window.seloDivinoAtaqueExtra(active, b, totalAtk + extra,
+                        (alvo, dano) => raidAplicarDanoNoBoss(alvo, dano, active));
             }
         }
     }
@@ -3034,7 +3169,7 @@ async function raidExecutarAcao(active) {
                 if (typeof applyDmgOriginal === 'function') {
                     window.applyDmg = function(alvo, dano) {
                         const raidBoss = raidGetBosses().find(item => item === alvo || (alvo === target && item === b));
-                        return raidBoss ? raidAplicarDanoNoBoss(raidBoss, dano) : applyDmgOriginal.apply(this, arguments);
+                        return raidBoss ? raidAplicarDanoNoBoss(raidBoss, dano, active) : applyDmgOriginal.apply(this, arguments);
                     };
                 }
                 try {
@@ -3145,7 +3280,22 @@ function raidAtualizarBossCard() {
 // =================================================================
 // 3. FINALIZAR PARTIDA (solo)
 // =================================================================
+// Morte do boss da raid: no coop quem finaliza e o coop (publica
+// status + raidReward para os dois); o finalizador solo creditava
+// so quem matou e deixava a sala com boss morto em turno aberto,
+// que o monitor depois encerrava como vitoria 0 XP/ouro p/ parceiro.
+function raidBossMorreu() {
+    if (window._coopMode) {
+        if (typeof window.coopProcessarMorteBoss === 'function') {
+            window.coopProcessarMorteBoss();
+        }
+        return;
+    }
+    if (!window._raidResolvingHeroAction) raidHandleBossDefeat();
+}
+
 async function raidHandleBossDefeat() {
+    if (window._coopMode) return raidBossMorreu();
     if (window._raidFinalizando) return;
     window._raidFinalizando = true;
 
@@ -3989,21 +4139,19 @@ console.log('⚔️ Modo RAID pronto. Aldeia → ⚔️ RAID');
         window._raidV51ApplyDmg = true;
 
         window.applyDmg = function(target, amt) {
-            // Se está em raid E o target é o `boss` global,
-            // redireciona pra metade correta
-            if (window._raidMode && typeof boss !== 'undefined' && target === boss) {
-                // Pega o boss primário vivo
+            // Em raid, dano no boss (global ou metade da fissão) passa
+            // pelo funil raidAplicarDanoNoBoss: é lá que entram o
+            // elemental 30/30, a derrota do boss e a refusão do Ao Ao.
+            // Antes, PA/passivas que chamam applyDmg(boss) fora do
+            // wrapper do PA (Chuva de Flechas, Raio, Trovão do Tupã)
+            // caíam no applyDmg base e furavam o funil. O wrapper do
+            // PA substitui window.applyDmg durante o PA, então aqui
+            // não há aplicação em dobro.
+            if (window._raidMode && target) {
                 const bs = raidGetBosses().filter(b => !b.dead);
-                if (bs.length > 0) {
-                    // Aplica em cada metade proporcionalmente? Não.
-                    // Aplica na primeira metade viva (o "primário")
-                    const alvo = bs[0];
-                    if (alvo !== boss) {
-                        // É uma metade separada
-                        console.log('[raid V5.1] Redirecionando dano pra metade:', alvo.id);
-                        return _origApplyDmg.call(this, alvo, amt);
-                    }
-                }
+                const alvo = bs.find(b => b === target)
+                    || ((typeof boss !== 'undefined' && target === boss) ? bs[0] : null);
+                if (alvo) return raidAplicarDanoNoBoss(alvo, amt);
             }
             return _origApplyDmg.apply(this, arguments);
         };
