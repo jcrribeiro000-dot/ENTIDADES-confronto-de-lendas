@@ -1,4 +1,4 @@
-const CACHE = 'entidades-v267';
+const CACHE = 'entidades-v268';
 const ASSETS = [
   './',
   './index.html',

@@ -1968,7 +1968,7 @@
             let dano = skill.dano || enemy.atk;
             if (grid[p.y * 8 + p.x] === 'FOGO') {
                 dano = dano * 2;
-                if (typeof addLog === 'function') addLog(`☀️ ${p.name} em FOGO! Dano dobrado!`);
+                if (typeof addLog === 'function') addLog(`☀️ ${window.escapeHtmlEntidades(p.name)} em FOGO! Dano dobrado!`);
             }
             if (typeof applyDmg === 'function') applyDmg(p, dano);
         });

@@ -2305,7 +2305,8 @@ const STORY_HERO_PA = {
     'kanarott_cruz_empurra': {
         desc: 'Cruz 5×5 + empurra boss 2 tiles',
         execute: async (active, target) => {
-            if (target && !target.dead) {
+            // Anhangá 2x2: imune a empurrão (dano da cruz já aplicado).
+            if (target && !target.dead && !target._forma2x2) {
                 const dx = Math.sign(target.x - active.x) || 0;
                 const dy = Math.sign(target.y - active.y) || 0;
                 for (let k = 0; k < 2; k++) {
@@ -5497,7 +5498,13 @@ async function storyEnemyAI(){
         const moves = [
             { x: boss.x + 1, y: boss.y }, { x: boss.x - 1, y: boss.y },
             { x: boss.x, y: boss.y + 1 }, { x: boss.x, y: boss.y - 1 }
-        ].filter(m => m.x >= 0 && m.x < 8 && m.y >= 0 && m.y < 8 && !isOccupied(m.x, m.y, -1));
+        ].filter(m => {
+            const tam = boss._forma2x2 ? 2 : (boss.size || 1);
+            if (m.x < 0 || m.x + tam > 8 || m.y < 0 || m.y + tam > 8) return false;
+            for (let dx = 0; dx < tam; dx++) for (let dy = 0; dy < tam; dy++)
+                if (players.some(p => !p.dead && p.x === m.x + dx && p.y === m.y + dy)) return false;
+            return tam > 1 ? true : !isOccupied(m.x, m.y, -1);
+        });
         if (moves.length > 0) {
             const mv = moves[Math.floor(Math.random() * moves.length)];
             boss.x = mv.x; boss.y = mv.y;
@@ -6000,8 +6007,8 @@ function showStorySaveNameModal(options = {}){
             <div class="story-save-section-title">SAVES EXISTENTES</div>
             <div class="story-save-list">
                 ${saves.map(s => `
-                    <div class="story-save-item" onclick="loadStorySaveFromModal('${s.name.replace(/'/g,"\\'")}')">
-                        <div class="story-save-item-name">${s.name}</div>
+                    <div class="story-save-item" onclick="loadStorySaveFromModal('${window.escapeHtmlEntidades(String(s.name).replace(/\\/g,'\\\\').replace(/'/g,"\\'"))}')">
+                        <div class="story-save-item-name">${window.escapeHtmlEntidades(s.name)}</div>
                         <div class="story-save-item-stats">${uiIcon('gold')} ${s.gold} · ${uiIcon('xp')} ${s.xp} XP · ⭐ ${s.stars||0}</div>
                     </div>
                 `).join('')}
@@ -6015,7 +6022,7 @@ function showStorySaveNameModal(options = {}){
             <div class="story-save-input-wrap">
                 <input type="text" id="storySaveNameInput" class="story-save-input"
                        placeholder="Digite seu nome..." maxlength="20" autocomplete="off"
-                       value="${lastUsed || ''}">
+                       value="${window.escapeHtmlEntidades(lastUsed || '')}">
                 <button class="story-save-confirm-btn" onclick="confirmStorySaveName()">CONFIRMAR</button>
             </div>
             <div id="storySaveElementPreview" class="story-save-element-preview"></div>
@@ -6181,7 +6188,7 @@ function renderAldeiaScreen(){
             <div class="story-ald-save-info">
                 <div class="story-ald-save-name">
                     <span class="story-ald-save-label">SAVE:</span>
-                    <span class="story-ald-save-value">${saveName}</span>
+                    <span class="story-ald-save-value">${window.escapeHtmlEntidades(saveName)}</span>
                 </div>
                 <div class="story-ald-save-element elem-${saveEl}">${elemIcon(saveEl)} ${saveEl}</div>
                 <button class="story-ald-change-save" onclick="changeStorySave()">${uiIcon('swap')} TROCAR SAVE</button>
@@ -6783,11 +6790,18 @@ console.log('✅ historia.js — Parte 5/6 carregada.');
         if (heroData.role === 'Guerreiro') {
             const dealAdjacentDmg = () => {
                 if (!target || target.dead) return;
-                const dist = Math.abs(active.x - target.x) + Math.abs(active.y - target.y);
+                // Boss 2x2 real (Anhangá transformado): adjacência é
+                // medida até o tile ocupado mais próximo do corpo.
+                const tam = target._forma2x2 ? 2 : (target.size || 1);
+                let dist = 99, alvoX = target.x, alvoY = target.y;
+                for (let dx = 0; dx < tam; dx++) for (let dy = 0; dy < tam; dy++) {
+                    const d = Math.abs(active.x - (target.x + dx)) + Math.abs(active.y - (target.y + dy));
+                    if (d < dist) { dist = d; alvoX = target.x + dx; alvoY = target.y + dy; }
+                }
                 if (dist <= 1) {
                     try { playSfx('atkg'); } catch(e) {}
                     if (typeof applyDmg === 'function') applyDmg(target, totalAtk);
-                    if (typeof spawnSwordEffect === 'function') spawnSwordEffect(target.x, target.y);
+                    if (typeof spawnSwordEffect === 'function') spawnSwordEffect(alvoX, alvoY);
                 }
             };
 
@@ -6938,7 +6952,7 @@ window.resetStoryMode = async function(){
     showStoryScreen();
 };
 
-window.unlockAllStoryChapters = function(){
+window.unlockAllStoryChapters = function(){ return; // cheat desativado em producao
     Object.keys(STORY_CHAPTERS).forEach(k => {
         const cid = parseInt(k);
         if (!STORY_PROGRESS.unlockedChapters.includes(cid)) {
@@ -6956,7 +6970,7 @@ window.unlockAllStoryChapters = function(){
     renderAldeiaScreen();
 };
 
-window.giveStars = function(count){
+window.giveStars = function(count){ return; // cheat desativado em producao
     count = parseInt(count) || 10;
     const completed = STORY_PROGRESS.completedPhases;
     if (completed.length === 0) {
