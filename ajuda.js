@@ -159,15 +159,15 @@
                         <br>
                         • <b>+1 dano</b> se a arma for do seu elemento
                         <br>
-                        • <b>+1 dano</b> se o inimigo é fraco contra o seu elemento
+                        • <b>+30% de dano final</b> se o inimigo é fraco contra o seu elemento
                         <br>
                         • <b>-1 dano</b> se sua arma é forte contra você
                         <br>
-                        • <b>-1 dano</b> se o inimigo é forte contra você
+                        • <b>-30% de dano final</b> se o inimigo é forte contra você (vale nos dois lados: ele também bate +30% em você)
                         <br>
                         • <b>-1 dano</b> se o tile que você pisa for forte contra você
                         <br><br>
-                        Os bônus <b>se acumulam</b> com formas e PA.` },
+                        Herói do <b>seu elemento</b> ganha <b>+1 ATK</b>. O Anhangá é sombrio: sem vantagem nem desvantagem. Os bônus <b>se acumulam</b> com formas e PA.` },
 
                 { id: 'passivas', titulo: 'Passivas dos heróis',
                   html: `Alguns heróis têm uma <b>passiva permanente</b> que funciona sempre que ele está vivo (não precisa ativar):
