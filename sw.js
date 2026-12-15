@@ -1,4 +1,4 @@
-const CACHE = 'entidades-v268';
+const CACHE = 'entidades-v271';
 const ASSETS = [
   './',
   './index.html',
@@ -37,7 +37,8 @@ const ASSETS = [
   './aldeia.js',
   './conquistas.js',
   './ajuda.js',
-  './intro.js'
+  './intro.js',
+  './conta-google.js'
 ];
 
 self.addEventListener('install', (e) => {

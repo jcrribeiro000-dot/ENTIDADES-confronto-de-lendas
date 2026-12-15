@@ -17,6 +17,10 @@
 (function newIntroV1() {
     if (window._newIntroV1) return;
     window._newIntroV1 = true;
+    // v269: intro antes da tela de save. Watchdogs da aldeia (aldeia.js)
+    // consultam esta flag e nao abrem aldeia/modal enquanto ela existir.
+    window._introPendente = true;
+    window._introConcluida = false;
 
     // ═══════════════════════════════════════════════════════════
     // CONFIGURAÇÃO
@@ -79,7 +83,7 @@
                 transition: opacity 0.5s ease;
             }
             #newIntroOverlay.visible { opacity: 1; }
-            #newIntroOverlay.fade-out { opacity: 0; }
+            #newIntroOverlay.fade-out { opacity: 0; pointer-events: none; }
 
             #newIntroOverlay .intro-stage {
                 position: absolute;
@@ -386,7 +390,18 @@
     }
 
     function routeAfterIntro() {
+        if (window._introConcluida) return; // save/aldeia aparecem uma vez so
+        window._introConcluida = true;
+        window._introPendente = false;
         hideMenus();
+        // v270: nenhum resquicio pode travar a aldeia (modal pre-intro,
+        // overlay da intro, scroll travado, pointer-events)
+        document.querySelectorAll('#storySaveNameModal, #newIntroOverlay')
+            .forEach(el => el.remove());
+        document.body.style.overflow = '';
+        document.body.style.pointerEvents = '';
+        const _ss = document.getElementById('storyScreen');
+        if (_ss) _ss.style.pointerEvents = '';
 
         // Sem save → forçar criação de save (allowCancel: false)
         if (!hasSave()) {
@@ -407,6 +422,11 @@
         console.log('[Intro] Com save → abrindo Aldeia');
         if (typeof window.showStoryScreen === 'function') {
             window.showStoryScreen();
+            // v270: modal de save nao pode sobrar sobre a aldeia com save,
+            // e o render final garante icones clicaveis
+            const _m = document.getElementById('storySaveNameModal');
+            if (_m) _m.remove();
+            if (typeof window.renderAldeiaScreen === 'function') window.renderAldeiaScreen();
         } else {
             // Fallback manual
             const ss = document.getElementById('storyScreen');
@@ -424,6 +444,9 @@
     // SEQUÊNCIA PRINCIPAL
     // ═══════════════════════════════════════════════════════════
     async function runIntroSequence() {
+        if (window._introRodando || window._introConcluida) return; // v270
+        window._introRodando = true;
+        window._introPendente = true;
         injectCSS();
 
         // Esconde intro antiga (se ainda visível)
@@ -493,6 +516,7 @@
             if (typeof currentScreen !== 'undefined') currentScreen = 'story';
         } catch (e) {}
 
+        window._introRodando = false;
         // Vai para o destino
         routeAfterIntro();
     }
@@ -501,6 +525,7 @@
     // INSTALAÇÃO
     // ═══════════════════════════════════════════════════════════
     const skip = checkSkipParam();
+    if (skip) window._introPendente = false;
 
     if (skip) {
         console.log('[Intro] ?skipIntro=1 → pulando direto para Aldeia/Save');
@@ -544,6 +569,7 @@
     };
 
     window._forceIntro = function () {
+        window._introConcluida = false;
         runIntroSequence();
     };
 

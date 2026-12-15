@@ -5478,6 +5478,9 @@
             window.uiConfirm = function (m) { return Promise.resolve(confirm(m)); };
         }
     </script>
+    <script>/* v270: intro pendente desde o inicio, antes dos watchdogs da aldeia */
+    window._introPendente = !/[?&]skipIntro=1/.test(location.search);
+    window._introConcluida = false;</script>
     <script src="aldeia.js"></script>
     <script src="conquistas.js"></script>
     <script src="conhecimento.js"></script>
@@ -5491,6 +5494,7 @@
     <script src="tutorial-fases.js"></script>
     <script src="raid-solo.js"></script>
     <script src="intro.js"></script>
+    <script src="conta-google.js"></script>
     <!-- Identidade visual temática de PAs/skills (carregada por último) -->
     <script src="fx-identidade.js"></script>
     <!-- V222 — Modo leve opcional nas Configurações (padrão desligado) -->

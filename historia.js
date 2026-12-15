@@ -177,7 +177,7 @@
         @keyframes storyBossFloat{0%,100%{transform:translate(-50%,-50%) scale(1)}50%{transform:translate(-50%,-55%) scale(1.05)}}
         .story-mini-boss{border-left:4px solid #a83232!important}
         .story-save-modal-overlay{position:fixed;top:0;left:0;right:0;bottom:0;background:rgba(10,6,2,.95);z-index:10005;display:flex;align-items:center;justify-content:center;padding:20px;overflow-y:auto}
-        .story-save-panel{background:radial-gradient(circle at top,rgba(232,185,35,.1),transparent 50%),linear-gradient(180deg,#2a1f10,#1a1208);border:3px solid #c9a227;border-radius:10px;padding:30px 25px;max-width:460px;width:100%;text-align:center;box-shadow:0 0 60px rgba(232,185,35,.3)}
+        .story-save-panel{background:radial-gradient(circle at top,rgba(232,185,35,.1),transparent 50%),linear-gradient(180deg,#2a1f10,#1a1208);border:3px solid #c9a227;border-radius:10px;padding:18px 16px;max-width:400px;width:100%;text-align:center;box-shadow:0 0 60px rgba(232,185,35,.3);max-height:92dvh;overflow-y:auto}
         .story-save-header{font-family:'Cinzel Decorative',serif;color:#e8b923;font-size:1.4rem;letter-spacing:3px;margin-bottom:10px;text-shadow:0 0 15px rgba(232,185,35,.6)}
         .story-save-hint{font-family:'EB Garamond',serif;color:#b8a577;font-size:.9rem;font-style:italic;margin-bottom:20px}
         .story-save-input-wrap{display:flex;gap:8px;margin-bottom:15px}
@@ -192,10 +192,10 @@
         .story-save-element-empty{color:#6a5024;font-family:'EB Garamond',serif;font-style:italic;font-size:.9rem}
         .story-save-section{margin-bottom:15px;text-align:left}
         .story-save-section-title{font-family:'Cinzel',serif;color:#8a7a52;font-size:.8rem;letter-spacing:2px;margin-bottom:10px}
-        .story-save-list{display:flex;flex-direction:column;gap:8px;max-height:180px;overflow-y:auto}
-        .story-save-item{background:rgba(10,6,2,.6);border:1px solid rgba(201,162,39,.25);border-radius:4px;padding:10px 14px;cursor:pointer;transition:all .2s;text-align:left}
+        .story-save-list{display:grid;grid-template-columns:1fr 1fr;gap:6px;max-height:230px;overflow-y:auto;padding-right:2px}
+        .story-save-item{background:rgba(10,6,2,.6);border:1px solid rgba(201,162,39,.25);border-radius:6px;padding:8px 10px;cursor:pointer;transition:all .2s;text-align:left;min-height:44px} .story-save-item.atual{border-color:#e8b923;background:rgba(201,162,39,.16)} .story-save-item-atual{color:#e8b923;font-size:.65rem;letter-spacing:1px;font-family:'Cinzel',serif}
         .story-save-item:hover{border-color:#e8b923;background:rgba(201,162,39,.1);transform:translateX(3px)}
-        .story-save-item-name{font-family:'Cinzel',serif;color:#f0e2c0;font-size:.95rem;font-weight:700;margin-bottom:3px}
+        .story-save-item-name{font-family:'Cinzel',serif;color:#f0e2c0;font-size:.85rem;font-weight:700;margin-bottom:2px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
         .story-save-item-stats{font-family:'EB Garamond',serif;color:#8a7a52;font-size:.8rem}
         .story-save-cancel-btn{margin-top:15px;padding:10px 20px;background:transparent;color:#8a7a52;border:1px solid #6a5024;border-radius:4px;cursor:pointer;font-family:'Cinzel',serif;font-weight:700;font-size:.85rem;letter-spacing:1.5px;transition:all .2s}
         .story-save-cancel-btn:hover{background:rgba(10,6,2,.6);color:#c8b787;border-color:#c9a227}
@@ -5992,6 +5992,7 @@ function retryStoryPhase(){
 // 🏷️ MODAL DE NOME DO SAVE
 // =================================================================
 function showStorySaveNameModal(options = {}){
+    if (window._introPendente) { window._saveModalPendente = options; return; } // v270
     const { allowCancel = true, title = 'NOVO SAVE' } = options;
     const old = document.getElementById('storySaveNameModal');
     if (old) old.remove();
@@ -6007,8 +6008,8 @@ function showStorySaveNameModal(options = {}){
             <div class="story-save-section-title">SAVES EXISTENTES</div>
             <div class="story-save-list">
                 ${saves.map(s => `
-                    <div class="story-save-item" onclick="loadStorySaveFromModal('${window.escapeHtmlEntidades(String(s.name).replace(/\\/g,'\\\\').replace(/'/g,"\\'"))}')">
-                        <div class="story-save-item-name">${window.escapeHtmlEntidades(s.name)}</div>
+                    <div class="story-save-item${s.name===lastUsed?' atual':''}" onclick="loadStorySaveFromModal('${window.escapeHtmlEntidades(String(s.name).replace(/\\/g,'\\\\').replace(/'/g,"\\'"))}')">
+                        <div class="story-save-item-name">${window.escapeHtmlEntidades(s.name)}${s.name===lastUsed?' <span class="story-save-item-atual">● ATUAL</span>':''}</div>
                         <div class="story-save-item-stats">${uiIcon('gold')} ${s.gold} · ${uiIcon('xp')} ${s.xp} XP · ⭐ ${s.stars||0}</div>
                     </div>
                 `).join('')}
@@ -6098,6 +6099,7 @@ function closeStorySaveNameModal(){
 // 🎯 ENTRADA NO MODO HISTÓRIA
 // =================================================================
 function showStoryScreen(){
+    if (window._introPendente) return; // v270: intro primeiro
     ['titleScreen','modeScreen','challengeScreen','playersScreen','gameScreen','configScreen','tutorialScreen']
         .forEach(id => { const el = document.getElementById(id); if (el) el.style.display = 'none'; });
 

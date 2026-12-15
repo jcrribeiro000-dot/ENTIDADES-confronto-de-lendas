@@ -463,6 +463,7 @@
 
         // Override final
         window.renderAldeiaScreen = function() {
+            if (window._introPendente) return; // v270: intro primeiro
             if (CFG.useVisual) {
                 try {
                     return renderVisual();
@@ -2148,6 +2149,7 @@
     let _autoOpenFired = false;
 
     const autoOpenAldeia = () => {
+        if (window._introPendente) return; // v270: intro primeiro (sem gastar o disparo)
         if (_autoOpenFired) return;
         if (typeof window.showStoryScreen !== 'function') return;
         if (typeof STORY_PROGRESS === 'undefined' || !STORY_PROGRESS) return;
@@ -2280,6 +2282,7 @@
     }
 
     function irParaAldeia() {
+        if (window._introPendente) return false; // v269: intro primeiro
         if (getQuerMenu()) return false;
 
         const story = document.getElementById('storyScreen');
@@ -2444,6 +2447,7 @@
     // IR PARA ALDEIA
     // =============================================================
     function irParaAldeia() {
+        if (window._introPendente) return false; // v269: intro primeiro
         if (querMenu()) return false;
         const story = document.getElementById('storyScreen');
         if (!story) return false;
@@ -2695,6 +2699,7 @@
 
     // ---------- esconde tudo / mostra aldeia ----------
     function esconderTudoMostrarAldeia() {
+        if (window._introPendente) return; // v270: intro primeiro
         // Esconde intro + título
         const intro = document.getElementById('introScreen');
         const title = document.getElementById('titleScreen');
@@ -3795,6 +3800,7 @@
     // ═══════════════════════════════════════════════════════════
     const _origShowStory = window.showStoryScreen;
     window.showStoryScreen = function() {
+        if (window._introPendente) return; // v270: intro primeiro, rota pos-intro abre
         // Esconde a tela de título à força
         const title = document.getElementById('titleScreen');
         if (title) { title.style.display = 'none'; title.classList.remove('active'); }
@@ -4556,6 +4562,7 @@
     // Monitor contínuo — NÃO re-renderiza, só troca CSS
     // ═══════════════════════════════════════════════════════════
     setInterval(() => {
+        if (window._introPendente) return; // v270: intro primeiro
         if (!temSave()) return;
         if (querMenu()) return;
         if (aldeiaVisivel()) return;
