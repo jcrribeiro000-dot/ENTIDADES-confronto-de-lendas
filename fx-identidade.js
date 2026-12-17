@@ -112,6 +112,11 @@
             }
         });
     }
+    // v279: slots de identidade também entram na pré-carga de FX.
+    if (typeof window.preloadStoryFxSprites === 'function' && document.readyState === 'complete') {
+        window._storyFxPreloadFeito = false;
+        window.preloadStoryFxSprites();
+    }
 
     // ═══════════════════════════════════════════════════════════
     // 1. CSS CINEMATOGRÁFICO (leve)

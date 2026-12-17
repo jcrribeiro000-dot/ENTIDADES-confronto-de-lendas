@@ -1824,6 +1824,20 @@ function fxElement(key, cssFallbackHTML) {
     const url = STORY_FX_SPRITES[key];
     if (url && String(url).trim() !== '') {
         const img = document.createElement('img');
+        // v279: FX dura ~500ms; se a imagem falhar, troca pelo fallback
+        // CSS em vez de mostrar a skill sem sprite.
+        img.onerror = function () {
+            if (!img.parentNode) return;
+            const tpl = document.createElement('template');
+            tpl.innerHTML = String(cssFallbackHTML || '<div class="fx-impact"></div>').trim();
+            const fb = tpl.content.firstElementChild;
+            if (!fb) return;
+            fb.className = (fb.className + ' ' + img.className).trim();
+            fb.style.cssText = img.style.cssText;
+            const dur = img.style.getPropertyValue('--id-dur');
+            if (dur) fb.style.setProperty('--id-dur', dur);
+            img.parentNode.replaceChild(fb, img);
+        };
         img.src = url;
         img.className = `story-fx story-fx--${key}`;
         img.alt = key;
@@ -1838,6 +1852,25 @@ function fxElement(key, cssFallbackHTML) {
 // =================================================================
 // 🎨 CSS DOS EFEITOS
 // =================================================================
+// v279: pré-carrega os sprites de FX das skills em segundo plano, para
+// a primeira skill de cada inimigo não gastar os ~500ms do efeito
+// esperando a imagem baixar (caso da Vaca Louca e equivalentes).
+window.preloadStoryFxSprites = function () {
+    if (window._storyFxPreloadFeito) return;
+    window._storyFxPreloadFeito = true;
+    const urls = new Set();
+    try {
+        Object.values(STORY_FX_SPRITES || {}).forEach(u => {
+            if (u && String(u).trim()) urls.add(String(u).trim());
+        });
+    } catch (e) {}
+    const carregar = () => urls.forEach(u => { const i = new Image(); i.src = u; });
+    if (typeof requestIdleCallback === 'function') requestIdleCallback(carregar, { timeout: 3000 });
+    else setTimeout(carregar, 800);
+};
+if (document.readyState === 'complete') window.preloadStoryFxSprites();
+else window.addEventListener('load', () => window.preloadStoryFxSprites(), { once: true });
+
 (function injectStoryFxCSS() {
     if (document.getElementById('storyFxStyle')) return;
     const style = document.createElement('style');
