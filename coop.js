@@ -428,6 +428,10 @@ async function coopIniciarConteudo(content, options = {}) {
     // consome a marca e mantem o coop; sem marca fresca, _coopMode
     // ligado numa entrada solo e residuo e e limpo la.
     window._coopEntradaIntencionalEm = Date.now();
+    // Coop nunca nasce em mode PVP residual: o initGame nesse modo
+    // nao cria tokenBoss e o inimigo fica sem sprite/barra de vida
+    // (Selados 1-1 coop). Vale ato, Selados, Nacoes e raid coop.
+    try { if (mode === 'PVP') { mode = 'BOSS'; window.mode = 'BOSS'; } } catch (e) {}
     // v267: entrando em conteudo que nao e raid com _raidMode ligado
     // e resquicio da raid anterior (sprite do boss vazava para as
     // Nacoes coop do P2). Limpa antes de montar a batalha nova.
@@ -1511,7 +1515,75 @@ function coopRebuildPlayers() {
     coopAtualizarUI();
 }
 
+// Garante token do inimigo (sprite + barra de vida) no coop fora da
+// raid. Se a batalha nasceu com mode='PVP' residual, o initGame nao
+// cria tokenBoss; se a raid anterior removeu/escondeu o token, ele
+// tambem nao volta sozinho. Skills/turnos/replay funcionavam com o
+// inimigo invisivel (Selados 1-1 coop). Recria/reexibe aqui, que e
+// chamado em toda entrada e a cada estado aplicado da sala.
+function coopGarantirTokenInimigo() {
+    try {
+        if (!window._coopMode || window._raidMode) return;
+        if (coopContent?.type === 'raid-regional') return;
+        if (typeof boss === 'undefined' || !boss) return;
+        // Coop nunca e PvP: mode residual fazia updateVisuals ignorar
+        // posicao e barra do inimigo.
+        try { if (mode === 'PVP') { mode = 'BOSS'; window.mode = 'BOSS'; } } catch (e) {}
+        const board = document.getElementById('board');
+        if (!board) return;
+        let tok = document.getElementById('tokenBoss');
+        if (!tok) {
+            tok = document.createElement('div');
+            tok.id = 'tokenBoss';
+            tok.className = 'token';
+            tok.innerHTML = '<div class="hp-container"><div id="hpBarBoss" class="hp-bar"></div></div>'
+                + '<img id="imgBoss" class="normal">';
+            board.appendChild(tok);
+        } else {
+            if (!document.getElementById('hpBarBoss')) {
+                const hp = document.createElement('div');
+                hp.className = 'hp-container';
+                hp.innerHTML = '<div id="hpBarBoss" class="hp-bar"></div>';
+                tok.prepend(hp);
+            }
+            if (!document.getElementById('imgBoss')) {
+                const img = document.createElement('img');
+                img.id = 'imgBoss';
+                img.className = 'normal';
+                tok.appendChild(img);
+            }
+        }
+        tok.style.display = '';
+        tok.style.visibility = '';
+        tok.style.opacity = '';
+        tok.style.pointerEvents = '';
+        tok.classList.toggle('dead', boss.dead === true);
+        const img = document.getElementById('imgBoss');
+        if (img) {
+            const eid = Array.isArray(storyEnemiesRemaining) ? storyEnemiesRemaining[0] : null;
+            let url = null;
+            if (eid && window.EVENTO_SPRITES?.[eid]) url = window.EVENTO_SPRITES[eid];
+            if (!url && eid && typeof SPRITES_STORY !== 'undefined') url = SPRITES_STORY[eid];
+            if (!url && boss.type) url = coopGetBossSprite(boss.type);
+            if (url && img.src !== url) img.src = url;
+            img.style.display = url ? '' : 'none';
+            img.style.visibility = '';
+            img.style.opacity = '';
+        }
+        const s = (typeof getStep === 'function') ? getStep() : 59;
+        if (!boss._forma2x2) {
+            tok.style.left = (boss.x * s + 8) + 'px';
+            tok.style.top = (boss.y * s + 8) + 'px';
+        }
+        const bh = document.getElementById('hpBarBoss');
+        if (bh && boss.maxHp > 0) {
+            bh.style.width = Math.max(0, Math.min(100, (boss.hp / boss.maxHp) * 100)) + '%';
+        }
+    } catch (e) { console.warn('[coop] garantir token do inimigo:', e); }
+}
+
 function coopRenderTudo() {
+    coopGarantirTokenInimigo();
     // Nome do inimigo atual (Nacoes/animal): updateBossCard deriva de
     // boss.type e mostrava o id cru (nacao_yucahu). STORY_ENEMIES manda.
     try {
