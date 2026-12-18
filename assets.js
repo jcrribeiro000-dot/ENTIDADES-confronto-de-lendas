@@ -182,6 +182,54 @@ const A_HEROIS = {
 
 
 // ================================================================
+// 🎨 A_SKINS — Skins dos heróis (skins.js, v280)
+// ----------------------------------------------------------------
+// Samaúma: arte final aprovada (27 GIFs animados 128x128). Sprite vazio = o jogo mostra
+// o sprite original (fallback). Quando a arte for aprovada, preencher
+// o caminho do GIF de cada herói, ex.:
+//   'Tupa': 'assets/img/skin-samauma-tupa.gif',
+// e trocar arteStatus para 'pronta'. Nada mais precisa mudar:
+// desbloqueio/equipar já ficam salvos no save do jogador.
+// ================================================================
+const A_SKINS = {
+    samauma: {
+        id: 'samauma',
+        nome: 'Samaúma',
+        descricao: 'Vestimenta da grande mãe da mata: raízes, copa e luz filtrada.',
+        arteStatus: 'pronta',
+        sprites: {
+            'Tupa': 'assets/img/skin-samauma-tupa.gif',
+            'Sume': 'assets/img/skin-samauma-sume.gif',
+            'Caipora': 'assets/img/skin-samauma-caipora.gif',
+            'Kanarott': 'assets/img/skin-samauma-kanarott.gif',
+            'Teperesik': 'assets/img/skin-samauma-teperesik.gif',
+            'Eru': 'assets/img/skin-samauma-eru.gif',
+            'Anduré': 'assets/img/skin-samauma-andure.gif',
+            'Mãe da Mata': 'assets/img/skin-samauma-maedamata.gif',
+            'Pajé Anhanguera': 'assets/img/skin-samauma-pajeanhanguera.gif',
+            'Juruá': 'assets/img/skin-samauma-jurua.gif',
+            'Araci': 'assets/img/skin-samauma-araci.gif',
+            'Bicho Folharal': 'assets/img/skin-samauma-bichofolharal.gif',
+            'Tapyra-Yawara': 'assets/img/skin-samauma-tapyrayawara.gif',
+            'Curupira': 'assets/img/skin-samauma-curupira.gif',
+            'Kianumanka-Manã': 'assets/img/skin-samauma-kianumanka.gif',
+            'Anhanga-Mirim': 'assets/img/skin-samauma-anhangamirim.gif',
+            'Matinta Pereira': 'assets/img/skin-samauma-matinta.gif',
+            'Naiá': 'assets/img/skin-samauma-naia.gif',
+            'Kuatí': 'assets/img/skin-samauma-kuati.gif',
+            'Caboclo d Água': 'assets/img/skin-samauma-cabocloagua.gif',
+            'Tupinambá': 'assets/img/skin-samauma-tupinamba.gif',
+            'Mbaraká': 'assets/img/skin-samauma-mbaraka.gif',
+            'Mãe-do-Ouro': 'assets/img/skin-samauma-maedoouro.gif',
+            'Pajé-Açu': 'assets/img/skin-samauma-pajeacu.gif',
+            'Negrinho do Pastoreio': 'assets/img/skin-samauma-negrinho.gif',
+            'Rudá': 'assets/img/skin-samauma-ruda.gif',
+            'Abya': 'assets/img/skin-samauma-abya.gif',
+        },
+    },
+};
+
+// ================================================================
 // 🖼️ A_CENARIOS — BGs, capas, aldeia, UI, elementos (SPRITES_STORY)
 // ================================================================
 const A_CENARIOS = {
@@ -604,7 +652,7 @@ const A_RAID_ASSETS = {
         cuia_turbilhao:    { sprite: '', emoji: '🌪️', sound: 'splash' },
         besta_varredura:   { sprite: '', emoji: '🌵', sound: 'urro' },
         besta_investida:   { sprite: '', emoji: '💥', sound: 'bote' },
-        pombero_assobio:   { sprite: 'assets/img/2j6GUqw.gif', emoji: '🍃', sound: 'asas' },
+        pombero_assobio:   { sprite: 'assets/img/icone-assobio-pombero.png', emoji: '🍃', sound: 'asas' },
         pombero_raizes:    { sprite: '', emoji: '🌱', sound: 'garras' },
         minhocao_cheia:    { sprite: '', emoji: '🌊', sound: 'splash' },
         minhocao_fundo:    { sprite: '', emoji: '🪨', sound: 'bote' },
@@ -680,8 +728,8 @@ const A_BRAVELY = {
 // ================================================================
 const A_HERO_PA_IMAGES = {
     Tupa: '', Sume: '', Caipora: '',
-    Kanarott: '', 'Juruá': '', 'Bicho Folharal': '', Eru: '', Teperesik: '',
-    'Anduré': '', 'Mãe da Mata': '', 'Pajé Anhanguera': '', Araci: '',
+    Kanarott: '', 'Juruá': 'assets/img/skin-samauma-jurua.gif', 'Bicho Folharal': 'assets/img/skin-samauma-bichofolharal.gif', Eru: '', Teperesik: '',
+    'Anduré': 'assets/img/skin-samauma-andure.gif', 'Mãe da Mata': 'assets/img/skin-samauma-maedamata.gif', 'Pajé Anhanguera': 'assets/img/skin-samauma-pajeanhanguera.gif', Araci: '',
     "Tapyra'yawara": '',
 };
 
@@ -900,7 +948,7 @@ const A_EMOJIS_SPRITES = {
     '👤': 'assets/img/kGN9Nc2.png',
     '👥': 'assets/img/aGXYS03.png',
     '🦸': 'assets/img/sEHq1wH.png',
-    '🧙‍♀️': 'assets/img/PMv9L5h.png',
+    '🧙‍♀️': 'assets/img/emoji-mago.png',
     '⚔️': 'assets/img/ez6BPlh.png',
     '✨': 'assets/img/ksXPDMa.png',
     '💀': 'assets/img/gsGOKMB.png',
@@ -947,7 +995,7 @@ const A_EMOJIS_SPRITES = {
     '⛺': 'assets/img/419FdCx.png',
     '🧠': 'assets/img/RQn91EK.png',
     '📜': 'assets/img/RQn91EK.png',
-    '👹': 'assets/img/q43m2km.gif',
+    '👹': 'assets/img/emoji-ogro.png',
     '👾': 'assets/img/MNJszBU.png',
     '⚡': 'assets/img/emoji-impacto.png',
     '🛡️': 'assets/img/emoji-escudo.png',
@@ -988,52 +1036,52 @@ const A_EMOJIS_SPRITES = {
     '🦦': 'assets/img/wOHYX2a.gif',
     '🐐': 'assets/img/vknDxdA.gif',
     '🦝': 'assets/img/pFcDvhd.gif',
-    '🌊': 'assets/img/NxMl4Cj.gif',
+    '🌊': 'assets/img/emoji-onda.png',
     '☀️': 'assets/img/xG9F4lW.png',
     '🌙': 'assets/img/RiNuyUX.png',
-    '🌱': 'assets/img/MjcLAzy.gif',
-    '🧙': 'assets/img/ubm1PCp.gif',
+    '🌱': 'assets/img/emoji-broto.png',
+    '🧙': 'assets/img/emoji-mago.png',
     '🐊': 'assets/img/oTZzXX2.gif',
     '🦌': 'assets/img/iH2bRRx.gif',
-    '💨': 'assets/img/NTcI6G2.gif',
-    '🐜': 'assets/img/8Breoi9.gif',
-    '🦛': 'assets/img/0avAEnD.gif',
+    '💨': 'assets/img/emoji-redemoinho.png',
+    '🐜': 'assets/img/emoji-formiga.png',
+    '🦛': 'assets/img/emoji-hipopotamo.png',
     '🐗': 'assets/img/0fsGkKs.gif',
-    '🦥': 'assets/img/oIhDjT8.gif',
+    '🦥': 'assets/img/emoji-preguica.png',
     '🐠': 'assets/img/4dHWgkT.gif',
     '🐢': 'assets/img/wr0u1rt.gif',
     '🐏': 'assets/img/UlmnSrt.gif',
     '🐎': 'assets/img/Y8LuBY1.gif',
-    '🐴': 'assets/img/SpEsN9P.gif',
+    '🐴': 'assets/img/Y8LuBY1.gif',
     '🐕': 'assets/img/easvBrN.gif',
     '🦊': 'assets/img/rwNleG8.gif',
     '🦇': 'assets/img/rC8e5DI.gif',
     '🐸': 'assets/img/LyWtqKO.gif',
     '🐦': 'assets/img/99uSnNa.gif',
-    '🦭': 'assets/img/7VtvsnP.gif',
+    '🦭': 'assets/img/emoji-foca.png',
     '🐬': 'assets/img/Soc8uvn.gif',
     '🐃': 'assets/img/TX4UTzH.gif',
     '🐄': 'assets/img/ln3g7es.gif',
     '🐈': 'assets/img/adS0y5o.gif',
     '🦋': 'assets/img/WR5SQ3Z.gif',
-    '🐉': 'assets/img/0atgaFe.gif',
-    '🌳': 'assets/img/MjcLAzy.gif',
-    '🌋': 'assets/img/4PEG3BL.gif',
-    '🌕': 'assets/img/h1BTjLU.gif',
-    '👻': 'assets/img/5Tkoqxg.gif',
+    '🐉': 'assets/img/emoji-dragao.png',
+    '🌳': 'assets/img/emoji-arvore.png',
+    '🌋': 'assets/img/emoji-vulcao.png',
+    '🌕': 'assets/img/RiNuyUX.png',
+    '👻': 'assets/img/emoji-espirito.png',
     '🏔️': 'assets/img/mI0GiX5.png',
-    '🕷️': 'assets/img/arKbQji.gif',
-    '🪞': 'assets/img/BPObfz2.gif',
+    '🕷️': 'assets/img/emoji-aranha.png',
+    '🪞': 'assets/img/emoji-espelho.png',
     '🐚': 'assets/img/AeYbqVo.png',
     '🪶': 'assets/img/rXrxotX.png',
     '🦷': 'assets/img/yi9oRFy.png',
     '🐾': 'assets/img/TLwSsmn.png',
     '🦴': 'assets/img/yCGLbk6.png',
-    '🧜‍♀️': 'assets/img/NxMl4Cj.gif',
-    '🧜': 'assets/img/NxMl4Cj.gif',
-    '🌿': 'assets/img/MjcLAzy.gif',
-    '🍄': 'assets/img/MjcLAzy.gif',
-    '🌲': 'assets/img/MjcLAzy.gif',
+    '🧜‍♀️': 'assets/img/emoji-sereia.png',
+    '🧜': 'assets/img/emoji-sereia.png',
+    '🌿': 'assets/img/emoji-ervas.png',
+    '🍄': 'assets/img/emoji-cogumelo.png',
+    '🌲': 'assets/img/emoji-pinheiro.png',
 };
 
 // assets.js é soberano: assets-emojis.js é apenas legado e não preenche nem sobrescreve esta tabela.
@@ -1178,7 +1226,7 @@ const A_CONQUISTA_ICONS = {
     titulo_lenda_coliseu: 'assets/img/sl0XfJ0.png',
     titulo_sete_das_sete: '🎉',
     // Substitua esta URL se criar um emblema próprio para Guardião das Provações.
-    titulo_guardiao_provacoes: 'assets/img/3payBIK.gif', // sprite Cobra Norato da A_RAID_ASSETS.bosses
+    titulo_guardiao_provacoes: 'assets/img/emblema-guardiao-provacoes.png', // sprite Cobra Norato da A_RAID_ASSETS.bosses
 };
 
 const A_ACHIEVEMENT_SOUNDS = {
@@ -1231,11 +1279,13 @@ const A_EVENTOS_HUB = {
         nacoes:  'assets/img/OfTg5Zu.png',   // ← sprite do card SETE NAÇÕES (ex: 'https://i.imgur.com/xxxx.png')
         selados: 'assets/img/TqmooRN.png',   // ← sprite do card SETE SELADOS
         raids:   'assets/img/qW4nfB8.png',   // ← sprite do card RAIDS
+        torre:   'assets/img/icone-torre-samauma.png', // ← sprite do card SAMAÚMA ANCESTRAL (torre em Eventos)
     },
     emojis: {
         nacoes:  '🌎',
         selados: '🌑',
         raids:   '⚔️',
+        torre:   '🌳',
     },
     // ---- Fundo da tela principal de EVENTOS ----
     background: {
@@ -1244,6 +1294,18 @@ const A_EVENTOS_HUB = {
     },
 };
 window.A_EVENTOS_HUB = A_EVENTOS_HUB;
+
+// 🌳 A_TORRE — Menus da Samaúma Ancestral (torre.js, v288)
+// Fundo dos menus da torre (wide desktop, mobile vertical).
+// Vazio = gradiente de reserva do torre.js.
+const A_TORRE = {
+    background: {
+        wide:   'assets/img/fundo-torre-samauma.webp',
+        mobile: 'assets/img/fundo-torre-samauma-mobile.webp',
+    },
+    icone: 'assets/img/icone-torre-samauma.png',
+};
+window.A_TORRE = A_TORRE;
 
 const A_INDEX_IMAGES = {
     logo: A_INTRO_ASSETS.logo,
@@ -1266,6 +1328,7 @@ const A_INDEX_IMAGES = {
     },
 };
 
+window.A_SKINS = A_SKINS;
 window.A_EMOJIS = A_EMOJIS;
 window.A_INDEX_IMAGES = A_INDEX_IMAGES;
 window.A_NACAO_BACKGROUNDS = A_NACAO_BACKGROUNDS;

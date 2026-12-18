@@ -676,6 +676,9 @@ function createEmptyStoryProgress(){
         tesourariaEquipSeen:{ weapons:[], amulets:[], weaponCounts:{}, amuletCounts:{} },
         starsByPhase:{},
         unlockedHeroesStory:['Tupa','Sume','Caipora'],
+        // v280 skins: save antigo sem este campo ganha o padrão no load
+        // (Object.assign sobre createEmptyStoryProgress) e skins.js saneia.
+        skins:{ v:1, desbloqueadas:{}, equipadas:{}, historico:[] },
     };
 }
 
