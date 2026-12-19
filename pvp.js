@@ -3392,6 +3392,17 @@ console.log('✅ pvp.js V3.0 (baseado no coop) carregado.');
             nome = String(STORY_PROGRESS.saveName).trim();
         }
 
+        // V293: nome online único registrado no perfil manda; o nome
+        // do save não sobrescreve coop_player_name por cima dele.
+        try {
+            const reg = JSON.parse(localStorage.getItem('entity_nome_online') || 'null');
+            if (reg && reg.nome) {
+                if (localStorage.getItem('coop_player_name') !== reg.nome) {
+                    localStorage.setItem('coop_player_name', reg.nome);
+                }
+                return;
+            }
+        } catch (e) {}
         if (nome) {
             const atual = localStorage.getItem('coop_player_name');
             if (atual !== nome) {

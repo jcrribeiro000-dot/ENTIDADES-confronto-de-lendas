@@ -334,11 +334,18 @@
         var style = document.createElement('style');
         style.id = 'skinsV280CSS';
         style.textContent = [
-            '.skin-btn-oca{position:absolute;top:6px;left:6px;z-index:3;background:rgba(20,40,24,.88);',
-            'color:#b7e4a8;border:1px solid #4a7c3a;border-radius:8px;padding:3px 8px;',
-            'font-size:.72rem;font-weight:700;cursor:pointer;line-height:1.2}',
+            // V293: botão absoluto no canto INFERIOR DIREITO do card
+            // (pedido do Jonatan: lá não afeta nada). No rodapé no
+            // fluxo (v292) cobria parcialmente o bônus/nível; no canto
+            // superior esquerdo (antes) ficava embaixo do "?" e do
+            // equipamento. padding-bottom no card reserva o respiro
+            // p/ nível/XP e badge não ficarem embaixo do botão.
+            '.skin-btn-oca{position:absolute;right:8px;bottom:8px;z-index:11;display:block;margin:0;',
+            'background:rgba(20,40,24,.92);color:#b7e4a8;border:1px solid #4a7c3a;',
+            'border-radius:8px;padding:5px 12px;font-size:.78rem;font-weight:700;',
+            'cursor:pointer;line-height:1.2}',
             '.skin-btn-oca:hover{background:rgba(34,64,38,.95)}',
-            '.story-hero-card{position:relative}',
+            '.story-hero-card{position:relative;padding-bottom:44px}',
             '.skin-badge-oca{display:block;margin-top:4px;font-size:.68rem;color:#9ccc7a;letter-spacing:.4px}',
             '.skin-overlay{position:fixed;inset:0;background:rgba(0,0,0,.72);z-index:10050;',
             'display:flex;align-items:center;justify-content:center;padding:16px}',

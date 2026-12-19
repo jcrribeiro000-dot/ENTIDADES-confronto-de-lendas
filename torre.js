@@ -1,5 +1,5 @@
 /* =================================================================
- * torre.js — V290 — Torre Infinita: Samaúma Ancestral (solo)
+ * torre.js — V294 — Torre Infinita: Samaúma Ancestral (solo) + ranking online
  * -----------------------------------------------------------------
  * Desenho: ENTIDADES-torre-infinita-desenho.md (17/12/2026).
  * Solo primeiro, coop desenhado: o estado da run é 100% serializável
@@ -27,9 +27,11 @@
  *      save não tiver sinal detectável, libera com aviso.
  *   3. Reserva entra pela borda da arena (tile livre mais próximo
  *      da borda inferior), não no tile de quem caiu.
- *   4. Ranking local/semanal honorífico + estrutura de servidor
- *      preparada (nome único + doc de ranking), sem exigir console:
- *      se as regras do Firestore negarem, fica só local, sem quebrar.
+ *   4. V294: ranking ONLINE (livre + semanal com reset pela semana),
+ *      econômico (lê só o topo 50, grava só quando o recorde
+ *      melhora), nome único confirmado obrigatório p/ entrar, tetos
+ *      anti-999 nas regras (semanal <=30, livre <=200, só sobe).
+ *      Sem regra/sem rede: fica local/pendente, sem quebrar.
  *   5. Skin de marco/ranking para os DOIS heróis usados.
  *
  * SAVE: STORY_PROGRESS.torre (campo novo, saneado na leitura; sobe
@@ -266,11 +268,11 @@
         return { ok: true };
     }
 
-    /* ---------- Sinergias escondidas (36 pares, sem dica) ---------- */
+    /* ---------- Sinergias escondidas (72 pares, sem dica) ---------- */
     // Efeito na ordem de uma carta ★★. A tela de descobertas mostra só
     // silhueta genérica igual para todas + contador; nada aqui vaza
     // para a seleção de dupla.
-    function par(a, b, nome, efeito) { return { a: a, b: b, nome: nome, efeito: efeito }; }
+    function par(a, b, nome, efeito, lore) { return { a: a, b: b, nome: nome, efeito: efeito, lore: lore || '' }; }
     var SINERGIAS = [
         par('Tupa', 'Sume', 'Céu e Palavra', { danoPct: 0.12 }),
         par('Tupa', 'Caipora', 'Trovão da Mata', { atk: 1 }),
@@ -307,29 +309,58 @@
         par('Pajé Anhanguera', 'Anhanga-Mirim', 'Sombra e Fogo', { danoBossPct: 0.15 }),
         par('Tapyra-Yawara', 'Curupira', 'Caça Antiga', { atk: 1 }),
         par('Mãe da Mata', 'Juruá', 'Filhos da Mata', { hp: 3 }),
-        par('Eru', 'Tupa', 'Filho do Trovão', { danoPct: 0.12 })
+        par('Eru', 'Tupa', 'Filho do Trovão', { danoPct: 0.12 }),
+        par('Tupa', 'Araci', 'Sol e Trovão', { danoPct: 0.10 }, 'Araci anuncia o dia e Tupã responde com o trovão: o céu inteiro luta junto.'),
+        par('Tupa', 'Juruá', 'Flecha do Céu', { atk: 1 }, 'Juruá lê o vento da mata e marca o alvo para a força de Tupã cair no lugar certo.'),
+        par('Sume', 'Naiá', 'Palavra e Rio', { curaBlocoExtra: 0.08 }, 'Sumé ensina o caminho e Naiá lava as feridas de quem escuta a floresta.'),
+        par('Sume', 'Anduré', 'Dois Caminhos da Água', { vantagemExtra: 0.12 }, 'A palavra antiga de Sumé encontra a correnteza de Anduré e vira direção.'),
+        par('Caipora', 'Araci', 'Alvorada da Mata', { escudo: 3 }, 'Quando Araci clareia a trilha, Caipora já sabe onde nenhum caçador deve pisar.'),
+        par('Kanarott', 'Abya', 'Pedra e Raiz', { hp: 3 }, 'Kanarott segura a montanha enquanto Abya finca a raiz que ninguém arranca.'),
+        par('Teperesik', 'Mãe-do-Ouro', 'Guardiões do Tesouro', { escudo: 3 }, 'Teperesik guarda a entrada e a Mãe-do-Ouro guarda o brilho escondido da terra.'),
+        par('Eru', 'Mbaraká', 'Fogo em Ritmo', { danoPct: 0.10 }, 'O tambor de Mbaraká marca o passo e a brasa de Eru dança sem se apagar.'),
+        par('Anduré', 'Caboclo d Água', 'Correnteza Dupla', { hp: 3 }, 'Dois filhos do rio nadando na mesma direção fazem a água trabalhar por eles.'),
+        par('Mãe da Mata', 'Tupinambá', 'Filhos da Terra Firme', { hp: 3 }, 'A Mãe protege quem protege a mata, e Tupinambá nunca recua da própria terra.'),
+        par('Pajé Anhanguera', 'Pajé-Açu', 'Conselho de Pajés', { vantagemExtra: 0.12 }, 'Dois pajés, duas rezas: o que um não vê no fogo, o outro enxerga na fumaça.'),
+        par('Juruá', 'Araci', 'Olhos do Amanhecer', { atk: 1 }, 'Araci acende o horizonte e Juruá acerta o que ainda tenta se esconder.'),
+        par('Araci', 'Rudá', 'Amor ao Nascer do Sol', { curaBlocoExtra: 0.08 }, 'Rudá desperta o coração e Araci traz um dia novo para curar o ontem.'),
+        par('Bicho Folharal', 'Matinta Pereira', 'Sussurros da Noite', { danoBossPct: 0.12 }, 'Folha que anda e assobio que chama: a noite inteira aponta para o inimigo.'),
+        par('Tapyra-Yawara', 'Kanarott', 'Garra e Pedra', { atk: 1 }, 'A onça abre o caminho na mata e Kanarott fecha a porta atrás do inimigo.'),
+        par('Curupira', 'Juruá', 'Trilha Invertida', { escudo: 3 }, 'Curupira confunde os rastros e Juruá conhece a única trilha verdadeira.'),
+        par('Kianumanka-Manã', 'Eru', 'Dois Fogos', { danoPct: 0.10 }, 'Sol e brasa lado a lado não deixam sombra onde o inimigo se esconda.'),
+        par('Anhanga-Mirim', 'Rudá', 'Sombra e Coração', { danoBossPct: 0.12 }, 'Nem a sombra resiste quando Rudá lembra por quem vale a pena lutar.'),
+        par('Matinta Pereira', 'Araci', 'Assobio e Alvorada', { vantagemExtra: 0.12 }, 'Matinta anuncia a noite que parte e Araci chega com a primeira luz.'),
+        par('Naiá', 'Mãe-do-Ouro', 'Ouro do Rio', { escudo: 3 }, 'Naiá guarda as águas e a Mãe-do-Ouro, o tesouro que o rio esconde no fundo.'),
+        par('Kuatí', 'Tapyra-Yawara', 'Caça em Chamas', { atk: 1 }, 'A lança de fogo levanta a presa e a onça termina a caçada.'),
+        par('Caboclo d Água', 'Abya', 'Margem e Raiz', { hp: 3 }, 'Onde o rio encontra a terra, Caboclo e Abya fazem a fronteira virar fortaleza.'),
+        par('Tupinambá', 'Mbaraká', 'Guerra Cantada', { danoPct: 0.10 }, 'O canto de Mbaraká levanta Tupinambá como o vento levanta a copa inteira.'),
+        par('Mbaraká', 'Rudá', 'Canção do Coração', { curaBlocoExtra: 0.08 }, 'Mbaraká toca e Rudá faz cada batida lembrar por que continuar subindo.'),
+        par('Mãe-do-Ouro', 'Kanarott', 'Veio Profundo', { hp: 3 }, 'Kanarott conhece a pedra e a Mãe-do-Ouro, o veio dourado que corre dentro dela.'),
+        par('Pajé-Açu', 'Anduré', 'Reza da Correnteza', { vantagemExtra: 0.12 }, 'A reza de Pajé-Açu desce o rio com Anduré e chega onde a mão não alcança.'),
+        par('Negrinho do Pastoreio', 'Rudá', 'Campo e Coração', { curaBlocoExtra: 0.08 }, 'Negrinho cuida de quem se perdeu e Rudá devolve a vontade de voltar.'),
+        par('Negrinho do Pastoreio', 'Caipora', 'Campo e Mata', { escudo: 3 }, 'Um guarda o campo aberto, a outra a mata fechada: nenhum caminho fica sem vigia.'),
+        par('Abya', 'Teperesik', 'Muralha Viva', { hp: 3 }, 'Raiz e gigante lado a lado viram a muralha que a samaúma reconhece.'),
+        par('Mãe da Mata', 'Naiá', 'Mata e Rio', { curaBlocoExtra: 0.08 }, 'A mata segura a margem e o rio devolve vida a tudo que ela protege.'),
+        par('Sume', 'Matinta Pereira', 'Palavra da Noite', { danoBossPct: 0.12 }, 'Sumé conhece o nome das coisas e Matinta sabe chamá-las no escuro.'),
+        par('Tupa', 'Mbaraká', 'Trovão em Ritmo', { danoPct: 0.10 }, 'Cada batida de Mbaraká vira o compasso do próximo trovão de Tupã.'),
+        par('Curupira', 'Araci', 'Pés e Luz', { escudo: 3 }, 'Curupira embaralha o caminho do inimigo e Araci clareia o da dupla.'),
+        par('Eru', 'Abya', 'Brasa e Raiz', { atk: 1 }, 'A brasa de Eru não queima a raiz de Abya: ela forja a ponta da lança.'),
+        par('Kianumanka-Manã', 'Mãe-do-Ouro', 'Sol e Ouro', { danoBossPct: 0.12 }, 'O sol de Kianumanka faz o ouro da Mãe brilhar até cegar o guardião.'),
+        par('Anhanga-Mirim', 'Curupira', 'Sombra da Mata', { escudo: 3 }, 'Sombra que observa e pés que enganam: o inimigo nunca sabe onde a dupla está.'),
+        par('Juruá', 'Naiá', 'Rio e Trilha', { vantagemExtra: 0.12 }, 'Juruá segue a trilha da margem e Naiá lê o que o rio traz de aviso.')
     ];
+
+    var LORE_ORIGINAIS = {"Céu e Palavra": "Tupã traz a força do céu e Sumé, a palavra que ensina a usá-la.", "Trovão da Mata": "O trovão de Tupã só cai onde Caipora permite que a mata seja defendida.", "Olhos da Floresta": "Sumé conhece os nomes e Caipora, os caminhos: juntos, nada escapa.", "Dois Sóis": "Dois sóis no mesmo céu aquecem a dupla e cegam quem vem contra ela.", "Pés que Enganam": "Caipora protege os animais e Curupira embaralha quem ousa caçá-los.", "Guardiões do Verde": "A Mãe é a mata e Curupira é o seu passo: defender um é defender o outro.", "Noite que Escuta": "Matinta assobia no escuro e a sombra de Anhanga-Mirim escuta primeiro.", "Águas que Guardam": "Naiá e o Caboclo guardam o mesmo rio por margens opostas.", "Rio e Lua": "Anduré segue a correnteza e Naiá lê a lua refletida nela.", "Mãos que Curam": "Quem cura o corpo e quem cuida dos perdidos nunca deixam a dupla cair.", "Fogo Antigo": "O fogo de Eru é velho conhecido da reza de Pajé Anhanguera.", "Brasa Viva": "Kuatí carrega a brasa e Eru sopra até ela virar chama de guerra.", "Meteoro e Reza": "Kianumanka cai do céu e Pajé-Açu aponta onde a reza deve acertar.", "Muralha da Terra": "Dois gigantes de pedra: passar por um já é difícil, pelos dois é impossível.", "Avalanche Dupla": "Tupinambá e Kanarott descem a encosta como pedra que ninguém segura.", "Terra que Lembra": "Abya guarda a memória da terra e Tupinambá luta por ela.", "Raiz Profunda": "A raiz de Abya bebe da mesma terra que a Mãe da Mata protege.", "Ouro da Terra": "Abya conhece o chão e a Mãe-do-Ouro, o que ele esconde.", "Duas Mães": "Duas mães da floresta juntas: nenhum filho da mata luta sozinho.", "Flechas Gêmeas": "Duas flechas, um só alvo: Juruá e Tapyra-Yawara caçam em silêncio.", "Vento nas Folhas": "Araci traz o vento e o Bicho Folharal vira a própria mata em movimento.", "Céu em Ritmo": "Araci marca o amanhecer e Mbaraká marca o compasso da luta.", "Tempestade Cantada": "O canto de Mbaraká chama a sombra e a tempestade responde.", "Mata que Anda": "Curupira pisa e o Folharal se move: a floresta inteira troca de lugar.", "Amor e Água": "Rudá desperta o coração e Naiá acalma a correnteza.", "Amor e Terra": "O amor de Rudá finca raiz na terra de Abya e não arranca.", "Coração do Céu": "Rudá lembra Tupã por quem o trovão deve cair.", "Dois Pajés": "Duas rezas antigas se completam como rio e margem.", "Trilha Certeira": "Caipora abre a trilha e Juruá não erra o caminho nem o tiro.", "Gigantes Gentis": "Força de gigante e coração de guardião: Teperesik e Tupinambá protegem juntos.", "Margem e Campo": "O Caboclo guarda a margem e Negrinho, o campo: ninguém se perde.", "Noite em Chamas": "O assobio de Matinta acende a lança de fogo de Kuatí no escuro.", "Sombra e Fogo": "Sombra e fogo lado a lado fazem o guardião hesitar.", "Caça Antiga": "Onça e Curupira caçam juntos desde que a mata era jovem.", "Filhos da Mata": "Juruá é filho da mata que a Mãe protege desde o primeiro broto.", "Filho do Trovão": "Eru carrega no peito uma faísca do trovão de Tupã."};
+    SINERGIAS.forEach(function (s) { if (!s.lore) s.lore = LORE_ORIGINAIS[s.nome] || ''; });
     function chavePar(a, b) { return [a, b].sort().join('|'); }
     var SINERGIA_POR_CHAVE = {};
     SINERGIAS.forEach(function (s) { SINERGIA_POR_CHAVE[chavePar(s.a, s.b)] = s; });
 
-    // Sinergia menor genérica: nenhuma dupla é morta. Só vale quando
-    // não há sinergia especial (não empilha com a especial).
-    function sinergiaGenerica(a, b, elementoDoSave) {
-        var ha = HEROIS[a], hb = HEROIS[b];
-        if (!ha || !hb) return null;
-        var ea = ha.elemento || elementoDoSave, eb = hb.elemento || elementoDoSave;
-        if (ea && ea === eb) return { nome: 'Mesmo Elemento', efeito: { danoPct: 0.05 }, generica: true };
-        var opostos = { FOGO: 'AGUA', AGUA: 'FOGO', TERRA: 'AR', AR: 'TERRA' };
-        if (ea && opostos[ea] === eb) return { nome: 'Elementos que se Completam', efeito: { hp: 2 }, generica: true };
-        if (ha.classe === hb.classe) return { nome: 'Mesma Trilha', efeito: { escudo: 2 }, generica: true };
-        return { nome: 'Dupla da Samaúma', efeito: { hp: 1 }, generica: true };
-    }
+    // Decisão do desenho: ou a dupla tem sinergia escondida, ou
+    // não tem bônus nenhum. Sem bônus genérico.
     function sinergiaDaDupla(a, b, elementoDoSave) {
         var esp = SINERGIA_POR_CHAVE[chavePar(a, b)];
-        if (esp) return { nome: esp.nome, efeito: esp.efeito, generica: false, chave: chavePar(a, b) };
-        var gen = sinergiaGenerica(a, b, elementoDoSave);
-        return { nome: gen.nome, efeito: gen.efeito, generica: true, chave: null };
+        if (!esp) return null;
+        return { nome: esp.nome, efeito: esp.efeito, lore: esp.lore, generica: false, chave: chavePar(a, b) };
     }
     // Descrição do bônus a partir do efeito REAL aplicado no motor
     // (hpMaxDoHeroi, aplicarStatsNoPlayer, envolverApplyDmg,
@@ -524,10 +555,11 @@
                     equip: equipPadrao()
                 };
             }),
-            sinergiaNome: sin.nome,
-            sinergiaGenerica: sin.generica,
-            sinergiaChave: sin.chave,
-            sinergiaEfeito: sin.efeito,
+            sinergiaNome: sin ? sin.nome : null,
+            sinergiaGenerica: false,
+            sinergiaChave: sin ? sin.chave : null,
+            sinergiaLore: sin ? (sin.lore || '') : '',
+            sinergiaEfeito: sin ? sin.efeito : {},
             mods: modsPadrao(),
             cartas: [],
             colapso: [],          // índices 0..63 de tiles fechados
@@ -608,27 +640,31 @@
         run.ofertaResolvidaNoAndar = run.andar;
     }
 
-    /* ---------- Nome online único (normalização + sugestão) ---------- */
+    /* ---------- Nome online único (v293: EXATO, sem normalizar) ----------
+     * Decisão do Jonatan: maiúsculas/minúsculas e acentos DIFERENCIAM
+     * ("Dark" != "dark", "João" != "Joao"). O registro de verdade é o
+     * nome-online.js (perfil + criação de save); aqui só a chave exata
+     * p/ ranking e a tela da torre delegando ao mesmo registro. */
     function normalizarNome(nome) {
-        return String(nome || '')
-            .normalize('NFD').replace(/[\u0300-\u036f]/g, '')
-            .toLowerCase().trim().replace(/\s+/g, '_')
-            .replace(/[^a-z0-9_]/g, '').slice(0, 16);
+        return String(nome == null ? '' : nome).trim();
     }
     function nomeValido(nome) {
         var n = normalizarNome(nome);
-        return n.length >= 3 && n.length <= 16;
+        return n.length >= 2 && n.length <= 20 && !/[<>\/\\]/.test(n) &&
+            /[\p{L}\p{N}]/u.test(n);
     }
     function sugerirNomes(nome, ocupados) {
         var base = normalizarNome(nome), sugestoes = [];
         for (var i = 1; sugestoes.length < 3 && i < 100; i++) {
-            var cand = (base + i).slice(0, 16);
-            if (!ocupados[cand]) sugestoes.push(cand);
+            var cand = base.slice(0, 20 - String(i).length) + i;
+            if (nomeValido(cand) && !(ocupados && ocupados[cand])) sugestoes.push(cand);
         }
         return sugestoes;
     }
 
-    /* ---------- Ranking local/honorífico ---------- */
+    /* ---------- Ranking ONLINE (v294) + espelho local ---------- */
+    var RANKING_TOPO = 50;
+    var RANKING_TETO = { livre: 200, semanal: 30 };
     function registrarRankingLocal(lista, entrada) {
         var nova = (lista || []).concat([entrada]);
         nova.sort(function (a, b) { return b.andar - a.andar || a.em - b.em; });
@@ -637,18 +673,58 @@
     function rankingDaSemana(lista, semanaId) {
         return (lista || []).filter(function (e) { return e.modo === 'semanal' && e.semanaId === semanaId; });
     }
-    // Documento pronto para o servidor (quando as regras permitirem).
-    function docRankingServidor(entrada, uid) {
+    function semanaAnteriorId(semanaId) {
+        var partes = String(semanaId || '').split('-');
+        if (partes.length !== 3) return null;
+        var d = new Date(+partes[0], +partes[1] - 1, +partes[2]);
+        d.setDate(d.getDate() - 7);
+        return semanaIdDe(d);
+    }
+    // Validação anti-999 (cliente; as regras repetem os tetos):
+    // semanal nunca passa do marco 30, livre tem teto são de 200,
+    // andar inteiro, dupla de 2 heróis conhecidos e diferentes.
+    function validarEntradaRanking(entrada) {
+        if (!entrada || (entrada.modo !== 'livre' && entrada.modo !== 'semanal')) return false;
+        if (!Number.isInteger(entrada.andar) || entrada.andar < 1) return false;
+        if (entrada.andar > RANKING_TETO[entrada.modo]) return false;
+        if (entrada.modo === 'semanal' && !/^\d{4}-\d{2}-\d{2}$/.test(entrada.semanaId || '')) return false;
+        if (!Array.isArray(entrada.dupla) || entrada.dupla.length !== 2) return false;
+        if (entrada.dupla[0] === entrada.dupla[1]) return false;
+        if (!HEROIS[entrada.dupla[0]] || !HEROIS[entrada.dupla[1]]) return false;
+        return nomeValido(entrada.nome);
+    }
+    function caminhoRanking(entrada, uid) {
+        // Semanal em subcoleção da semana: reset natural (semana nova
+        // = coleção nova) e leitura do topo sem índice composto.
+        if (entrada.modo === 'semanal') {
+            return { colecao: 'torre_ranking_semanal', docSemana: entrada.semanaId, sub: 'jogadores', docId: uid };
+        }
+        return { colecao: 'torre_ranking_livre', docSemana: null, sub: null, docId: uid };
+    }
+    function dadosRankingServidor(entrada, uid, nomeChave) {
         return {
-            colecao: entrada.modo === 'semanal' ? 'torre_ranking_semanal' : 'torre_ranking_livre',
-            docId: (entrada.semanaId ? entrada.semanaId + '_' : '') + uid,
-            dados: {
-                nome: entrada.nome, nomeNorm: normalizarNome(entrada.nome),
-                andar: entrada.andar, modo: entrada.modo, semanaId: entrada.semanaId || null,
-                dupla: entrada.dupla, uid: uid, em: entrada.em, origem: 'cliente-honorifico'
-            }
+            nome: entrada.nome, nomeChave: nomeChave, uid: uid,
+            andar: entrada.andar, modo: entrada.modo,
+            semanaId: entrada.modo === 'semanal' ? entrada.semanaId : null,
+            temaId: entrada.temaId || null,
+            dupla: entrada.dupla.slice(), origem: 'torre-v294'
+            // em: serverTimestamp no envio (regra exige == request.time)
         };
     }
+    // Compat: formato antigo usado em simulações anteriores.
+    function docRankingServidor(entrada, uid) {
+        var c = caminhoRanking(entrada, uid);
+        return { colecao: c.colecao, docId: c.docId, semanaId: c.docSemana,
+                 dados: dadosRankingServidor(entrada, uid, null) };
+    }
+    function ordenarRanking(lista) {
+        return (lista || []).slice().sort(function (a, b) {
+            return (b.andar - a.andar) || ((a.emMs || 0) - (b.emMs || 0));
+        }).slice(0, RANKING_TOPO);
+    }
+    // Premiação semanal: 3 primeiros da semana ANTERIOR ganham a skin
+    // de campeão dos heróis da dupla registrada.
+    function posicaoPremiada(posicao) { return posicao >= 1 && posicao <= 3; }
 
     var API_PURA = {
         HEROIS: HEROIS, HEROI_IDS: HEROI_IDS, CARTAS: CARTAS, CARTA_POR_ID: CARTA_POR_ID,
@@ -667,7 +743,10 @@
         aplicarColapso: aplicarColapso, ofertaDoAndar: ofertaDoAndar, aceitarOferta: aceitarOferta,
         normalizarNome: normalizarNome, nomeValido: nomeValido, sugerirNomes: sugerirNomes,
         registrarRankingLocal: registrarRankingLocal, rankingDaSemana: rankingDaSemana,
-        docRankingServidor: docRankingServidor, VENCE: VENCE
+        docRankingServidor: docRankingServidor, validarEntradaRanking: validarEntradaRanking,
+        caminhoRanking: caminhoRanking, dadosRankingServidor: dadosRankingServidor,
+        ordenarRanking: ordenarRanking, semanaAnteriorId: semanaAnteriorId,
+        posicaoPremiada: posicaoPremiada, RANKING_TETO: RANKING_TETO, VENCE: VENCE
     };
     RAIZ.TORRE = API_PURA;
     if (typeof module !== 'undefined' && module.exports) module.exports = API_PURA;
@@ -698,6 +777,10 @@
         if (typeof t.sementes !== 'number') t.sementes = 0;
         if (!Array.isArray(t.titulosTorre)) t.titulosTorre = [];
         if (!('nomeUnico' in t)) t.nomeUnico = null;
+        if (!Array.isArray(t.rankingPendente)) t.rankingPendente = [];
+        if (!t.rankingCache || typeof t.rankingCache !== 'object') t.rankingCache = {};
+        if (!t.premiosSemana || typeof t.premiosSemana !== 'object') t.premiosSemana = {};
+        if (!t.rankingSincronizado || typeof t.rankingSincronizado !== 'object') t.rankingSincronizado = {};
         if (!t.stats || typeof t.stats !== 'object') t.stats = {};
         var s = t.stats;
         ['andarMaxLivre', 'andarMaxSemanal', 'marco30', 'carta3Estrelas', 'blocoSemQueda',
@@ -706,6 +789,23 @@
             if (typeof s[k] !== 'number') s[k] = 0;
         });
         if (t.run && !validarRun(t.run)) t.run = null;
+        // V292: run antiga com bônus genérico perde o bônus (decisão:
+        // ou tem sinergia escondida, ou não tem). HP é limitado ao
+        // novo máximo para não ficar acima do teto.
+        if (t.run && (t.run.sinergiaGenerica || !t.run.sinergiaChave)) {
+            t.run.sinergiaNome = null;
+            t.run.sinergiaGenerica = false;
+            t.run.sinergiaChave = null;
+            t.run.sinergiaLore = '';
+            t.run.sinergiaEfeito = {};
+            t.run.herois.forEach(function (h, i) {
+                var max = hpMaxDoHeroi(t.run, i);
+                if (h.hp > max) h.hp = max;
+            });
+        } else if (t.run && !t.run.sinergiaLore && t.run.sinergiaChave) {
+            t.run.sinergiaLore = (SINERGIA_POR_CHAVE[t.run.sinergiaChave] || {}).lore || '';
+        }
+        if (t.run && !t.run.sinergiaEfeito) t.run.sinergiaEfeito = {};
         return t;
     }
     function salvar() {
@@ -866,7 +966,10 @@
             '#torreOverlay::before{content:"";position:fixed;inset:0;background:' +
                 (fundo ? 'linear-gradient(180deg,rgba(6,16,9,.55),rgba(6,16,9,.82) 70%),url("' + fundo + '") center/cover no-repeat' : 'radial-gradient(circle at 50% 0%,#1d3a24,#0a140c 70%)') +
                 ';pointer-events:none}' +
-            '.torre-wrap{position:relative;max-width:920px;margin:0 auto;padding:18px 14px 70px}' +
+            '.torre-wrap{position:relative;max-width:920px;margin:0 auto;padding:64px 14px 70px}' +
+            '.torre-voltar-topo{position:fixed;top:16px;left:16px;z-index:9810;padding:10px 18px;background:linear-gradient(180deg,rgba(232,185,35,.15),transparent 45%),linear-gradient(135deg,#6a5024,#4a3418 60%,#2a1f10);color:#f0e2c0;border:2px solid #c9a227;border-radius:4px;cursor:pointer;font-family:Cinzel,serif;font-weight:700;font-size:.85rem;letter-spacing:1.5px;box-shadow:0 4px 15px rgba(0,0,0,.6)}' +
+            '.torre-voltar-topo:hover{border-color:#e8b923;color:#fff5dc}' +
+            '@media(max-width:600px){.torre-voltar-topo{top:10px;left:10px;padding:8px 14px;font-size:.75rem}}' +
             '.torre-titulo{font-family:Cinzel,serif;text-align:center;color:#f3c94e;letter-spacing:3px;margin:10px 0 2px;font-size:1.9rem;text-shadow:0 2px 14px rgba(0,0,0,.9),0 0 26px rgba(232,185,35,.35)}' +
             '.torre-sub{text-align:center;color:#cfe3b8;margin-bottom:16px;text-shadow:0 1px 6px #000}' +
             '.torre-card{background:linear-gradient(180deg,rgba(24,44,28,.92),rgba(12,26,16,.94));border:1px solid #6b8f4e;border-radius:14px;padding:16px;margin:12px 0;box-shadow:0 10px 28px rgba(0,0,0,.55),inset 0 1px 0 rgba(240,226,192,.14)}' +
@@ -915,13 +1018,29 @@
             '@media(max-width:640px){.torre-titulo{font-size:1.45rem}.torre-grid{grid-template-columns:repeat(auto-fill,minmax(128px,1fr))}.torre-sprite{width:80px;height:80px}}';
         document.head.appendChild(s);
     }
-    function abrirOverlay(html) {
+    // Botão voltar no canto superior esquerdo, como nas outras
+    // telas (floating-back-btn). destino: 'eventos' na tela
+    // principal da torre; 'hub' nas sub-telas (run fica salva).
+    function abrirOverlay(html, destino) {
         injetarCSS();
         fecharOverlay();
         var ov = document.createElement('div');
         ov.id = 'torreOverlay';
-        ov.innerHTML = '<div class="torre-wrap">' + html + '</div>';
+        ov.innerHTML = '<button type="button" class="torre-voltar-topo" id="torreVoltarTopo">← VOLTAR</button>' +
+            '<div class="torre-wrap">' + html + '</div>';
         document.body.appendChild(ov);
+        ov.querySelector('#torreVoltarTopo').onclick = function () {
+            if (destino === 'eventos') {
+                fecharOverlay();
+                try {
+                    if (typeof window.renderEventosHubScreen === 'function') window.renderEventosHubScreen();
+                    else if (typeof window.renderAldeiaScreen === 'function') window.renderAldeiaScreen();
+                } catch (e) {}
+            } else {
+                salvar();
+                renderTorreScreen();
+            }
+        };
         return ov;
     }
     function fecharOverlay() {
@@ -986,13 +1105,15 @@
     }
     // Bônus da sinergia ATIVA da run, como carta/badge. A run só
     // existe depois de a dupla entrar (descoberta já registrada em
-    // comecarRun), então nada vaza para a seleção. Genérica também
-    // aparece: é bônus ativo e o jogador precisa saber o que ganha.
+    // comecarRun), então nada vaza para a seleção. Dupla sem
+    // sinergia não tem badge nem bônus.
     function badgeSinergiaRun(run) {
         if (!run || !run.sinergiaNome) return '';
         var bonus = descricaoEfeitoSinergia(run.sinergiaEfeito);
+        var lore = run.sinergiaLore || ((SINERGIA_POR_CHAVE[run.sinergiaChave] || {}).lore) || '';
         return '<div class="torre-sinergia">' + iconeEmoji('👥', '') +
-            '<div><div class="torre-sinergia-nome">👥 Sinergia: ' + esc(run.sinergiaNome) + '</div>' +
+            '<div><div class="torre-sinergia-nome">👥 Sinergia descoberta: ' + esc(run.sinergiaNome) + '</div>' +
+            (lore ? '<div class="torre-sinergia-bonus"><i>' + esc(lore) + '</i></div>' : '') +
             (bonus ? '<div class="torre-sinergia-bonus">' + esc(bonus) + '</div>' : '') +
             '</div></div>';
     }
@@ -1013,10 +1134,18 @@
         return '';
     }
 
+    async function confirmarAbandono() {
+        var msg = 'Abandonar a partida da torre? A run termina aqui, o recorde do andar alcançado fica registrado e as cartas/bônus da run são perdidos.';
+        try {
+            if (typeof uiConfirm === 'function') return await uiConfirm(msg, { titulo: 'Abandonar partida', ok: 'ABANDONAR', cancelar: 'Continuar' });
+        } catch (e) {}
+        return typeof confirm === 'function' ? confirm(msg) : false;
+    }
     function renderTorreScreen() {
         var t = garantirTorre();
         if (!t) { aviso('🌳 TORRE', 'Crie ou carregue um save primeiro.', '🌳'); return; }
         vigiarConta();
+        sincronizarRankingPendente();
         var entrada = { aviso: null }; try { entrada = estadoEntrada(); } catch (e) {}
         var tema = temaDaSemana(new Date());
         var run = t.run;
@@ -1048,9 +1177,8 @@
             '<div id="torreSelecao"></div></div>';
         html += '<div class="torre-card"><button class="torre-btn sec" id="torreSinergias">👥 SINERGIAS DESCOBERTAS</button>' +
             '<button class="torre-btn sec" id="torreRanking">🏆 RANKING (marcas no tronco)</button>' +
-            '<button class="torre-btn sec" id="torreNomeBtn">✍️ NOME ONLINE ÚNICO</button>' +
             '<button class="torre-btn sec" id="torreFechar">← VOLTAR A EVENTOS</button></div>';
-        var ov = abrirOverlay(html);
+        var ov = abrirOverlay(html, 'eventos');
         ov.querySelectorAll('[data-modo]').forEach(function (b) {
             b.onclick = function () { _sel.modo = b.getAttribute('data-modo'); _sel.dupla = []; renderTorreScreen(); };
         });
@@ -1058,13 +1186,11 @@
         var bc = ov.querySelector('#torreContinuar');
         if (bc) bc.onclick = function () { renderPreAndar(); };
         var ba = ov.querySelector('#torreAbandonar');
-        if (ba) ba.onclick = function () {
-            finalizarRun(false, true);
-            renderTorreScreen();
+        if (ba) ba.onclick = async function () {
+            if (await confirmarAbandono()) { finalizarRun(false, true); renderTorreScreen(); }
         };
         ov.querySelector('#torreSinergias').onclick = renderSinergias;
         ov.querySelector('#torreRanking').onclick = renderRanking;
-        ov.querySelector('#torreNomeBtn').onclick = renderNomeUnico;
         ov.querySelector('#torreFechar').onclick = function () {
             fecharOverlay();
             try {
@@ -1132,7 +1258,7 @@
         if (t.sinergiasDescobertas.indexOf(run.sinergiaChave) !== -1) return false;
         t.sinergiasDescobertas.push(run.sinergiaChave);
         var bonusDesc = descricaoEfeitoSinergia(run.sinergiaEfeito);
-        aviso('👥 SINERGIA DESCOBERTA!', run.sinergiaNome + (bonusDesc ? ' — ' + bonusDesc : ''), '👥');
+        aviso('👥 SINERGIA DESCOBERTA!', run.sinergiaNome + (run.sinergiaLore ? ' — ' + run.sinergiaLore : '') + (bonusDesc ? ' Bônus: ' + bonusDesc : ''), '👥');
         salvar(); checarConquistas();
         return true;
     }
@@ -1141,6 +1267,17 @@
         var t = garantirTorre();
         var run = t && t.run;
         if (!run) { renderTorreScreen(); return; }
+        // Retoma escolha pendente (voltar/pausar no meio não pula
+        // carta nem oferta).
+        if (run.escolhaPendente && run.escolhaPendente.tipo === 'cartas' &&
+            Array.isArray(run.escolhaPendente.opcoes) && run.escolhaPendente.opcoes.length) {
+            var pendentes = run.escolhaPendente.opcoes.map(function (id) { return CARTA_POR_ID[id]; }).filter(Boolean);
+            if (pendentes.length) { renderCartas(pendentes); return; }
+        }
+        if (run.estado === 'oferta') {
+            var ofertaPendente = ofertaDoAndar(run, run.andar);
+            if (ofertaPendente) { renderOferta(ofertaPendente); return; }
+        }
         run.estado = 'pre-andar';
         salvar();
         var oferta = ofertaDoAndar(run, run.andar);
@@ -1267,88 +1404,198 @@
                 return '<div class="torre-silh desc">' + imgHeroi(s.a, 'torre-sprite-pq') + imgHeroi(s.b, 'torre-sprite-pq') +
                     '<br><b>' + esc(s.nome) + '</b><br>' +
                     esc(HEROIS[s.a].nome) + ' + ' + esc(HEROIS[s.b].nome) +
+                    (s.lore ? '<div class="torre-sinergia-bonus"><i>' + esc(s.lore) + '</i></div>' : '') +
                     '<div class="torre-sinergia-bonus">' + esc(descricaoEfeitoSinergia(s.efeito)) + '</div></div>';
             }).join('') + '</div>' +
             '<button class="torre-btn sec" id="torreVoltarHub">← VOLTAR</button>';
         var ov = abrirOverlay(html);
         ov.querySelector('#torreVoltarHub').onclick = renderTorreScreen;
     }
-    function renderRanking() {
+    function refRanking(db, entrada, uid) {
+        var c = caminhoRanking(entrada, uid);
+        var ref = db.collection(c.colecao);
+        if (c.docSemana) ref = ref.doc(c.docSemana).collection(c.sub);
+        return uid ? ref.doc(uid) : ref;
+    }
+    async function uidRanking() {
+        try {
+            if (typeof window.nomeOnlineGarantirUid === 'function') return await window.nomeOnlineGarantirUid();
+        } catch (e) {}
+        try {
+            var u = window.firebase && firebase.auth && firebase.auth().currentUser;
+            return u ? u.uid : null;
+        } catch (e) { return null; }
+    }
+    // Grava SÓ se melhorar o recorde no servidor (transação lê 1 doc).
+    async function enviarRankingOnline(entrada) {
+        var t = garantirTorre();
+        if (!validarEntradaRanking(entrada)) return { ok: false, motivo: 'invalida' };
+        var confirmado = typeof window.nomeOnlineConfirmado === 'function' && window.nomeOnlineConfirmado();
+        if (!confirmado) {
+            // Sem nome confirmado não entra no ranking online: guarda
+            // pendente e tenta quando o nome confirmar.
+            if (t && !t.rankingPendente.some(function (e) {
+                return e.modo === entrada.modo && e.semanaId === entrada.semanaId && e.andar >= entrada.andar;
+            })) {
+                t.rankingPendente = t.rankingPendente.filter(function (e) {
+                    return !(e.modo === entrada.modo && e.semanaId === entrada.semanaId);
+                }).concat([entrada]);
+                salvar();
+            }
+            if (typeof window.nomeOnlineTentarPendente === 'function') window.nomeOnlineTentarPendente(false);
+            return { ok: false, motivo: 'nome-pendente' };
+        }
+        var uid = await uidRanking();
+        var db = window.firebase && firebase.firestore ? firebase.firestore() : null;
+        if (!uid || !db) return { ok: false, motivo: 'sem-servidor' };
+        var nomeChave = typeof window.nomeOnlineChave === 'function'
+            ? window.nomeOnlineChave(entrada.nome) : null;
+        var ref = refRanking(db, entrada, uid);
+        var melhorou = false;
+        await db.runTransaction(async function (tx) {
+            var doc = await tx.get(ref);
+            if (doc.exists && (doc.data().andar || 0) >= entrada.andar) return;
+            melhorou = true;
+            var dados = dadosRankingServidor(entrada, uid, nomeChave);
+            dados.em = firebase.firestore.FieldValue.serverTimestamp();
+            tx.set(ref, dados);
+        });
+        if (t) {
+            var chaveSync = entrada.modo + ':' + (entrada.semanaId || '');
+            t.rankingSincronizado[chaveSync] = Math.max(t.rankingSincronizado[chaveSync] || 0, entrada.andar);
+            t.rankingPendente = t.rankingPendente.filter(function (e) {
+                return !(e.modo === entrada.modo && e.semanaId === entrada.semanaId && e.andar <= entrada.andar);
+            });
+            salvar();
+        }
+        return { ok: true, melhorou: melhorou };
+    }
+    async function lerRankingOnline(modo, semanaId, limite) {
+        var db = window.firebase && firebase.firestore ? firebase.firestore() : null;
+        if (!db) throw new Error('sem-servidor');
+        await uidRanking(); // leitura exige autenticado nas regras
+        var entrada = { modo: modo, semanaId: semanaId || null };
+        var snap = await refRanking(db, entrada, null)
+            .orderBy('andar', 'desc').limit(limite || RANKING_TOPO).get();
+        var lista = [];
+        snap.forEach(function (doc) {
+            var d = doc.data() || {};
+            lista.push({
+                nome: d.nome, andar: d.andar, modo: d.modo, semanaId: d.semanaId || null,
+                dupla: Array.isArray(d.dupla) ? d.dupla : [], uid: d.uid,
+                emMs: d.em && d.em.toMillis ? d.em.toMillis() : (d.em || 0)
+            });
+        });
+        return ordenarRanking(lista);
+    }
+    var _rankingCacheMem = {};
+    async function rankingComCache(modo, semanaId) {
+        var chave = modo + ':' + (semanaId || '');
+        var agora = Date.now();
+        if (_rankingCacheMem[chave] && agora - _rankingCacheMem[chave].em < 5 * 60 * 1000) {
+            return { lista: _rankingCacheMem[chave].lista, fonte: 'cache' };
+        }
+        var lista = await lerRankingOnline(modo, semanaId, RANKING_TOPO);
+        _rankingCacheMem[chave] = { em: agora, lista: lista };
+        var t = garantirTorre();
+        if (t) { t.rankingCache[chave] = { em: agora, lista: lista }; salvar(); }
+        return { lista: lista, fonte: 'servidor' };
+    }
+    // Sincroniza recordes locais antigos/pendentes (1x por recorde).
+    var _sincronizandoRanking = false;
+    async function sincronizarRankingPendente() {
+        if (_sincronizandoRanking) return;
+        _sincronizandoRanking = true;
+        try {
+            var t = garantirTorre();
+            if (!t) return;
+            var nome = typeof window.nomeOnlineAtual === 'function' ? window.nomeOnlineAtual() : null;
+            var candidatos = t.rankingPendente.slice();
+            var melhorLocal = function (modo, semanaId) {
+                return t.rankingLocal.filter(function (e) {
+                    return e.modo === modo && (modo === 'livre' || e.semanaId === semanaId);
+                }).sort(function (a, b) { return b.andar - a.andar; })[0];
+            };
+            var livre = melhorLocal('livre', null);
+            if (livre && (t.rankingSincronizado['livre:'] || 0) < livre.andar) candidatos.push(livre);
+            var tema = temaDaSemana(new Date());
+            var sem = melhorLocal('semanal', tema.semanaId);
+            if (sem && (t.rankingSincronizado['semanal:' + tema.semanaId] || 0) < sem.andar) candidatos.push(sem);
+            for (var i = 0; i < candidatos.length; i++) {
+                var e = Object.assign({}, candidatos[i], { nome: nome || candidatos[i].nome });
+                try { await enviarRankingOnline(e); } catch (err) { /* fica pendente/local */ }
+            }
+            await verificarPremioSemanaAnterior();
+        } finally { _sincronizandoRanking = false; }
+    }
+    // Reset semanal + premiação: semana nova começa vazia; os 3
+    // primeiros da semana anterior recebem a skin de campeão da
+    // dupla registrada (idempotente; marca local por semana).
+    async function verificarPremioSemanaAnterior() {
+        var t = garantirTorre();
+        if (!t) return;
+        var anterior = semanaAnteriorId(temaDaSemana(new Date()).semanaId);
+        var jaVisto = t.premiosSemana[anterior];
+        if (!anterior || (jaVisto && jaVisto.premiado)) return;
+        // Recheca no máximo 1x/hora: recorde da semana anterior pode
+        // sincronizar atrasado e mudar o top 3 depois da virada.
+        if (jaVisto && Date.now() - (jaVisto.verificadoEm || 0) < 60 * 60 * 1000) return;
+        var uid = await uidRanking();
+        if (!uid) return;
+        var lista;
+        try { lista = await lerRankingOnline('semanal', anterior, 3); }
+        catch (e) { return; } // sem regra/rede: tenta na próxima abertura
+        t.premiosSemana[anterior] = { verificadoEm: Date.now(), premiado: false };
+        for (var i = 0; i < lista.length; i++) {
+            if (lista[i].uid === uid && posicaoPremiada(i + 1)) {
+                t.premiosSemana[anterior] = { verificadoEm: Date.now(), premiado: true, posicao: i + 1 };
+                t.stats.rankingSemana = Math.max(1, t.stats.rankingSemana);
+                try {
+                    if (typeof window.skinsRecompensarTorreRanking === 'function') {
+                        window.skinsRecompensarTorreRanking(lista[i].dupla);
+                    }
+                } catch (e) {}
+                aviso('🏆 CAMPEÃO DA SEMANA!', 'Você ficou em ' + (i + 1) + 'º no ranking semanal da torre. Skin Samaúma dos heróis da dupla desbloqueada na OCA.', '👑');
+                break;
+            }
+        }
+        salvar(); checarConquistas();
+    }
+    async function renderRanking() {
         var t = garantirTorre();
         var tema = temaDaSemana(new Date());
-        var semana = rankingDaSemana(t.rankingLocal, tema.semanaId);
-        var livre = t.rankingLocal.filter(function (e) { return e.modo === 'livre'; });
         var linha = function (e, i) {
             return '<div>' + (i + 1) + '. <b>' + esc(e.nome) + '</b> — andar ' + e.andar +
-                ' (' + e.dupla.map(function (c) { return esc(HEROIS[c] ? HEROIS[c].nome : c); }).join(' + ') + ')</div>';
+                ' (' + (e.dupla || []).map(function (c) { return esc(HEROIS[c] ? HEROIS[c].nome : c); }).join(' + ') + ')</div>';
         };
-        var html = '<h1 class="torre-titulo">🏆 MARCAS NO TRONCO</h1>' +
-            '<div class="torre-sub">Ranking honorífico local · nome único prepara o ranking no servidor</div>' +
-            '<div class="torre-card"><h3>Semana — ' + esc(tema.nome) + '</h3>' +
-            (semana.length ? semana.slice(0, 10).map(linha).join('') : 'Nenhuma marca ainda esta semana.') + '</div>' +
-            '<div class="torre-card"><h3>Torre livre</h3>' +
-            (livre.length ? livre.slice(0, 10).map(linha).join('') : 'Nenhuma marca ainda.') + '</div>' +
-            '<button class="torre-btn sec" id="torreVoltarHub">← VOLTAR</button>';
-        var ov = abrirOverlay(html);
+        var montar = function (semana, livre, nota) {
+            return '<h1 class="torre-titulo">🏆 MARCAS NO TRONCO</h1>' +
+                '<div class="torre-sub">Ranking online · semana vira segunda (reset) · 3 primeiros da semana ganham skin de campeão</div>' +
+                (nota ? '<div class="torre-aviso">' + nota + '</div>' : '') +
+                '<div class="torre-card"><h3>Semana — ' + esc(tema.nome) + '</h3>' +
+                (semana.length ? semana.slice(0, 50).map(linha).join('') : 'Nenhuma marca ainda esta semana.') + '</div>' +
+                '<div class="torre-card"><h3>Torre livre</h3>' +
+                (livre.length ? livre.slice(0, 50).map(linha).join('') : 'Nenhuma marca ainda.') + '</div>' +
+                '<button class="torre-btn sec" id="torreVoltarHub">← VOLTAR</button>';
+        };
+        var ov = abrirOverlay(montar([], [], 'Carregando ranking online…'));
         ov.querySelector('#torreVoltarHub').onclick = renderTorreScreen;
-    }
-    function renderNomeUnico() {
-        var t = garantirTorre();
-        var html = '<h1 class="torre-titulo">✍️ NOME ONLINE ÚNICO</h1>' +
-            '<div class="torre-card">' +
-            (t.nomeUnico ? '<p>Seu nome gravado: <b>' + esc(t.nomeUnico.nome) + '</b> (' + esc(t.nomeUnico.status) + ')</p>' : '') +
-            '<p>Um nome só seu para o ranking. Acentos, caixa e espaços são normalizados.</p>' +
-            '<input class="torre-input" id="torreNomeInput" maxlength="24" placeholder="Ex.: João da Mata">' +
-            '<button class="torre-btn" id="torreNomeReservar">RESERVAR</button>' +
-            '<div id="torreNomeMsg"></div></div>' +
-            '<button class="torre-btn sec" id="torreVoltarHub">← VOLTAR</button>';
-        var ov = abrirOverlay(html);
-        ov.querySelector('#torreVoltarHub').onclick = renderTorreScreen;
-        ov.querySelector('#torreNomeReservar').onclick = function () {
-            reservarNomeUnico(ov.querySelector('#torreNomeInput').value, ov.querySelector('#torreNomeMsg'));
-        };
-    }
-    function registroNomesLocal() {
-        try { return JSON.parse(localStorage.getItem('entity_nomes_unicos_local') || '{}'); } catch (e) { return {}; }
-    }
-    function reservarNomeUnico(nomeBruto, msgEl) {
-        var t = garantirTorre();
-        var norm = normalizarNome(nomeBruto);
-        var dizer = function (txt) { if (msgEl) msgEl.innerHTML = '<div class="torre-aviso">' + txt + '</div>'; };
-        if (!nomeValido(nomeBruto)) { dizer('Nome precisa ter 3–16 caracteres válidos (letras, números, _).'); return; }
-        var registro = registroNomesLocal();
-        var uid = null;
-        try { uid = window.firebase && firebase.auth && firebase.auth().currentUser && firebase.auth().currentUser.uid; } catch (e) {}
-        var donoLocal = registro[norm];
-        if (donoLocal && donoLocal.uid !== uid) {
-            dizer('Nome já usado. Sugestões: ' + sugerirNomes(nomeBruto, registro).map(esc).join(', '));
-            return;
-        }
-        var concluir = function (status) {
-            registro[norm] = { nome: nomeBruto.trim(), uid: uid, em: Date.now(), status: status };
-            try { localStorage.setItem('entity_nomes_unicos_local', JSON.stringify(registro)); } catch (e) {}
-            t.nomeUnico = { nome: nomeBruto.trim(), norm: norm, status: status, em: Date.now() };
-            t.stats.nomeReservado = 1;
-            salvar(); checarConquistas();
-            dizer('Nome reservado: <b>' + esc(t.nomeUnico.nome) + '</b> (' + esc(status) + ').');
-        };
-        // Servidor preparado: tenta nomes_unicos/{norm}; se as regras
-        // negarem (coleção nova), fica honorífico local, sem quebrar.
+        sincronizarRankingPendente();
         try {
-            if (window.firebase && firebase.firestore && uid) {
-                var ref = firebase.firestore().collection('nomes_unicos').doc(norm);
-                ref.get().then(function (doc) {
-                    if (doc.exists && doc.data().uid !== uid) {
-                        dizer('Nome já usado no servidor. Sugestões: ' + sugerirNomes(nomeBruto, registro).map(esc).join(', '));
-                        return;
-                    }
-                    return ref.set({ nome: nomeBruto.trim(), nomeNorm: norm, uid: uid, criadoEm: Date.now() })
-                        .then(function () { concluir('servidor'); });
-                }).catch(function () { concluir('local honorífico (servidor ainda não liberado)'); });
-                return;
-            }
-        } catch (e) {}
-        concluir('local honorífico');
+            var semana = await rankingComCache('semanal', tema.semanaId);
+            var livre = await rankingComCache('livre', null);
+            var nota = (semana.fonte === 'cache' || livre.fonte === 'cache')
+                ? 'Mostrando o topo guardado há poucos minutos (economia de leituras).' : '';
+            if (!document.body.contains(ov)) return;
+            ov = abrirOverlay(montar(semana.lista, livre.lista, nota));
+        } catch (e) {
+            var semanaLocal = rankingDaSemana(t.rankingLocal, tema.semanaId);
+            var livreLocal = t.rankingLocal.filter(function (x) { return x.modo === 'livre'; });
+            if (!document.body.contains(ov)) return;
+            ov = abrirOverlay(montar(semanaLocal, livreLocal,
+                'Ranking online indisponível agora (sem conexão ou regra ainda não publicada). Mostrando suas marcas locais; seu recorde entra quando o servidor confirmar.'));
+        }
+        ov.querySelector('#torreVoltarHub').onclick = renderTorreScreen;
     }
 
     /* ============================================================
@@ -1444,7 +1691,7 @@
             if (typeof addLog === 'function') {
                 addLog('🌳 SAMAÚMA ANCESTRAL — Andar ' + _batalha.andar + ' · ' + nomeInimigo(prox.id) +
                     ' · HP ' + prox.hp + ' · ATK ' + prox.atk);
-                if (run.sinergiaNome) addLog('👥 Sinergia: ' + run.sinergiaNome +
+                if (run.sinergiaNome) addLog('👥 Sinergia descoberta: ' + run.sinergiaNome +
                     (descricaoEfeitoSinergia(run.sinergiaEfeito) ? ' — ' + descricaoEfeitoSinergia(run.sinergiaEfeito) : ''));
                 if (_batalha.escudo > 0) addLog('🛡️ Escudo da torre: ' + _batalha.escudo);
             }
@@ -1529,7 +1776,7 @@
             sinBadge.id = 'torreSinergiaBadge';
             sinBadge.className = 'evento-badge-jogo torre-sinergia-badge';
             var bonusSin = descricaoEfeitoSinergia(_batalha.run.sinergiaEfeito);
-            sinBadge.textContent = '👥 ' + _batalha.run.sinergiaNome + (bonusSin ? ' · ' + bonusSin : '');
+            sinBadge.textContent = '👥 Sinergia: ' + _batalha.run.sinergiaNome + (bonusSin ? ' · ' + bonusSin : '');
             sinBadge.title = 'Sinergia da dupla: ' + _batalha.run.sinergiaNome + (bonusSin ? ' — ' + bonusSin : '');
             header.appendChild(sinBadge);
         }
@@ -1538,8 +1785,23 @@
             var btn = document.createElement('button');
             btn.className = 'coop-sair-btn torre-sair-btn';
             btn.textContent = '🚪 PAUSAR';
+            btn.title = 'Sair da batalha mantendo a run salva neste andar';
             btn.onclick = function () { encerrarBatalhaTorre('pausa'); };
             acoes.insertBefore(btn, acoes.firstChild);
+        }
+        // Reforço explícito: sair/pausar não abandona; abandonar é
+        // botão próprio, com confirmação, e encerra a run.
+        if (acoes && !acoes.querySelector('.torre-abandonar-btn')) {
+            var btnAb = document.createElement('button');
+            btnAb.className = 'coop-sair-btn torre-abandonar-btn';
+            btnAb.textContent = '🏳️ ABANDONAR PARTIDA';
+            btnAb.title = 'Encerrar a run da torre neste andar';
+            btnAb.onclick = async function () {
+                if (_batalha && !_batalha.encerrando && await confirmarAbandono()) {
+                    encerrarBatalhaTorre('abandono');
+                }
+            };
+            acoes.insertBefore(btnAb, acoes.firstChild);
         }
     }
     function limparUITorreBatalha() {
@@ -1547,7 +1809,7 @@
             var el = document.getElementById(id);
             if (el) el.remove();
         });
-        document.querySelectorAll('.torre-sair-btn,.torre-colapso').forEach(function (el) { el.remove(); });
+        document.querySelectorAll('.torre-sair-btn,.torre-abandonar-btn,.torre-colapso').forEach(function (el) { el.remove(); });
     }
 
     // Dano das cartas/sinergia + escudo: envolve o applyDmg JÁ instalado
@@ -1673,7 +1935,7 @@
         try { if (typeof stopAllAudio === 'function') stopAllAudio(); } catch (e) {}
     }
 
-    // resultado: 'vitoria' | 'derrota' | 'pausa'
+    // resultado: 'vitoria' | 'derrota' | 'pausa' | 'abandono'
     function encerrarBatalhaTorre(resultado) {
         if (!_batalha || _batalha.encerrando) return;
         _batalha.encerrando = true;
@@ -1687,6 +1949,10 @@
             run.estado = 'pre-andar';
             salvar();
             renderPreAndar();
+            return;
+        }
+        if (resultado === 'abandono') {
+            finalizarRun(false, true);
             return;
         }
         if (resultado === 'derrota') {
@@ -1751,19 +2017,27 @@
         var run = t && t.run;
         if (!run) return;
         var andarFinal = venceuMarco ? 30 : run.andar;
+        var recordeAnterior = run.modo === 'livre' ? t.recordeLivre : (t.recordeSemanal[run.semanaId] || 0);
         registrarAndarAlcancado(run, andarFinal);
-        // Ranking local/honorífico + estrutura de servidor preparada.
-        var nome = (t.nomeUnico && t.nomeUnico.nome) ||
+        // Ranking online (só grava se o recorde melhorar).
+        var nome = (typeof window.nomeOnlineAtual === 'function' && window.nomeOnlineAtual()) ||
+            (t.nomeUnico && t.nomeUnico.nome) ||
             (typeof STORY_CURRENT_SAVE_NAME !== 'undefined' && STORY_CURRENT_SAVE_NAME) || 'Jogador';
         var entrada = {
             nome: nome, andar: venceuMarco ? 30 : andarFinal, modo: run.modo,
-            semanaId: run.semanaId, dupla: run.herois.map(function (h) { return h.className; }),
+            semanaId: run.semanaId, temaId: run.tema ? run.tema.id : null,
+            dupla: run.herois.map(function (h) { return h.className; }),
             em: Date.now()
         };
         if (entrada.andar > 0) {
             t.rankingLocal = registrarRankingLocal(t.rankingLocal, entrada);
             if (run.modo === 'semanal') t.stats.rankingSemana = 1;
-            tentarRankingServidor(entrada);
+            // Econômico: só grava no servidor se o recorde melhorou
+            // (ou se ainda não sincronizou este recorde).
+            var chaveSync = entrada.modo + ':' + (entrada.semanaId || '');
+            if (entrada.andar > recordeAnterior || (t.rankingSincronizado[chaveSync] || 0) < entrada.andar) {
+                enviarRankingOnline(entrada).catch(function () { /* pendente/local */ });
+            }
         }
         if (venceuMarco) {
             t.stats.marco30 = Math.max(1, t.stats.marco30);
@@ -1771,9 +2045,9 @@
             var dupla = run.herois.map(function (h) { return h.className; });
             try {
                 if (typeof window.skinsRecompensarTorreMarco === 'function') window.skinsRecompensarTorreMarco(dupla);
-                // Campeão honorífico local: sem servidor não há como saber
-                // os primeiros da semana; concede e declara (ver LEIA-ME).
-                if (typeof window.skinsRecompensarTorreRanking === 'function') window.skinsRecompensarTorreRanking(dupla);
+                // Skin de campeão NÃO é mais honorífica: só os 3
+                // primeiros do ranking online da semana, na virada
+                // (verificarPremioSemanaAnterior).
             } catch (e) {}
             aviso('🌳 MARCO 30 FECHADO!', 'Skin Samaúma dos dois heróis desbloqueada na OCA.', '👑');
         }
@@ -1789,17 +2063,6 @@
         var ov = abrirOverlay(html);
         ov.querySelector('#torreFimHub').onclick = renderTorreScreen;
     }
-    function tentarRankingServidor(entrada) {
-        try {
-            var uid = window.firebase && firebase.auth && firebase.auth().currentUser &&
-                firebase.auth().currentUser.uid;
-            if (!uid || !window.firebase.firestore) return;
-            var doc = docRankingServidor(entrada, uid);
-            firebase.firestore().collection(doc.colecao).doc(doc.docId).set(doc.dados, { merge: true })
-                .catch(function () { /* regras ainda não liberam: fica local */ });
-        } catch (e) {}
-    }
-
     // Reserva entra pela borda quando o ativo cai (ou revive por carta/oferta).
     function tentarSubstituicao() {
         if (!_batalha) return false;
