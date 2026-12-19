@@ -1,5 +1,14 @@
 // =================================================================
-// identidade-visual.js — V298 (treliça só no painel externo; card interno sólido)
+// identidade-visual.js — V299 (Oca celular: 2 fileiras cabendo na tela, sem rolagem lateral)
+// -----------------------------------------------------------------
+// V299 (correção do relato do Jonatan na Oca do celular): a grade
+// de heróis tinha 2 fileiras, mas a segunda cortava e pedia
+// rolagem lateral. Causa: repeat(2,1fr) sem minmax(0,...) deixa a
+// coluna crescer pelo conteúdo mínimo do card (placa do nome,
+// badge, botões), e os respiros de tela/painel comem a largura.
+// Correção SÓ de CSS responsivo até 700px: colunas minmax(0,1fr),
+// card/conteúdo com min-width:0 e max-width:100%, respiros menores.
+// Wide intocado: segue 4 fileiras como aprovado. Reverter = bk/.
 // -----------------------------------------------------------------
 // V298 (correção do v297 a partir dos prints das Sete Nações):
 // a treliça de cipó fica SÓ no painel externo/fundo da tela, onde
@@ -26,9 +35,9 @@
 //   story-result (ato/coop), victory-panel (evento/raid/PvP/arcade),
 //   nacaoVictoryOverlay (Nações), torreOverlay (fim de run)
 // =================================================================
-(function identidadeVisualV298() {
-    if (window._identidadeVisualV298) return;
-    window._identidadeVisualV298 = true;
+(function identidadeVisualV299() {
+    if (window._identidadeVisualV299) return;
+    window._identidadeVisualV299 = true;
 
     var CFG = window.A_IDENTIDADE || {};
     var IMG = 'assets/img/';
@@ -177,10 +186,17 @@
     '.story-hero-card .story-hero-level,.story-hero-card .story-hero-xp,.story-hero-card .story-hero-element{text-shadow:0 1px 3px rgba(0,0,0,.95)}',
     // badge do stat lv11 na Oca: placa pequena, espaço p/ 2 stats
     '.stat11-oca-badge{display:inline-block;margin-top:8px;padding:4px 12px;background:linear-gradient(180deg,rgba(58,40,18,.95),rgba(30,19,8,.97)),var(--idv-madeira);background-size:auto,80px auto;border:2px solid rgba(217,169,46,.75);border-radius:5px 5px 12px 5px;color:#f3dfae;font-size:.82rem;font-weight:700;text-shadow:0 1px 2px rgba(0,0,0,.9);box-shadow:0 4px 12px rgba(0,0,0,.65)}',
+    // ===== V299 OCA CELULAR: 2 FILEIRAS SEM ROLAGEM LATERAL =====
+    // Só até 700px. Wide (>700px) intocado: 4 fileiras aprovadas.
+    // minmax(0,1fr) impede a coluna de crescer pelo conteúdo;
+    // min-width:0/max-width:100% em card e filhos impede placa do
+    // nome, badge do jackpot e botões de estourar a fileira.
+    '@media(max-width:700px){#storyScreen{padding:10px 8px!important;overflow-x:hidden!important}#storyScreen .story-container{width:100%!important;max-width:100%!important;padding:14px 10px!important;box-sizing:border-box!important}#storyScreen .story-heroes-grid{display:grid!important;grid-template-columns:repeat(2,minmax(0,1fr))!important;gap:10px!important;width:100%!important;max-width:100%!important;box-sizing:border-box!important}#storyScreen .story-hero-card{min-width:0!important;max-width:100%!important;box-sizing:border-box!important;padding:14px 8px 46px!important;overflow:hidden!important;overflow-wrap:anywhere}#storyScreen .story-hero-card .story-hero-sprite{width:min(76px,72%)!important;height:auto!important;max-width:100%!important}#storyScreen .story-hero-card .story-hero-name{max-width:100%!important;box-sizing:border-box!important;padding:5px 8px!important;font-size:.92rem!important;letter-spacing:.5px!important;overflow-wrap:anywhere}#storyScreen .story-hero-card .story-hero-element,#storyScreen .story-hero-card .story-hero-level,#storyScreen .story-hero-card .story-hero-xp,#storyScreen .story-hero-card .story-hero-lock-info{max-width:100%!important;font-size:.78rem!important;letter-spacing:.3px!important;overflow-wrap:anywhere}#storyScreen .story-hero-card .stat11-oca-badge{max-width:100%!important;box-sizing:border-box!important;white-space:normal!important;padding:4px 8px!important;font-size:.74rem!important}#storyScreen .story-hero-card button{max-width:calc(100% - 12px)!important;box-sizing:border-box!important}}',
+    '@media(max-width:360px){#storyScreen .story-heroes-grid{gap:8px!important}#storyScreen .story-hero-card{padding:12px 6px 46px!important}#storyScreen .story-hero-card .story-hero-name{font-size:.85rem!important;padding:4px 6px!important}}',
     'html.modo-leve .event-hub-card,html.modo-leve .victory-panel,html.modo-leve .story-result-panel{box-shadow:0 10px 30px rgba(0,0,0,.85)!important}'
     ].join('\n');
     var style = document.createElement('style');
-    style.id = 'identidadeVisualV298Styles';
+    style.id = 'identidadeVisualV299Styles';
     style.textContent = css;
     document.head.appendChild(style);
 
@@ -220,7 +236,7 @@
         }
         return null;
     }
-    window.__idv298 = window.__idv297 = { classificar: classificar, arteDoCard: arteDoCard, fundoDaNacao: fundoDaNacao };
+    window.__idv299 = window.__idv298 = window.__idv297 = { classificar: classificar, arteDoCard: arteDoCard, fundoDaNacao: fundoDaNacao };
 
     function fundoDoAto() {
         var tela = document.getElementById('storyScreen');
