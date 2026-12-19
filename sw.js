@@ -1,4 +1,4 @@
-const CACHE = 'entidades-v294';
+const CACHE = 'entidades-v298';
 const ASSETS = [
   './',
   './index.html',
@@ -41,7 +41,9 @@ const ASSETS = [
   './conta-google.js',
   './skins.js',
   './torre.js',
-  './nome-online.js'
+  './nome-online.js',
+  './identidade-visual.js',
+  './jackpot-lv11-fix.js'
 ];
 
 self.addEventListener('install', (e) => {

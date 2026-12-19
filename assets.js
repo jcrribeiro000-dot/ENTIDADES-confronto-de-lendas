@@ -1306,6 +1306,29 @@ const A_TORRE = {
     icone: 'assets/img/icone-torre-samauma.png',
 };
 window.A_TORRE = A_TORRE;
+// 🪵 A_IDENTIDADE — Identidade visual (identidade-visual.js, v297)
+// Só visual: artes dos cards do hub e fundos de contexto.
+// Samaúma segue exclusiva da torre (A_TORRE acima).
+const A_IDENTIDADE = {
+    // v297: arte de cada evento = fundo do próprio evento.
+    // Nações usa o mapa já existente; Selados e Raids ganharam
+    // fundo próprio (não tinham); torre usa o fundo da samaúma.
+    arteNacoes: A_NACAO_BACKGROUNDS.evento.desktop,
+    arteSelados: 'assets/img/fundo-selados.webp',
+    arteRaids: 'assets/img/fundo-raids.webp',
+    fundoSelados: 'assets/img/fundo-selados.webp',
+    fundoSeladosMobile: 'assets/img/fundo-selados-mobile.webp',
+    fundoRaids: 'assets/img/fundo-raids.webp',
+    fundoRaidsMobile: 'assets/img/fundo-raids-mobile.webp',
+    texturaMadeira: 'assets/img/textura-madeira.webp',
+    fundoCoop: 'assets/img/fundo-coop-clareira.webp',
+    fundoPvp: 'assets/img/fundo-pvp-arena.webp',
+    fundoVitoriaMata: 'assets/img/fundo-vitoria-mata.webp',
+    fundoVitoriaEvento: 'assets/img/fundo-vitoria-evento.webp',
+    fundoDerrota: 'assets/img/fundo-derrota-vermelha.webp',
+};
+window.A_IDENTIDADE = A_IDENTIDADE;
+
 
 const A_INDEX_IMAGES = {
     logo: A_INTRO_ASSETS.logo,
