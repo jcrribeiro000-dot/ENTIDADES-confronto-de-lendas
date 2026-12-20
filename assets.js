@@ -850,6 +850,7 @@ const A_SFX = {
     gameover: 'gameover.mp3',                  // ✓
     purificacao: 'purificacao.mp3',            // ✓
     forja:    'forja.mp3',                     // ✓
+    coin:     'coin.mp3',                      // ✓ (v313: compras)
     intro:    'intro.mp3',                     // ✓
 };
 

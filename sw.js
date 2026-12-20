@@ -1,4 +1,4 @@
-const CACHE = 'entidades-v311';
+const CACHE = 'entidades-v313';
 const ASSETS = [
   './',
   './index.html',
@@ -48,7 +48,7 @@ const ASSETS = [
   './excluir-save.js?v=303',
   './aura-ancestral.js?v=309',
   './magia-cinematografica.js?v=307',
-  './polimento-v311.js?v=311'
+  './polimento.js?v=313'
 ];
 
 self.addEventListener('install', (e) => {
