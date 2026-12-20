@@ -1,5 +1,9 @@
 /* =================================================================
  * polimento.js — polimentos visuais e de som (camada por cima, ARQUIVO ÚNICO)
+ * v315 (A+B): o desmanche em partículas começa nos últimos
+ * 650ms da purificação (450ms no modo leve), em vez de somar
+ * esse tempo depois dela; e a pausa morta de 1.500ms que os
+ * eventos faziam após a purificação final cai para 400ms.
  * v314: compra toca SÓ 'coin' em todas as lojas — o 'win' que o
  * fluxo de compra pedia por dentro (e o 'atkg' da loja de
  * eventos) é silenciado durante a compra e por 600ms depois do
@@ -27,10 +31,11 @@
  *    Direção do movimento e do rosto preservadas. Vale wide/mobile
  *    e todos os pontos, sem tocar aldeia.js.
  *
- * 2) PURIFICAÇÃO: depois da purificação, o sprite do inimigo se
+ * 2) PURIFICAÇÃO: no fim da purificação, o sprite do inimigo se
  *    desmancha em partículas douradas e some ANTES da tela de
  *    vitória / do próximo inimigo, em vez de ficar parado no
- *    tabuleiro. Envolve showPurificacao (solo, eventos, raid,
+ *    tabuleiro ou reaparecer entre o flash e o desmanche.
+ *    Envolve showPurificacao (solo, eventos, raid,
  *    torre, coop — todos aguardam essa função) e observa o overlay
  *    inline do PvP. Só visual: nenhum estado, dano, save ou retrato
  *    de sala é tocado — coop/PvP não dessincronizam.
@@ -296,9 +301,106 @@
         return tok ? [tok] : [];
     }
 
+    // --- v315 B: pausa morta dos eventos 1.500ms -> 400ms ---
+    // Os três caminhos de fim de evento (historia-eventos.js x2 e
+    // historia-sistemas.js) fazem showPurificacao(final) e logo em
+    // seguida sleep(1500) com a tela vazia; o coop dos Selados tem
+    // o mesmo sleep. Em vez de editar esses motores, armamos uma
+    // janela curtíssima ao fim da purificação final em evento: só
+    // o PRIMEIRO timer de exatamente 1.500ms pedido nos próximos
+    // 250ms (o sleep do chamador, que é imediato) vira 400ms.
+    // Qualquer outro timer, em qualquer outro momento, é intacto.
+    var _pausaEventoPendenteAte = 0;
+    function instalarCortePausaEvento() {
+        var atual = window.setTimeout;
+        if (typeof atual !== 'function' || atual._polimentoCortePausa) return;
+        var wrapped = function (fn, delay) {
+            var args = Array.prototype.slice.call(arguments);
+            if (_pausaEventoPendenteAte && Number(delay) === 1500 &&
+                Date.now() <= _pausaEventoPendenteAte) {
+                _pausaEventoPendenteAte = 0; // um sleep só, o do evento
+                args[1] = 400;
+            }
+            return atual.apply(this, args);
+        };
+        wrapped._polimentoCortePausa = true;
+        window.setTimeout = wrapped;
+    }
+    instalarCortePausaEvento();
+
+    // --- v315 A: desmanche sobreposto ao fim da purificação ---
+    // Antes o desmanche (650ms) só começava DEPOIS da purificação
+    // (2.600/3.200ms), somando na transição, e o sprite reaparecia
+    // entre o flash e as partículas. Agora ele começa nos últimos
+    // 650ms da purificação (450ms no modo leve), quando o flash já
+    // está apagando: a classe de desmanche (opacity:0) já está no
+    // token quando o flash sai, então nada reaparece.
+    // O relógio começa quando o overlay da purificação APARECE,
+    // não na chamada: a purificação pode ficar na fila esperando
+    // o GIF do Poder Ancestral, e agendar pela chamada desmancharia
+    // cedo demais. Sem overlay (guard, erro de board), cai no
+    // comportamento antigo: desmancha logo após a purificação.
+    var _purifContexto = null;
+    function duracaoDesmanche() { return modoLeve() ? 450 : DUR; }
+    function duracaoPurificacao(ctx) {
+        try {
+            if (window._storyMode &&
+                typeof STORY_SETTINGS !== 'undefined' &&
+                STORY_SETTINGS.skipBravelyAnimations) return 800; // versão curta
+        } catch (e) {}
+        return ctx.final ? 3200 : 2600;
+    }
+    function iniciarDesmanche(ctx) {
+        if (!ctx.desmanche) {
+            ctx.desmanche = Promise.all(tokensDoInimigo().map(dissolver));
+        }
+        return ctx.desmanche;
+    }
+    function agendarDesmancheSobreposto(ctx, duracao) {
+        if (ctx.agendado || ctx.desmanche) return;
+        ctx.agendado = true;
+        var atraso = Math.max(0, duracao - duracaoDesmanche());
+        ctx.timer = setTimeout(function () { iniciarDesmanche(ctx); }, atraso);
+    }
+    function overlayPurificacaoDe(no) {
+        if (!no || !no.classList) return null;
+        if (no.classList.contains('purificacao-overlay')) return no;
+        return no.querySelector ? no.querySelector('.purificacao-overlay') : null;
+    }
+    function tokenMaisPertoDoOverlay(no) {
+        var board = document.getElementById('board');
+        if (!board) return null;
+        var halo = no.querySelector ? no.querySelector('.purificacao-halo') : null;
+        var br = board.getBoundingClientRect();
+        var cx = br.left + br.width / 2, cy = br.top + br.height / 2;
+        if (halo) {
+            var hx = parseFloat(halo.style.left), hy = parseFloat(halo.style.top);
+            if (!isNaN(hx)) cx = br.left + hx;
+            if (!isNaN(hy)) cy = br.top + hy;
+        }
+        var melhor = null, melhorDist = Infinity;
+        board.querySelectorAll('.token').forEach(function (t) {
+            var r = t.getBoundingClientRect();
+            if (!r.width) return;
+            var d = Math.hypot(r.left + r.width / 2 - cx, r.top + r.height / 2 - cy);
+            if (d < melhorDist) { melhorDist = d; melhor = t; }
+        });
+        return melhor;
+    }
+    // PvP: overlay inline dura 2.800ms; o perdedor desmancha nos
+    // últimos 650ms dele, sem reaparecer na saída do overlay.
+    function agendarDesmanchePvP(overlay) {
+        if (overlay._v315DesmancheAgendado) return;
+        overlay._v315DesmancheAgendado = true;
+        setTimeout(function () {
+            if (!overlay.isConnected) return; // saída do overlay cuida
+            var melhor = tokenMaisPertoDoOverlay(overlay);
+            if (melhor) dissolver(melhor);
+        }, Math.max(0, 2800 - duracaoDesmanche()));
+    }
+
     // --- caminho principal: solo, eventos, raid, torre, coop ---
-    // Todos aguardam showPurificacao antes da vitória/próximo inimigo,
-    // então o desmanche entra exatamente entre a purificação e a tela.
+    // Todos aguardam showPurificacao antes da vitória/próximo inimigo.
     var _ultimaPurificacao = 0;
     var _purifEmAndamento = null; // promessa da purificação atual
     function instalarHook() {
@@ -314,25 +416,45 @@
             // depois que esta termina, roda normal.
             if (_purifEmAndamento) return _purifEmAndamento;
             var self = this, args = arguments;
+            var ctx = {
+                final: !!args[3],
+                evento: !!window._eventoAtivo,
+                overlayVisto: false,
+                agendado: false,
+                desmanche: null,
+                timer: null
+            };
+            _purifContexto = ctx;
             _ultimaPurificacao = Date.now();
             _purifEmAndamento = (async function () {
                 try {
                     var r = await original.apply(self, args);
                     _ultimaPurificacao = Date.now();
-                    var desmanche = Promise.all(tokensDoInimigo().map(dissolver));
-                    if (window._eventoAtivo) {
-                        // Sete Selados: o motor do evento já espera 1,5s
-                        // depois da purificação antes da tela final.
-                        // O desmanche roda DENTRO dessa pausa (só
-                        // aguardamos o começo dele), em vez de somar
-                        // mais 650ms à transição.
-                        await Promise.race([desmanche,
-                            new Promise(function (res) { setTimeout(res, 250); })]);
-                    } else {
-                        await desmanche;
+                    if (!ctx.agendado && !ctx.desmanche) {
+                        // Sem overlay (guard/board): comportamento
+                        // antigo, desmancha logo após a purificação.
+                        iniciarDesmanche(ctx);
+                        if (ctx.evento) {
+                            await Promise.race([ctx.desmanche,
+                                new Promise(function (res) { setTimeout(res, 250); })]);
+                        } else {
+                            await ctx.desmanche;
+                        }
+                    } else if (!ctx.evento) {
+                        // Sobreposto: termina junto da purificação;
+                        // aguardar aqui não soma tempo (só garante
+                        // que o token sumiu antes do próximo inimigo).
+                        await iniciarDesmanche(ctx);
                     }
+                    // Evento com overlay: o desmanche já rodou dentro
+                    // da purificação — nada a aguardar, e a pausa de
+                    // 1.500ms do motor vira 400ms (corte acima).
                     return r;
                 } finally {
+                    if (_purifContexto === ctx) _purifContexto = null;
+                    if (ctx.final && (ctx.evento || window._eventoAtivo)) {
+                        _pausaEventoPendenteAte = Date.now() + 250;
+                    }
                     _ultimaPurificacao = Date.now();
                     _purifEmAndamento = null;
                 }
@@ -345,13 +467,34 @@
     instalarHook();
     // outras camadas podem re-envolver showPurificacao depois; o
     // vigia reinstala por cima sem empilhar (marca _v312Hook).
-    setInterval(instalarHook, 2000);
+    setInterval(function () {
+        instalarHook();
+        instalarCortePausaEvento();
+    }, 2000);
 
     // --- PvP: purificação inline (overlay próprio, sem showPurificacao) ---
-    // Ao overlay sair, desmancha o token mais perto do centro dele
-    // (o perdedor) durante a pausa que já existe antes da tela final.
+    // O perdedor (token mais perto do centro do overlay) desmancha
+    // nos últimos 650ms do overlay; a saída dele é só rede de
+    // segurança se o agendamento não tiver rodado.
     var _obsPvP = new MutationObserver(function (muts) {
         try {
+            // v315 A: overlay da purificação apareceu -> agenda o
+            // desmanche para os últimos 650ms dele. Overlay sem
+            // hook em andamento é o inline do PvP (2.800ms).
+            for (var a = 0; a < muts.length; a++) {
+                var adicionados = muts[a].addedNodes || [];
+                for (var b = 0; b < adicionados.length; b++) {
+                    var overlay = overlayPurificacaoDe(adicionados[b]);
+                    if (!overlay) continue;
+                    if (_purifContexto && !_purifContexto.overlayVisto) {
+                        _purifContexto.overlayVisto = true;
+                        agendarDesmancheSobreposto(
+                            _purifContexto, duracaoPurificacao(_purifContexto));
+                    } else if (!_purifEmAndamento) {
+                        agendarDesmanchePvP(overlay);
+                    }
+                }
+            }
             // Coop, lado do parceiro: ele nunca roda a purificação —
             // o token morto só ganha .dead e fica até a tela final.
             // Se 1,2s depois ele continua morto e nenhuma purificação
@@ -381,38 +524,26 @@
                 for (var j = 0; j < removidos.length; j++) {
                     var no = removidos[j];
                     if (!no.classList || !no.classList.contains('purificacao-overlay')) continue;
-                    var board = document.getElementById('board');
-                    if (!board) return;
-                    var halo = no.querySelector ? no.querySelector('.purificacao-halo') : null;
-                    var br = board.getBoundingClientRect();
-                    var cx = br.left + br.width / 2, cy = br.top + br.height / 2;
-                    if (halo) {
-                        var hx = parseFloat(halo.style.left), hy = parseFloat(halo.style.top);
-                        if (!isNaN(hx)) cx = br.left + hx;
-                        if (!isNaN(hy)) cy = br.top + hy;
-                    }
-                    var tokens = board.querySelectorAll('.token');
-                    var melhor = null, melhorDist = Infinity;
-                    tokens.forEach(function (t) {
-                        var r = t.getBoundingClientRect();
-                        if (!r.width) return;
-                        var d = Math.hypot(r.left + r.width / 2 - cx, r.top + r.height / 2 - cy);
-                        if (d < melhorDist) { melhorDist = d; melhor = t; }
-                    });
+                    // Rede de segurança: se o desmanche sobreposto
+                    // não rodou (overlay saiu cedo), desmancha agora.
+                    var melhor = tokenMaisPertoDoOverlay(no);
                     if (melhor) dissolver(melhor);
                     return;
                 }
             }
         } catch (e) { /* nunca quebra o fim da partida */ }
     });
-    var _boardObservado = null;
+    var _boardsObservados = new WeakSet();
     function observarBoard() {
-        var board = document.getElementById('board');
-        if (board && board !== _boardObservado) {
-            _boardObservado = board;
-            _obsPvP.observe(board, { childList: true, attributes: true, attributeFilter: ['class'], subtree: true });
-        }
-        if (!board) setTimeout(observarBoard, 500);
+        // #board (batalha) e #tutorialBoard (purificação do tutorial)
+        ['board', 'tutorialBoard'].forEach(function (id) {
+            var board = document.getElementById(id);
+            if (board && !_boardsObservados.has(board)) {
+                _boardsObservados.add(board);
+                _obsPvP.observe(board, { childList: true, attributes: true, attributeFilter: ['class'], subtree: true });
+            }
+        });
+        if (!document.getElementById('board')) setTimeout(observarBoard, 500);
     }
     setInterval(observarBoard, 2000);
     observarBoard();
@@ -708,6 +839,9 @@
     // diagnóstico/teste manual
     window._polimentoDiag = { dissolver: dissolver, restaurar: restaurar, limitarWalker: limitarWalker,
                      tocarReserva: tocarReserva, classificarPainel: classificarPainel,
-                     tocarCoin: tocarCoin, fotoCarteira: fotoCarteira };
+                     tocarCoin: tocarCoin, fotoCarteira: fotoCarteira,
+                     duracaoDesmanche: duracaoDesmanche,
+                     duracaoPurificacao: duracaoPurificacao,
+                     pausaEventoPendente: function () { return _pausaEventoPendenteAte; } };
     window._v312 = window._polimentoDiag; // compat com diagnóstico antigo
 })();
