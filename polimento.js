@@ -1,5 +1,9 @@
 /* =================================================================
  * polimento.js — polimentos visuais e de som (camada por cima, ARQUIVO ÚNICO)
+ * v314: compra toca SÓ 'coin' em todas as lojas — o 'win' que o
+ * fluxo de compra pedia por dentro (e o 'atkg' da loja de
+ * eventos) é silenciado durante a compra e por 600ms depois do
+ * sucesso. Craft idem: só 'forja', sem o 'win' interno.
  * v313: consolida v310+v311+v312 neste arquivo só (os antigos
  * polimento-v310/v311/v312.js saem da raiz — backup no bk/ do
  * pacote) e adiciona o som 'coin' nas compras do jogo.
@@ -441,15 +445,22 @@
      * realmente entrou no inventário (craft que falhou não toca).
      * ============================================================= */
     var _ultimoSfxPedido = {}; // nome -> timestamp
-    var _comprandoEvento = 0; // >0 durante comprarEventoItem (v313)
+    // v314: durante compra/craft, 'win' e 'atkg' pedidos por
+    // dentro do fluxo são silenciados — compra é só 'coin',
+    // craft é só 'forja'. A janela de 600ms depois do sucesso
+    // cobre som agendado com atraso curto pelo fluxo da loja;
+    // fora de loja não há tela final para perder som legítimo.
+    var _silencioWin = 0;      // >0 durante compra/craft
+    var _silencioWinAte = 0;   // timestamp: graça pós-sucesso
+    function winSilenciado() {
+        return _silencioWin > 0 || Date.now() < _silencioWinAte;
+    }
     function instalarRegistroSfx() {
         var atual = window.playSfx;
         if (typeof atual !== 'function' || atual._polimentoRegistro) return;
         var original = atual;
         var wrapped = function (name) {
-            // v313: a loja de eventos tocava 'atkg' na compra;
-            // agora quem toca é o 'coin' — sem os dois juntos.
-            if (_comprandoEvento > 0 && name === 'atkg') return;
+            if (winSilenciado() && (name === 'win' || name === 'atkg')) return;
             _ultimoSfxPedido[name] = Date.now();
             return original.apply(this, arguments);
         };
@@ -579,7 +590,10 @@
             var original = atual, campo = par[1];
             var wrapped = function () {
                 var antes = qtdCraft(campo);
-                var r = original.apply(this, arguments);
+                _silencioWin++; // handler original pede 'win' por dentro
+                var r;
+                try { r = original.apply(this, arguments); }
+                finally { _silencioWin--; }
                 var depois = qtdCraft(campo);
                 // só toca se o item entrou (sucesso); falha de
                 // material/ouro/limite não faz barulho de forja
@@ -659,16 +673,21 @@
             var original = atual;
             var wrapped = function () {
                 var antes = fotoCarteira();
-                if (nomeFn === 'comprarEventoItem') _comprandoEvento++;
+                // v314: TODAS as lojas — 'win'/'atkg' do fluxo
+                // interno silenciados, sobra só o 'coin'.
+                _silencioWin++;
                 var r;
                 try { r = original.apply(this, arguments); }
                 catch (e) {
-                    if (nomeFn === 'comprarEventoItem') _comprandoEvento--;
+                    _silencioWin--;
                     throw e;
                 }
                 var concluir = function () {
-                    if (nomeFn === 'comprarEventoItem') _comprandoEvento--;
-                    if (compraDeuCerto(antes)) tocarCoin();
+                    _silencioWin--;
+                    if (compraDeuCerto(antes)) {
+                        _silencioWinAte = Date.now() + 600;
+                        tocarCoin();
+                    }
                 };
                 if (r && typeof r.then === 'function') {
                     // compra de evento espera a confirmação;
