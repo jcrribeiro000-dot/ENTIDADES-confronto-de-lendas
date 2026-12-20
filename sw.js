@@ -1,4 +1,4 @@
-const CACHE = 'entidades-v308';
+const CACHE = 'entidades-v309';
 const ASSETS = [
   './',
   './index.html',
@@ -46,7 +46,7 @@ const ASSETS = [
   './jackpot-lv11-fix.js',
   './tutorial-guiado.js?v=305',
   './excluir-save.js?v=303',
-  './aura-ancestral.js?v=308',
+  './aura-ancestral.js?v=309',
   './magia-cinematografica.js?v=307'
 ];
 

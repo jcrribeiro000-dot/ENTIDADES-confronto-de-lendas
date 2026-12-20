@@ -1,5 +1,5 @@
 /* =================================================================
- * aura-ancestral.js — Despertar Ancestral (lv11) — v308
+ * aura-ancestral.js — Despertar Ancestral (lv11) — v309
  * -----------------------------------------------------------------
  * Camada visual separada (manutenção num arquivo só), no padrão de
  * identidade-visual.js / tutorial-guiado.js: observa o DOM e desenha
@@ -29,8 +29,8 @@
  * ================================================================= */
 (function () {
     'use strict';
-    if (typeof window !== 'undefined' && window._auraAncestralV308) return;
-    if (typeof window !== 'undefined') window._auraAncestralV308 = true;
+    if (typeof window !== 'undefined' && window._auraAncestralV309) return;
+    if (typeof window !== 'undefined') window._auraAncestralV309 = true;
 
     var CORES = {
         FOGO:  { cor: '#ff6a2a', clara: '#ffb37a', particula: 'brasa' },
@@ -117,7 +117,7 @@
     // CSS
     // ---------------------------------------------------------------
     var style = document.createElement('style');
-    style.id = 'auraAncestralV308CSS';
+    style.id = 'auraAncestralV309CSS';
     style.textContent = [
         /* aura antiga (V43–V46) aposentada de verdade (v308):
          * o v307 só escondia .lv11-bolts (V45), mas quem desenhava
@@ -130,7 +130,38 @@
         '.token.lv11-rays::before,.token.lv11-lightning::before,' +
             '.token.lv11-lightning::after{content:none!important;' +
             'display:none!important}',
-        'img.lv11-glow{animation:none!important;filter:none!important}',
+        /* v309 — DIREÇÃO DO HERÓI (bug relatado: herói lv11 virava
+         * para o boss, virava para o outro lado e repetia).
+         * Causa: a direção É a animação breatheFlipped (scale(-1,1))
+         * da classe .flipped no sprite. O v306 pôs aqui
+         * img.lv11-glow{animation:none!important} para matar o pulso
+         * antigo — mas isso também matava o breatheFlipped sempre
+         * que os patches V43–V46 reaplicavam .lv11-glow no sprite
+         * (hooks de update + monitor de 3s), e a varredura desta
+         * camada removia a classe logo depois: flip liga/desliga em
+         * ciclo. Correção: NÃO tocar na animação do sprite do
+         * token; matar só o contorno (filter) e reafirmar as
+         * animações de direção com !important, para a presença ou
+         * ausência de .lv11-glow nunca mudar o lado do herói.
+         * Fora do tabuleiro (card/status/detalhes, sem classe de
+         * direção) o pulso antigo continua desligado. */
+        'img.lv11-glow{filter:none!important}',
+        'img.lv11-glow:not(.flipped):not(.normal)' +
+            ':not(.iara-flipped):not(.iara-normal)' +
+            '{animation:none!important}',
+        '.token img.normal{animation:breatheNormal 2s infinite ' +
+            'ease-in-out!important}',
+        '.token img.flipped{animation:breatheFlipped 2s infinite ' +
+            'ease-in-out!important}',
+        '.token img.iara-normal{animation:breatheIaraNormal 2s ' +
+            'infinite ease-in-out!important}',
+        '.token img.iara-flipped{animation:breatheIaraFlipped 2s ' +
+            'infinite ease-in-out!important}',
+        /* espírito acompanha o lado do herói (v309): sem isso ele
+         * pulsava virado para o lado contrário do sprite flipado */
+        '.token:has(>img.flipped) .anc-espirito,' +
+            '.token:has(>img.iara-normal) .anc-espirito' +
+            '{--anc-espelho:-1}',
         '.anc-wrap{position:relative;display:block;width:fit-content;' +
             'margin-left:auto;margin-right:auto;overflow:visible}',
         '.anc{position:absolute;inset:-16% -14% -6% -14%;' +
@@ -152,10 +183,10 @@
             'mix-blend-mode:screen;pointer-events:none;' +
             'animation:ancEspirito 3.8s ease-in-out infinite}',
         '@keyframes ancEspirito{' +
-            '0%,100%{opacity:0;transform:scale(1.08) translateY(2%)}' +
-            '38%{opacity:.36;transform:scale(1.30) translateY(-5%)}' +
-            '58%{opacity:.30;transform:scale(1.34) translateY(-7%)}' +
-            '82%{opacity:0;transform:scale(1.40) translateY(-10%)}}',
+            '0%,100%{opacity:0;transform:scale(1.08) scaleX(var(--anc-espelho,1)) translateY(2%)}' +
+            '38%{opacity:.36;transform:scale(1.30) scaleX(var(--anc-espelho,1)) translateY(-5%)}' +
+            '58%{opacity:.30;transform:scale(1.34) scaleX(var(--anc-espelho,1)) translateY(-7%)}' +
+            '82%{opacity:0;transform:scale(1.40) scaleX(var(--anc-espelho,1)) translateY(-10%)}}',
         '.anc-part{position:absolute;bottom:6%;width:7px;height:7px;' +
             'pointer-events:none;opacity:0;' +
             'animation:ancSubir var(--anc-d,2.6s) linear infinite;' +
@@ -196,10 +227,10 @@
         /* selo mantém o tamanho do v307 apesar da .anc maior */
         '.token .anc-selo{width:92%;bottom:1%}',
         '@keyframes ancEspiritoToken{' +
-            '0%,100%{opacity:0;transform:scale(.92) translateY(3%)}' +
-            '38%{opacity:.52;transform:scale(1.12) translateY(-4%)}' +
-            '58%{opacity:.46;transform:scale(1.16) translateY(-6%)}' +
-            '82%{opacity:0;transform:scale(1.22) translateY(-9%)}}',
+            '0%,100%{opacity:0;transform:scale(.92) scaleX(var(--anc-espelho,1)) translateY(3%)}' +
+            '38%{opacity:.52;transform:scale(1.12) scaleX(var(--anc-espelho,1)) translateY(-4%)}' +
+            '58%{opacity:.46;transform:scale(1.16) scaleX(var(--anc-espelho,1)) translateY(-6%)}' +
+            '82%{opacity:0;transform:scale(1.22) scaleX(var(--anc-espelho,1)) translateY(-9%)}}',
         /* barra de HP: NUNCA relative (v307 derrubou o absolute
          * original e a barra sumiu no fluxo flex do token).
          * Reafirma a geometria original acima de sprite e aura. */
@@ -289,6 +320,12 @@
         }
         if (!anc) anc = montarAura(host, img, elemento);
         // Espírito acompanha sprite/skin/direção atuais.
+        // Direção: .flipped/.iara-normal = sprite espelhado (v309).
+        if (img && img.classList) {
+            var espelhado = img.classList.contains('flipped') ||
+                img.classList.contains('iara-normal');
+            anc.style.setProperty('--anc-espelho', espelhado ? '-1' : '1');
+        }
         var esp = anc.querySelector('.anc-espirito');
         if (img && img.getAttribute('src')) {
             if (!esp) {
@@ -447,5 +484,5 @@
     setTimeout(varrer, 300);
     setTimeout(varrer, 1200);
     api.varrer = varrer;
-    console.log('✅ [V308] Despertar Ancestral (aura lv11) ativo.');
+    console.log('✅ [V309] Despertar Ancestral (aura lv11) ativo — direção do herói estável.');
 })();
