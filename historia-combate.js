@@ -1347,12 +1347,7 @@
     // ESTIMATIVA (só lê — nunca muta)
     // =============================================================
     function estimarPreview() {
-        // Paridade coop/PvP: a conta vive no estimador V4 (alvo e
-        // bônus dos executores coop/PvP); aqui só delega.
-        if ((window._pvpMode || window._coopMode)
-            && typeof window._estimarPreviewV1066 === 'function') {
-            return window._estimarPreviewV1066();
-        }
+        if (window._pvpMode || window._coopMode) return null;
         if (typeof path === 'undefined' || !path || path.length === 0) return null;
         if (typeof players === 'undefined' || !Array.isArray(players)) return null;
 
@@ -1461,6 +1456,7 @@
             else boardArea.appendChild(bar);
         }
 
+        if (window._pvpMode || window._coopMode) { bar.style.display = 'none'; return; }
 
         let data;
         try { data = estimarPreview(); } catch (e) {
@@ -1546,7 +1542,7 @@
     console.log('✅ [V10.62] Barra de Preview instalada');
     console.log('═══════════════════════════════════════════════════');
     console.log('• Mostra: tiles, forma, PA, dano estimado, cura, recarga');
-    console.log('• Paridade: barra também em PvP/Coop (conta V4)');
+    console.log('• Guard: invisível em PvP e Coop');
     console.log('• Não toca em executeAction nem no cálculo real');
     console.log('• Se quebrar: barra some, jogo continua');
     console.log('');
@@ -1665,12 +1661,8 @@
         if (typeof boss === 'undefined' || !boss || boss.dead) return 0;
         if (!active) return 0;
 
-        const bAdj = (px, py) => {
-            const tam = boss._forma2x2 ? 2 : (boss.size || 1);
-            for (let dx = 0; dx < tam; dx++) for (let dy = 0; dy < tam; dy++)
-                if (Math.abs(px - (boss.x + dx)) + Math.abs(py - (boss.y + dy)) <= 1) return true;
-            return false;
-        };
+        const bAdj = (px, py) =>
+            Math.abs(px - boss.x) + Math.abs(py - boss.y) <= 1;
 
         let golpes = 0;
 
@@ -1693,12 +1685,7 @@
     // Estimativa (leitor passivo — nunca muta)
     // =============================================================
     function estimarPreview() {
-        // Paridade coop/PvP: a conta vive no estimador V4 (alvo e
-        // bônus dos executores coop/PvP); aqui só delega.
-        if ((window._pvpMode || window._coopMode)
-            && typeof window._estimarPreviewV1066 === 'function') {
-            return window._estimarPreviewV1066();
-        }
+        if (window._pvpMode || window._coopMode) return null;
         if (typeof path === 'undefined' || !path || path.length === 0) return null;
         if (typeof players === 'undefined' || !Array.isArray(players)) return null;
 
@@ -1816,6 +1803,11 @@
             const actionsBar = boardArea.querySelector('.action-buttons-bar');
             if (actionsBar) boardArea.insertBefore(bar, actionsBar);
             else boardArea.appendChild(bar);
+        }
+
+        if (window._pvpMode || window._coopMode) {
+            bar.style.display = 'none';
+            return;
         }
 
         let data;
@@ -2350,12 +2342,8 @@
     function contarGolpesGuerreiro(active, usedPath) {
         if (typeof boss === 'undefined' || !boss || boss.dead) return 0;
         if (!active) return 0;
-        const bAdj = (px, py) => {
-            const tam = boss._forma2x2 ? 2 : (boss.size || 1);
-            for (let dx = 0; dx < tam; dx++) for (let dy = 0; dy < tam; dy++)
-                if (Math.abs(px - (boss.x + dx)) + Math.abs(py - (boss.y + dy)) <= 1) return true;
-            return false;
-        };
+        const bAdj = (px, py) =>
+            Math.abs(px - boss.x) + Math.abs(py - boss.y) <= 1;
         let golpes = 0;
         if (bAdj(active.x, active.y)) golpes++;
         let px = active.x, py = active.y;
@@ -2375,12 +2363,7 @@
     // FIX: weaponElem só para heróis novos (V9.0-B2 pula base)
     // =============================================================
     function estimarPreviewV3() {
-        // Paridade coop/PvP: a conta vive no estimador V4 (alvo e
-        // bônus dos executores coop/PvP); aqui só delega.
-        if ((window._pvpMode || window._coopMode)
-            && typeof window._estimarPreviewV1066 === 'function') {
-            return window._estimarPreviewV1066();
-        }
+        if (window._pvpMode || window._coopMode) return null;
         if (typeof path === 'undefined' || !path || path.length === 0) return null;
         if (typeof players === 'undefined' || !Array.isArray(players)) return null;
 
@@ -2494,6 +2477,11 @@
             const actionsBar = boardArea.querySelector('.action-buttons-bar');
             if (actionsBar) boardArea.insertBefore(bar, actionsBar);
             else boardArea.appendChild(bar);
+        }
+
+        if (window._pvpMode || window._coopMode) {
+            bar.style.display = 'none';
+            return;
         }
 
         let data;
@@ -2914,19 +2902,11 @@
     // continua funcionando — CSS, render, hooks)
     // =============================================================
     function estimarPreviewV4() {
-        // Paridade coop/PvP: mesma barra, alvo e conta do executor
-        // de cada modo (boss no coop, herói adversário no PvP).
-        // História mantém exatamente a conta anterior.
-        const emCoop = !!window._coopMode;
-        const emPvp = !!window._pvpMode;
+        if (window._pvpMode || window._coopMode) return null;
         if (typeof path === 'undefined' || !path || path.length === 0) return null;
         if (typeof players === 'undefined' || !Array.isArray(players)) return null;
 
-        // Coop/PvP publicam "meu índice" em window.currentPlayerIdx
-        // (o `let currentPlayerIdx` global não é mexido por eles).
-        const idxAtivo = ((emCoop || emPvp) && Number.isInteger(window.currentPlayerIdx))
-            ? window.currentPlayerIdx : currentPlayerIdx;
-        const active = players[idxAtivo];
+        const active = players[currentPlayerIdx];
         if (!active || active.dead) return null;
 
         const info = (typeof CLASS_DB !== 'undefined' && CLASS_DB[active.class])
@@ -2936,32 +2916,24 @@
         const isBaseHero = !heroData.paKey || heroData.paKey.startsWith('base_');
 
         const usedPath = [...path];
+        const threshold = parseInt(document.getElementById('bravely_tiles')?.value) || 9;
+        const isBravely = usedPath.length >= threshold;
         const shape = (typeof detectShape === 'function') ? detectShape(usedPath) : null;
 
         // Bônus de nível (todos de uma vez)
         let levelAtk = 0;
         let levelFormAtk = 0;
         let levelElemBonus = 0;
-        let levelRange = 0;
-        let levelPaThreshold = 0;
         if (typeof getHeroBonusFromLevel === 'function') {
             const b = getHeroBonusFromLevel(active.class) || {};
             levelAtk = b.atk || 0;
             levelFormAtk = b.formAtk || 0;
             levelElemBonus = b.bonusElemento || 0;
-            levelRange = b.range || 0;
-            levelPaThreshold = b.paThreshold || 0;
         }
-
-        const thresholdBase = parseInt(document.getElementById('bravely_tiles')?.value) || 9;
-        const threshold = (emCoop || emPvp)
-            ? Math.max(3, thresholdBase + levelPaThreshold)
-            : thresholdBase;
-        const isBravely = usedPath.length >= threshold;
 
         // Bônus de arma (elemento apenas — atk já está em bonusAtk)
         let weaponElem = 0;
-        if ((!isBaseHero || emCoop || emPvp) && typeof getHeroEquipment === 'function' && typeof getWeaponById === 'function') {
+        if (!isBaseHero && typeof getHeroEquipment === 'function' && typeof getWeaponById === 'function') {
             const eq = getHeroEquipment(active.class);
             if (eq?.arma && usedPath.length > 0) {
                 const w = getWeaponById(eq.arma);
@@ -2993,35 +2965,23 @@
 
         const titleAtk = active.titleBonus?.ATK || 0;
 
-        // Coop: o bônus de nível já está em active.bonusAtk
-        // (sincronizado), o executor não soma levelAtk de novo.
-        // PvP e história somam levelAtk por fora, como os executores.
-        const totalAtk = info.atk + (active.bonusAtk || 0) + (emCoop ? 0 : levelAtk)
+        const totalAtk = info.atk + (active.bonusAtk || 0) + levelAtk
                        + tileBonus + shapeAtk + formAtkBonus + elemAtkBonus
                        + titleAtk + weaponElem;
-
-        // Alvo: boss (história/coop) ou herói adversário (PvP, 1x1).
-        const alvoBruto = emPvp
-            ? players.find((pl, j) => j !== idxAtivo && pl && !pl.placeholder)
-            : ((typeof boss !== 'undefined' && boss) ? boss : null);
-        const alvo = (emPvp && alvoBruto)
-            ? Object.assign({}, alvoBruto, { size: 1, sizeH: 1, sizeV: 1, _forma2x2: false })
-            : alvoBruto;
-        const alvoHp = alvo ? alvo.hp : Infinity;
-        const nomeAlvo = emPvp ? 'o adversário' : 'o boss';
 
         let dano = 0, nota = '', mata = false;
 
         if (heroData.role === 'Guerreiro') {
-            const golpes = contarGolpesGuerreiroLocal(active, usedPath, alvo);
+            const golpes = contarGolpesGuerreiroLocal(active, usedPath);
             const totalBruto = totalAtk * golpes;
-            mata = golpes > 0 && totalBruto >= alvoHp;
+            const bHp = (typeof boss !== 'undefined' && boss) ? boss.hp : Infinity;
+            mata = golpes > 0 && totalBruto >= bHp;
 
             if (golpes === 0) {
                 dano = 0;
-                nota = 'não alcança ' + nomeAlvo;
+                nota = 'não alcança o boss';
             } else {
-                dano = mata ? alvoHp : totalBruto;
+                dano = mata ? bHp : totalBruto;
                 if (golpes === 1) {
                     nota = mata ? 'mata' : '1 golpe';
                 } else {
@@ -3030,15 +2990,10 @@
                 }
             }
         } else {
-            const minTiles = Math.max(0, (info.min || 0)
-                + ((emCoop || emPvp) ? levelRange : 0));
-            if (usedPath.length >= minTiles) {
-                const extra = usedPath.length - minTiles;
+            if (usedPath.length >= (info.min || 0)) {
+                const extra = usedPath.length - (info.min || 0);
                 let extraDmg;
-                if (emCoop || emPvp) {
-                    // Executores coop/PvP: extra cheio p/ qualquer herói.
-                    extraDmg = extra;
-                } else if (isBaseHero) {
+                if (isBaseHero) {
                     if (active.class === 'Sume') extraDmg = extra;
                     else if (active.class === 'Caipora') extraDmg = Math.floor(extra / 2);
                     else extraDmg = extra;
@@ -3046,13 +3001,8 @@
                     extraDmg = extra;
                 }
                 dano = totalAtk + extraDmg;
-                if ((emCoop || emPvp) && dano > 0 && dano >= alvoHp) {
-                    mata = true;
-                    dano = alvoHp;
-                    nota = 'mata';
-                }
             } else {
-                const falta = minTiles - usedPath.length;
+                const falta = (info.min || 0) - usedPath.length;
                 nota = `precisa +${falta} tile${falta > 1 ? 's' : ''}`;
             }
         }
@@ -3060,23 +3010,14 @@
         return {
             tiles: usedPath.length, threshold, shape, isBravely,
             totalAtk, dano, nota, heal, recarrega, role: heroData.role, mata,
-            alvo: emPvp ? 'adversario' : 'boss',
         };
     }
 
-    function contarGolpesGuerreiroLocal(active, usedPath, alvo) {
-        const target = alvo || ((typeof boss !== 'undefined' && boss) ? boss : null);
-        if (!target || target.dead) return 0;
+    function contarGolpesGuerreiroLocal(active, usedPath) {
+        if (typeof boss === 'undefined' || !boss || boss.dead) return 0;
         if (!active) return 0;
-        const bAdj = (px, py) => {
-            // Corpo do alvo: 2x2 (Anhangá transformado) ou raid
-            // (sizeH/sizeV); herói do PvP chega forçado 1x1.
-            const tamH = target._forma2x2 ? 2 : (target.sizeH || target.size || 1);
-            const tamV = target._forma2x2 ? 2 : (target.sizeV || target.size || 1);
-            for (let dx = 0; dx < tamH; dx++) for (let dy = 0; dy < tamV; dy++)
-                if (Math.abs(px - (target.x + dx)) + Math.abs(py - (target.y + dy)) <= 1) return true;
-            return false;
-        };
+        const bAdj = (px, py) =>
+            Math.abs(px - boss.x) + Math.abs(py - boss.y) <= 1;
         let golpes = 0;
         if (bAdj(active.x, active.y)) golpes++;
         let px = active.x, py = active.y;
@@ -3103,6 +3044,11 @@
 
         let bar = document.getElementById('storyPreviewBarV3');
         if (!bar) return; // V10.66 ainda não montou
+
+        if (window._pvpMode || window._coopMode) {
+            bar.style.display = 'none';
+            return;
+        }
 
         let data;
         try { data = estimarPreviewV4(); } catch (e) {
@@ -3653,10 +3599,7 @@
             if (target && players && players.includes(target) && !target.dead) {
                 const matinta = players.find(p => p && !p.dead && p.class === 'Matinta Pereira');
                 if (matinta && boss && !boss.dead) {
-                    const _tam = boss._forma2x2 ? 2 : (boss.size || 1);
-                    let dist = 99;
-                    for (let dx = 0; dx < _tam; dx++) for (let dy = 0; dy < _tam; dy++)
-                        dist = Math.min(dist, Math.abs(matinta.x - (boss.x + dx)) + Math.abs(matinta.y - (boss.y + dy)));
+                    const dist = Math.abs(matinta.x - boss.x) + Math.abs(matinta.y - boss.y);
                     if (dist <= 1) {
                         amount = Math.max(1, amount - 1);
                     }
@@ -3906,20 +3849,13 @@
             if (active && boss && !boss.dead) {
                 // Curupira: 1.5x se adjacente ao boss
                 if (active.class === 'Curupira') {
-                    const _tam = boss._forma2x2 ? 2 : (boss.size || 1);
-                    let dist = 99;
-                    for (let dx = 0; dx < _tam; dx++) for (let dy = 0; dy < _tam; dy++)
-                        dist = Math.min(dist, Math.abs(active.x - (boss.x + dx)) + Math.abs(active.y - (boss.y + dy)));
+                    const dist = Math.abs(active.x - boss.x) + Math.abs(active.y - boss.y);
                     if (dist <= 1) { mult = 1.5; reason = 'Instinto Selvagem'; }
                 }
                 // Kianumanka: 1.5x se boss em FOGO
                 if (active.class === 'Kianumanka-Manã') {
-                    const _tam = boss._forma2x2 ? 2 : (boss.size || 1);
-                    let _emFogo = false;
-                    for (let dx = 0; dx < _tam && !_emFogo; dx++)
-                        for (let dy = 0; dy < _tam; dy++)
-                            if (grid[(boss.y + dy) * 8 + (boss.x + dx)] === 'FOGO') { _emFogo = true; break; }
-                    if (_emFogo) { mult = 1.5; reason = 'Chama Ancestral'; }
+                    const bossIdx = boss.y * 8 + boss.x;
+                    if (grid[bossIdx] === 'FOGO') { mult = 1.5; reason = 'Chama Ancestral'; }
                 }
             }
 
@@ -5555,14 +5491,12 @@
         for (const card of cards) {
             const nameEl = card.querySelector('.ritual-card-name');
             if (nameEl && nameEl.textContent.trim() === nome) {
-                try {
-                    card.scrollIntoView({ block: 'center', behavior: 'smooth' });
-                } catch (e) {
-                    card.scrollIntoView(false);
-                }
+                // V321: sem scrollIntoView — quem cuida da posicao e o
+                // renderRitualScreen (historia-progresso.js). Aqui so o
+                // destaque dourado, sem mover a tela.
                 card.classList.add('ritual-card-highlight');
                 setTimeout(() => card.classList.remove('ritual-card-highlight'), 2200);
-                console.log(`[V50] Scroll fixado em ${nome}`);
+                console.log(`[V50/V321] Destaque em ${nome} (sem mover a tela)`);
                 return;
             }
         }
@@ -5577,6 +5511,7 @@
     if (typeof _origAscend === 'function' && !_origAscend._v50) {
         window.handleRitualAscend = function (heroClass) {
             _ultimoAscendHero = heroClass;
+            window._ritualHeroFoco = { heroClass: heroClass, em: Date.now() };
             if (_ascendScrollTimer) {
                 clearTimeout(_ascendScrollTimer);
                 _ascendScrollTimer = null;
@@ -5584,7 +5519,7 @@
             const r = _origAscend.apply(this, arguments);
             setTimeout(() => {
                 if (_ultimoAscendHero === heroClass) fixarScrollNoHeroi(heroClass);
-            }, 1200);
+            }, 60);
             return r;
         };
         window.handleRitualAscend._v50 = true;
@@ -5595,6 +5530,7 @@
     if (typeof _origReroll === 'function' && !_origReroll._v50) {
         window.rerollStat11 = function (heroClass) {
             _ultimoAscendHero = heroClass;
+            window._ritualHeroFoco = { heroClass: heroClass, em: Date.now() };
             if (_ascendScrollTimer) {
                 clearTimeout(_ascendScrollTimer);
                 _ascendScrollTimer = null;
@@ -5602,7 +5538,7 @@
             const r = _origReroll.apply(this, arguments);
             setTimeout(() => {
                 if (_ultimoAscendHero === heroClass) fixarScrollNoHeroi(heroClass);
-            }, 1200);
+            }, 60);
             return r;
         };
         window.rerollStat11._v50 = true;
@@ -5696,27 +5632,12 @@
             if (!nameEl) continue;
             if (nameEl.textContent.trim() !== nome) continue;
 
-            // 1. scrollIntoView como base
-            try {
-                card.scrollIntoView({ block: 'center', behavior: 'auto' });
-            } catch (e) {}
-
-            // 2. Ajuste fino manual (garante centralização)
-            try {
-                const cardRect = card.getBoundingClientRect();
-                const screenRect = screen.getBoundingClientRect();
-                const offsetIdeal = screenRect.top + (screenRect.height / 2) - (cardRect.height / 2);
-                const delta = cardRect.top - offsetIdeal;
-                if (Math.abs(delta) > 20) {
-                    screen.scrollTop += delta;
-                }
-            } catch (e) {}
-
-            // 3. Destaque visual
+            // V321: sem centralizar — a posicao e do renderRitualScreen.
+            // Aqui so o destaque dourado no card ascendido.
             card.classList.add('ritual-card-highlight');
             setTimeout(() => card.classList.remove('ritual-card-highlight'), 2500);
 
-            console.log(`[V50.1] Scroll fixado em ${nome}`);
+            console.log(`[V50.1/V321] Destaque em ${nome} (sem mover a tela)`);
             return true;
         }
         return false;
@@ -5755,30 +5676,8 @@
                 return;
             }
 
-            // Re-verificação: se o DOM re-renderizar de novo (algum patch
-            // tardio) e o card sair da tela, re-fixa.
-            if (scrollFeito) {
-                setTimeout(() => {
-                    if (!_heroAlvoAscensao) return;
-                    const screen = document.getElementById('storyScreen');
-                    const heroData = window.STORY_HERO_CLASSES?.[_heroAlvoAscensao];
-                    if (!screen || !heroData) return;
-
-                    const cards = document.querySelectorAll('.ritual-card');
-                    for (const card of cards) {
-                        const nameEl = card.querySelector('.ritual-card-name');
-                        if (!nameEl || nameEl.textContent.trim() !== heroData.displayName) continue;
-
-                        const rect = card.getBoundingClientRect();
-                        const sRect = screen.getBoundingClientRect();
-                        if (rect.top < sRect.top + 50 || rect.bottom > sRect.bottom - 50) {
-                            console.log('[V50.1] Card saiu da tela após render tardio — re-fixando');
-                            scrollPrecisoNoCard(_heroAlvoAscensao);
-                        }
-                        break;
-                    }
-                }, 3000);
-            }
+            // V321: sem re-verificacao que re-centralizava em 3s — era
+            // um dos saltos. A estabilidade e do renderRitualScreen.
         };
 
         setTimeout(tentar, 250);
@@ -5813,6 +5712,7 @@
     if (typeof _origAscend === 'function' && !_origAscend._v50_1) {
         window.handleRitualAscend = function (heroClass) {
             _heroAlvoAscensao = heroClass;
+            window._ritualHeroFoco = { heroClass: heroClass, em: Date.now() };
             monitorarOverlay();
             return _origAscend.apply(this, arguments);
         };
@@ -5827,6 +5727,7 @@
     if (typeof _origReroll === 'function' && !_origReroll._v50_1) {
         window.rerollStat11 = function (heroClass) {
             _heroAlvoAscensao = heroClass;
+            window._ritualHeroFoco = { heroClass: heroClass, em: Date.now() };
             monitorarOverlay();
             return _origReroll.apply(this, arguments);
         };
@@ -6131,12 +6032,7 @@
             return;
         }
 
-        const _tamBoss = (target && target._forma2x2) ? 2 : ((target && target.size) || 1);
-        const _corpoBoss = [];
-        if (target && typeof target.x === 'number')
-            for (let dx = 0; dx < _tamBoss; dx++) for (let dy = 0; dy < _tamBoss; dy++)
-                _corpoBoss.push((target.y + dy) * 8 + (target.x + dx));
-        let _bossJaAtingido = false;
+        const bossIdx = (target && typeof target.x === 'number') ? (target.y * 8 + target.x) : -1;
         let danoTotal = 0;
         let purificados = 0;
 
@@ -6170,8 +6066,7 @@
                 spawnFxAt('impact', 'fx-impact', t.x, t.y, { duration: 500, scale: 0.8, delay: i * 40 });
             }
 
-            if (target && !target.dead && !_bossJaAtingido && _corpoBoss.includes(t.idx)) {
-                _bossJaAtingido = true;
+            if (target && !target.dead && t.idx === bossIdx) {
                 const dmg = eraTerra ? Math.floor(totalAtk * 2) : totalAtk;
                 danoTotal += dmg;
                 await _sleep(200);
@@ -8089,21 +7984,12 @@ if (heroAgora.class === 'Anhanga-Mirim' && heroAgora.hp < heroAgora.maxHp) {
     };
 
     window._elementalBonusEnabled = true;
-    window._elemMult = function(atacante, defensor) {
-        if (!CICLO[atacante] || !CICLO[defensor]) return 1;
-        if (CICLO[atacante].forte === defensor) return 1.3;
-        if (CICLO[defensor].forte === atacante) return 0.7;
-        return 1;
-    };
-    window._elemAjustarDano = function(amount, atacante, defensor) {
-        return Math.max(1, Math.round(amount * window._elemMult(atacante, defensor)));
-    };
 
     // ═══════════════════════════════════════════════════════════
     // CÁLCULO
     // ═══════════════════════════════════════════════════════════
     function _calcBonus(heroi, arma, tile, alvo) {
-        const b = { arma: 0, tile: 0, inimigo: 0, mult: 1, total: 0 };
+        const b = { arma: 0, tile: 0, inimigo: 0, total: 0 };
         if (!CICLO[heroi]) return b;
 
         // Arma
@@ -8114,9 +8000,10 @@ if (heroAgora.class === 'Anhanga-Mirim' && heroAgora.hp < heroAgora.maxHp) {
         if (tile && CICLO[tile]?.forte === heroi) b.tile = -1;
 
         // Inimigo
-        b.mult = (alvo && CICLO[heroi]?.forte === alvo) ? 1.3 : (alvo && CICLO[alvo]?.forte === heroi) ? 0.7 : 1;
+        if (alvo && CICLO[heroi]?.forte === alvo)      b.inimigo = +1;
+        else if (alvo && CICLO[alvo]?.forte === heroi) b.inimigo = -1;
 
-        b.total = b.arma + b.tile;
+        b.total = b.arma + b.tile + b.inimigo;
         return b;
     }
 
@@ -8168,27 +8055,26 @@ if (heroAgora.class === 'Anhanga-Mirim' && heroAgora.hp < heroAgora.maxHp) {
     if (typeof _applyDmgOrig === 'function' && !_applyDmgOrig._v71Elem) {
         window.applyDmg = function(target, amount) {
             if (!window._elementalBonusEnabled) return _applyDmgOrig.apply(this, arguments);
-            if (window._pvpMode || window._coopMode || window._raidMode) return _applyDmgOrig.apply(this, arguments);
-            if (!window._storyMode && !window._eventoAtivo && !window._nacaoAtivo && !(window._nacaoBatalha && window._nacaoBatalha.ativa)) return _applyDmgOrig.apply(this, arguments);
-            const ctx = _getContexto();
-            if (typeof boss !== 'undefined' && target === boss && !target.dead && ctx) {
-                const b = _calcBonus(ctx.heroi, ctx.arma, ctx.tile, ctx.alvo);
-                let base = amount + b.total;
-                try { if (typeof getSaveElement === 'function' && ctx.heroi === getSaveElement()) base += 1; } catch(e) {}
-                const novo = Math.max(1, Math.round(base * (b.mult || 1)));
-                if (novo !== amount && typeof addLog === 'function') {
-                    const selo = b.mult > 1 ? 'vantagem +30%' : b.mult < 1 ? 'desvantagem -30%' : 'elemental';
-                    addLog(`⚗️ ${selo}: ${amount} → ${novo}`);
-                }
-                return _applyDmgOrig.call(this, target, novo);
-            }
-            if (typeof players !== 'undefined' && Array.isArray(players) && players.includes(target) && !target.dead) {
-                const elemInimigo = (typeof boss !== 'undefined' && boss) ? (boss.elemento || boss.element || (ctx && ctx.alvo)) : (ctx && ctx.alvo);
-                const mult = window._elemMult(elemInimigo, target.element);
-                if (mult !== 1) {
-                    const novo = Math.max(1, Math.round(amount * mult));
-                    if (typeof addLog === 'function') addLog(`⚗️ ${mult > 1 ? 'inimigo com vantagem +30%' : 'inimigo em desvantagem -30%'}: ${amount} → ${novo}`);
-                    return _applyDmgOrig.call(this, target, novo);
+            if (!window._storyMode && !window._eventoAtivo) return _applyDmgOrig.apply(this, arguments);
+            if (window._pvpMode || window._coopMode) return _applyDmgOrig.apply(this, arguments);
+
+            // Só boss recebendo dano
+            if (typeof boss !== 'undefined' && target === boss && !target.dead) {
+                const ctx = _getContexto();
+                if (ctx) {
+                    const b = _calcBonus(ctx.heroi, ctx.arma, ctx.tile, ctx.alvo);
+                    if (b.total !== 0) {
+                        const novoAmount = Math.max(1, amount + b.total);
+                        if (typeof addLog === 'function') {
+                            const partes = [];
+                            if (b.arma)    partes.push(`arma${b.arma > 0 ? '+' : ''}${b.arma}`);
+                            if (b.tile)    partes.push(`tile${b.tile > 0 ? '+' : ''}${b.tile}`);
+                            if (b.inimigo) partes.push(`fraqueza${b.inimigo > 0 ? '+' : ''}${b.inimigo}`);
+                            addLog(`⚗️ Elemental: ${amount} ${b.total > 0 ? '+' : ''}${b.total} = ${novoAmount} (${partes.join(', ')})`);
+                        }
+                        console.log(`[V71] Dano elemental: ${amount} → ${novoAmount}`, b);
+                        return _applyDmgOrig.call(this, target, novoAmount);
+                    }
                 }
             }
             return _applyDmgOrig.apply(this, arguments);
@@ -8351,7 +8237,7 @@ if (heroAgora.class === 'Anhanga-Mirim' && heroAgora.hp < heroAgora.maxHp) {
             if (!chip) return;
 
             // Se total = 0, esconde (sem remover do DOM)
-            if (b.total === 0 && (!b.mult || b.mult === 1)) {
+            if (b.total === 0) {
                 if (chip.style.display !== 'none') chip.style.display = 'none';
                 return;
             }
@@ -8378,7 +8264,7 @@ if (heroAgora.class === 'Anhanga-Mirim' && heroAgora.hp < heroAgora.maxHp) {
             chip.style.color = b.total > 0 ? '#8ac070' : '#d05050';
             chip.style.borderColor = b.total > 0 ? '#6ba35c' : '#a83232';
             chip.style.display = '';
-            chip.title = `Arma ${b.arma > 0 ? '+' : ''}${b.arma} · Tile ${b.tile > 0 ? '+' : ''}${b.tile} · Fraqueza ×${b.mult || 1}`;
+            chip.title = `Arma ${b.arma > 0 ? '+' : ''}${b.arma} · Tile ${b.tile > 0 ? '+' : ''}${b.tile} · Fraqueza ${b.inimigo > 0 ? '+' : ''}${b.inimigo}`;
         }
 
         // ─────────────────────────────────────────────────────
@@ -8394,13 +8280,14 @@ if (heroAgora.class === 'Anhanga-Mirim' && heroAgora.hp < heroAgora.maxHp) {
         };
 
         window._calcBonusV71 = function(heroi, arma, tile, alvo) {
-            const b = { arma: 0, tile: 0, inimigo: 0, mult: 1, total: 0 };
+            const b = { arma: 0, tile: 0, inimigo: 0, total: 0 };
             if (!CICLO[heroi]) return b;
             if (arma === heroi)                           b.arma = +1;
             else if (arma && CICLO[arma]?.forte === heroi) b.arma = -1;
             if (tile && CICLO[tile]?.forte === heroi)     b.tile = -1;
-            b.mult = (alvo && CICLO[heroi]?.forte === alvo) ? 1.3 : (alvo && CICLO[alvo]?.forte === heroi) ? 0.7 : 1;
-            b.total = b.arma + b.tile;
+            if (alvo && CICLO[heroi]?.forte === alvo)     b.inimigo = +1;
+            else if (alvo && CICLO[alvo]?.forte === heroi) b.inimigo = -1;
+            b.total = b.arma + b.tile + b.inimigo;
             return b;
         };
 
@@ -8525,13 +8412,14 @@ if (heroAgora.class === 'Anhanga-Mirim' && heroAgora.hp < heroAgora.maxHp) {
     };
 
     function _calcBonus(heroi, arma, tile, alvo) {
-        const b = { arma: 0, tile: 0, inimigo: 0, mult: 1, total: 0 };
+        const b = { arma: 0, tile: 0, inimigo: 0, total: 0 };
         if (!CICLO[heroi]) return b;
         if (arma === heroi)                            b.arma = +1;
         else if (arma && CICLO[arma]?.forte === heroi) b.arma = -1;
         if (tile && CICLO[tile]?.forte === heroi)      b.tile = -1;
-        b.mult = (alvo && CICLO[heroi]?.forte === alvo) ? 1.3 : (alvo && CICLO[alvo]?.forte === heroi) ? 0.7 : 1;
-        b.total = b.arma + b.tile;
+        if (alvo && CICLO[heroi]?.forte === alvo)      b.inimigo = +1;
+        else if (alvo && CICLO[alvo]?.forte === heroi) b.inimigo = -1;
+        b.total = b.arma + b.tile + b.inimigo;
         return b;
     }
 
@@ -8605,16 +8493,16 @@ if (heroAgora.class === 'Anhanga-Mirim' && heroAgora.hp < heroAgora.maxHp) {
         if (!ctx) { _chip.style.display = 'none'; return; }
 
         const b = _calcBonus(ctx.heroi, ctx.arma, ctx.tile, ctx.alvo);
-        if (b.total === 0 && (!b.mult || b.mult === 1)) {
+        if (b.total === 0) {
             if (_chip.style.display !== 'none') _chip.style.display = 'none';
             return;
         }
 
-        _chip.textContent = (b.mult && b.mult !== 1) ? (b.mult > 1 ? '▲ vantagem +30%' : '▼ desvantagem -30%') : `${b.total > 0 ? '+' : ''}${b.total} elem`;
+        _chip.textContent = `${b.total > 0 ? '+' : ''}${b.total} elem`;
         _chip.style.color = b.total > 0 ? '#8ac070' : '#d05050';
         _chip.style.borderColor = b.total > 0 ? '#6ba35c' : '#a83232';
         _chip.style.display = 'inline-block';
-        _chip.title = `Arma ${b.arma > 0 ? '+' : ''}${b.arma} · Tile ${b.tile > 0 ? '+' : ''}${b.tile} · Fraqueza ×${b.mult || 1}`;
+        _chip.title = `Arma ${b.arma > 0 ? '+' : ''}${b.arma} · Tile ${b.tile > 0 ? '+' : ''}${b.tile} · Fraqueza ${b.inimigo > 0 ? '+' : ''}${b.inimigo}`;
     }
 
     // Loop principal (200ms — mais rápido que V71, o chip fica sempre fresco)
@@ -9553,12 +9441,8 @@ if (heroAgora.class === 'Anhanga-Mirim' && heroAgora.hp < heroAgora.maxHp) {
 
         // 5. Dano no alvo (se ainda vivo)
         if (target && !target.dead) {
-            const _tam = target._forma2x2 ? 2 : (target.size || 1);
-            let _atingiu = false;
-            for (let dx = 0; dx < _tam && !_atingiu; dx++)
-                for (let dy = 0; dy < _tam; dy++)
-                    if (paTiles.includes((target.y + dy) * 8 + (target.x + dx))) { _atingiu = true; break; }
-            if (_atingiu) {
+            const targetIdx = target.y * 8 + target.x;
+            if (paTiles.includes(targetIdx)) {
                 if (typeof applyDmg === 'function') applyDmg(target, totalAtk);
             }
         }

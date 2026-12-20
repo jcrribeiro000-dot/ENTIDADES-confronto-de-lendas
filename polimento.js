@@ -1,5 +1,39 @@
 /* =================================================================
  * polimento.js — polimentos visuais e de som (camada por cima, ARQUIVO ÚNICO)
+ * v320: 'up' saiu daqui e mora no assets.js (biblioteca nativa:
+ * A_SFX + sfx.up + hook do Ritual + silêncio do 'win' interno).
+ * Este arquivo não instala mais o hook de upgrade.
+ * v319: 'up' mudo no teste local do v318 (arquivo na raiz,
+ * confirmado) — caminho endurecido: progresso lido também do
+ * binding léxico (não só window.STORY_PROGRESS), sucesso aceito
+ * também pelo result.ok do fluxo, hook também em ascendHero e
+ * reprodução direta do arquivo (tocarReserva), sem depender da
+ * cadeia playSfx/audioUnlocked. sw.js precacheia ?v=319 (o do
+ * v318 ainda apontava ?v=317).
+ * v318: som 'up' (up.mp3, criado pelo Jonatan, na raiz) no
+ * upgrade de herói — Ritual de Ascensão, níveis 2 a 11 —
+ * substituindo o 'win' que o fluxo pedia por dentro. Toca UMA
+ * vez e só se o nível do herói realmente subiu; sem XP/ouro ou
+ * já no máximo, silêncio. Mesmo padrão do coin (v313-v317):
+ * biblioteca (A_SFX no assets.js, CUSTOM_SFX, sfx.up), win
+ * interno silenciado durante + graça de 600ms, trava anti-duplo
+ * de 900ms e flags preservadas no wrapper.
+ * v317: coin toca UMA vez por compra. Causa do coin repetido:
+ * conquistas.js tem reinstalador de hooks a cada 2s que envolve
+ * comprarEventoItem se o topo não tiver a flag _conqHooked — e o
+ * wrapper do polimento (v313) não preservava essa flag. O
+ * reinstalador envolvia o wrapper do polimento sem preservar
+ * _polimentoCoin, o instalador do polimento (também a cada 2s)
+ * envolvia de novo, e cada volta do pingue-pongue empilhava uma
+ * camada de coin: quanto mais tempo de jogo aberto, mais coins
+ * por compra na loja de eventos. Correção em duas frentes:
+ * (1) todo wrapper do polimento preserva as flags da função
+ * envolvida, então nenhum reinstalador enxerga o topo "sem hook"
+ * e o empilhamento para; (2) trava anti-duplo no tocarCoin
+ * (no máximo 1 coin a cada 900ms), que cobre qualquer camada
+ * empilhada por outro caminho e clique duplo rápido, em todas
+ * as lojas. Junto vai o sw.js do v316 (cache runtime estável
+ * de imagens/sons), com bump para v317.
  * v315 (A+B): o desmanche em partículas começa nos últimos
  * 650ms da purificação (450ms no modo leve), em vez de somar
  * esse tempo depois dela; e a pausa morta de 1.500ms que os
@@ -586,6 +620,27 @@
     function winSilenciado() {
         return _silencioWin > 0 || Date.now() < _silencioWinAte;
     }
+    // v317: preserva as flags (_conqHooked etc.) da função
+    // envolvida no wrapper. Sem isso, reinstaladores de hooks de
+    // outras camadas (conquistas.js, a cada 2s) enxergam o topo
+    // "sem hook", envolvem de novo sem preservar a nossa flag, o
+    // nosso instalador envolve outra vez — e cada volta empilha
+    // uma camada (foi assim que o coin passou a tocar várias
+    // vezes por compra na loja de eventos).
+    function preservarFlags(wrapped, original) {
+        try { Object.assign(wrapped, original); } catch (e) {}
+        return wrapped;
+    }
+    // v319: STORY_PROGRESS é 'let' global; window.STORY_PROGRESS
+    // só existe pelo getter do V121. Ler dos dois jeitos (mesmo
+    // padrão do getSP da aldeia) para a detecção de sucesso da
+    // forja/coin/up nunca depender de um caminho só.
+    function progressoAtual() {
+        try {
+            if (typeof STORY_PROGRESS !== 'undefined' && STORY_PROGRESS) return STORY_PROGRESS;
+        } catch (e) {}
+        try { return window.STORY_PROGRESS || null; } catch (e) { return null; }
+    }
     function instalarRegistroSfx() {
         var atual = window.playSfx;
         if (typeof atual !== 'function' || atual._polimentoRegistro) return;
@@ -595,6 +650,7 @@
             _ultimoSfxPedido[name] = Date.now();
             return original.apply(this, arguments);
         };
+        preservarFlags(wrapped, original);
         wrapped._polimentoRegistro = true;
         window.playSfx = wrapped;
     }
@@ -618,7 +674,7 @@
         } catch (e) { /* som nunca quebra a tela */ }
     }
     // pré-carrega para o primeiro uso não atrasar/falhar
-    try { ['win', 'gameover', 'forja', 'coin'].forEach(function (n) {
+    try { ['win', 'gameover', 'forja', 'coin', 'up'].forEach(function (n) {
         _audioReserva[n] = new Audio(n + '.mp3');
         _audioReserva[n].preload = 'auto';
     }); } catch (e) {}
@@ -709,7 +765,7 @@
     // --- forja ---
     function qtdCraft(campo) {
         try {
-            var p = window.STORY_PROGRESS;
+            var p = progressoAtual();
             return (p && Array.isArray(p[campo])) ? p[campo].length : -1;
         } catch (e) { return -1; }
     }
@@ -735,6 +791,7 @@
                 }
                 return r;
             };
+            preservarFlags(wrapped, original);
             wrapped._polimentoForja = true;
             window[par[0]] = wrapped;
         });
@@ -774,7 +831,14 @@
     registrarCoin();
     setInterval(registrarCoin, 2000);
 
+    var _ultimoCoin = -10000; // primeira compra sempre toca
     function tocarCoin() {
+        // v317: trava anti-duplo — uma compra, um coin. Cobre
+        // camada empilhada por qualquer caminho e clique duplo
+        // rápido; compra legítima seguinte (>900ms) toca normal.
+        var agora = Date.now();
+        if (agora - _ultimoCoin < 900) return;
+        _ultimoCoin = agora;
         if (typeof window.playSfx === 'function') {
             try { window.playSfx('coin'); return; } catch (e) {}
         }
@@ -782,7 +846,7 @@
     }
     function fotoCarteira() {
         try {
-            var p = window.STORY_PROGRESS;
+            var p = progressoAtual();
             if (!p) return null;
             var inv = 0;
             if (p.inventory) for (var k in p.inventory) {
@@ -829,6 +893,7 @@
                 concluir();
                 return r;
             };
+            preservarFlags(wrapped, original);
             wrapped._polimentoCoin = true;
             window[nomeFn] = wrapped;
         });
@@ -836,10 +901,117 @@
     instalarSomCompra();
     setInterval(instalarSomCompra, 2000);
 
+    /* =============================================================
+     * 5) SOM DE UPGRADE DE HERÓI — 'up' (v318)
+     * -------------------------------------------------------------
+     * O up.mp3 (criado pelo Jonatan, na raiz do projeto, junto
+     * dos outros mp3) entra na biblioteca de sons: tabela A_SFX
+     * do assets.js (chave 'up'), CUSTOM_SFX e sfx.up em tempo de
+     * execução — mesmo caminho do coin.
+     * Auditoria dos upgrades de herói: o nível sobe num lugar só,
+     * o Ritual de Ascensão (handleRitualAscend -> ascendHero,
+     * níveis 2-10 e 11 com Núcleo; wrappers de scroll/jackpot por
+     * cima). O fluxo pedia 'win' por dentro no sucesso — aqui ele
+     * é silenciado (mesma janela do coin/forja) e sobra só o
+     * 'up', UMA vez, e só se o nível do herói realmente subiu:
+     * sem XP/ouro, já no máximo ou erro não faz barulho.
+     * Fora do escopo, de propósito: reroll do stat 11 (não pede
+     * win) e upgrade de equipamento (animação de tier própria,
+     * continua com o som dela).
+     * ============================================================= */
+    function registrarUp() {
+        try {
+            window.CUSTOM_SFX = window.CUSTOM_SFX || {};
+            window.CUSTOM_SFX.up = 'up.mp3'; // v319: força, nunca vazio/velho
+        } catch (e) {}
+        try {
+            if (typeof sfx !== 'undefined' && sfx && !sfx.up) {
+                sfx.up = new Audio('up.mp3');
+                sfx.up.preload = 'auto';
+            }
+        } catch (e) {}
+    }
+    registrarUp();
+    setInterval(registrarUp, 2000);
+
+    var _ultimoUp = -10000; // primeiro upgrade sempre toca
+    function tocarUp() {
+        // trava anti-duplo igual à do coin: um upgrade, um 'up'.
+        // Cobre camada empilhada e clique duplo rápido; upgrade
+        // legítimo seguinte (>900ms) toca normal.
+        var agora = Date.now();
+        if (agora - _ultimoUp < 900) return;
+        _ultimoUp = agora;
+        // v319: direto do arquivo, respeitando o volume de
+        // efeitos — sem depender da cadeia playSfx (hook do
+        // assets.js exige audioUnlocked e CUSTOM_SFX; qualquer
+        // elo falhando, o upgrade ficava mudo). O registro na
+        // biblioteca continua valendo para o resto do jogo.
+        tocarReserva('up');
+    }
+    function nivelDoHeroi(heroClass) {
+        try {
+            var p = progressoAtual();
+            if (!p || !p.heroLevels) return -1;
+            return Number(p.heroLevels[heroClass]) || 1;
+        } catch (e) { return -1; }
+    }
+    function instalarSomUpgrade() {
+        // v319: hook nos DOIS pontos do fluxo — handleRitualAscend
+        // (botão) e ascendHero (onde o nível sobe de verdade).
+        // Se alguma camada reinstalar um deles por cima e desviar
+        // do outro, o som continua saindo; a trava de 900ms do
+        // tocarUp garante UMA vez só quando os dois disparam.
+        [['handleRitualAscend', '_polimentoUp'],
+         ['ascendHero', '_polimentoUpAscend']].forEach(function (par) {
+            var atual = window[par[0]];
+            if (typeof atual !== 'function' || atual[par[1]]) return;
+            var original = atual, flag = par[1];
+            var wrapped = function (heroClass) {
+                var antes = nivelDoHeroi(heroClass);
+                // o fluxo pede 'win' por dentro no sucesso:
+                // silenciado, sobra só o 'up'
+                _silencioWin++;
+                var r;
+                try { r = original.apply(this, arguments); }
+                catch (e) {
+                    _silencioWin--;
+                    throw e;
+                }
+                var concluir = function (resultado) {
+                    _silencioWin--;
+                    var depois = nivelDoHeroi(heroClass);
+                    // sucesso: nível subiu OU o fluxo devolveu ok
+                    // (ascendHero/handleRitualAscend retornam
+                    // {ok:true} — cobre heroLevels sem a chave do
+                    // herói e qualquer leitura defasada)
+                    if ((antes >= 0 && depois > antes) ||
+                        (resultado && resultado.ok)) {
+                        _silencioWinAte = Date.now() + 600;
+                        tocarUp();
+                    }
+                };
+                if (r && typeof r.then === 'function') {
+                    return r.then(function (v) { concluir(v); return v; },
+                                  function (e) { concluir(null); throw e; });
+                }
+                concluir(r);
+                return r;
+            };
+            preservarFlags(wrapped, original);
+            wrapped[flag] = true;
+            window[par[0]] = wrapped;
+        });
+    }
+    // v320: hook do 'up' REMOVIDO daqui — o som de upgrade mora
+    // agora no assets.js (biblioteca nativa). Manter os dois
+    // tocaria em dobro. tocarUp fica só para diagnóstico manual.
+
     // diagnóstico/teste manual
     window._polimentoDiag = { dissolver: dissolver, restaurar: restaurar, limitarWalker: limitarWalker,
                      tocarReserva: tocarReserva, classificarPainel: classificarPainel,
-                     tocarCoin: tocarCoin, fotoCarteira: fotoCarteira,
+                     tocarCoin: tocarCoin, tocarUp: tocarUp,
+                     fotoCarteira: fotoCarteira,
                      duracaoDesmanche: duracaoDesmanche,
                      duracaoPurificacao: duracaoPurificacao,
                      pausaEventoPendente: function () { return _pausaEventoPendenteAte; } };

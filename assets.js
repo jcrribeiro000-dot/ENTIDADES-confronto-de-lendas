@@ -851,6 +851,7 @@ const A_SFX = {
     purificacao: 'purificacao.mp3',            // ✓
     forja:    'forja.mp3',                     // ✓
     coin:     'coin.mp3',                      // ✓ (v313: compras)
+    up:       'up.mp3',                        // ✓ (v318: upgrade de herói)
     intro:    'intro.mp3',                     // ✓
 };
 
@@ -1515,6 +1516,108 @@ window.showLootNotification = function(title, items) {
 
 
 // ================================================================
+// 🔊 v320 — REDE DE SEGURANÇA DO 'up' (independente do aplicador)
+// ----------------------------------------------------------------
+// O aplicador acima marca _assetsAplicados=true ANTES de rodar as
+// seções; se qualquer seção anterior lançar erro, CUSTOM_SFX, o
+// hook playSfx e o bloco do 'up' nunca rodam — e nunca tentam de
+// novo. Este bloco roda sempre, direto no carregamento do
+// assets.js: garante CUSTOM_SFX.up, sfx.up, hook do Ritual e
+// _testarUp mesmo se o aplicador morrer no meio. Se o aplicador
+// rodou inteiro, as flags _assetsUp/_assetsUpAscend impedem
+// camada duplicada (nada de som em dobro).
+// ================================================================
+(function garantirUpAssets() {
+    try {
+        window.CUSTOM_SFX = window.CUSTOM_SFX || {};
+        if (!window.CUSTOM_SFX.up) window.CUSTOM_SFX.up = A_SFX.up;
+        if (typeof sfx !== 'undefined' && sfx && !sfx.up) {
+            sfx.up = new Audio(A_SFX.up);
+            sfx.up.preload = 'auto';
+        }
+        if (typeof window._testarUp !== 'function') {
+            var ultimo = -10000;
+            window._testarUp = function () {
+                var agora = Date.now();
+                if (agora - ultimo < 900) return;
+                ultimo = agora;
+                try {
+                    var mult = (typeof window._sfxVolumeMultiplier === 'number')
+                        ? window._sfxVolumeMultiplier : 1;
+                    if (mult <= 0) return;
+                    var a = new Audio(A_SFX.up);
+                    a.volume = 0.6 * mult;
+                    var pr = a.play();
+                    if (pr && pr.catch) pr.catch(function () {});
+                } catch (e) {}
+            };
+        }
+        var nivel = function (heroClass) {
+            try {
+                var p = (typeof STORY_PROGRESS !== 'undefined' && STORY_PROGRESS)
+                    ? STORY_PROGRESS : window.STORY_PROGRESS;
+                if (!p || !p.heroLevels) return -1;
+                return Number(p.heroLevels[heroClass]) || 1;
+            } catch (e) { return -1; }
+        };
+        var instalar = function () {
+            [['handleRitualAscend', '_assetsUp'],
+             ['ascendHero', '_assetsUpAscend']].forEach(function (par) {
+                var atual = window[par[0]];
+                if (typeof atual !== 'function' || atual[par[1]]) return;
+                var original = atual, flag = par[1];
+                var wrapped = function (heroClass) {
+                    var antes = nivel(heroClass);
+                    window._assetsSilenciandoWin = true;
+                    var r;
+                    try { r = original.apply(this, arguments); }
+                    catch (e) { window._assetsSilenciandoWin = false; throw e; }
+                    var concluir = function (resultado) {
+                        window._assetsSilenciandoWin = false;
+                        var depois = nivel(heroClass);
+                        if ((antes >= 0 && depois > antes) ||
+                            (resultado && resultado.ok)) {
+                            window._assetsSilencioWinAte = Date.now() + 600;
+                            window._testarUp();
+                        }
+                    };
+                    if (r && typeof r.then === 'function') {
+                        return r.then(function (v) { concluir(v); return v; },
+                                      function (e) { concluir(null); throw e; });
+                    }
+                    concluir(r);
+                    return r;
+                };
+                try { Object.assign(wrapped, original); } catch (e) {}
+                wrapped[flag] = true;
+                window[par[0]] = wrapped;
+            });
+        };
+        instalar();
+        setInterval(instalar, 2000);
+        // silêncio do 'win' interno mesmo se o hook playSfx do
+        // aplicador nunca instalar (aplicador quebrado no meio)
+        var instalarSilencio = function () {
+            var atual = window.playSfx;
+            if (typeof atual !== 'function' || atual._assetsSilencioHook) return;
+            var original = atual;
+            var wrapped = function (name) {
+                if ((name === 'win' || name === 'atkg') &&
+                    (window._assetsSilenciandoWin ||
+                     Date.now() < (window._assetsSilencioWinAte || 0))) return;
+                return original.apply(this, arguments);
+            };
+            try { Object.assign(wrapped, original); } catch (e) {}
+            wrapped._assetsSilencioHook = true;
+            window.playSfx = wrapped;
+        };
+        instalarSilencio();
+        setInterval(instalarSilencio, 2000);
+    } catch (e) { /* som nunca quebra o carregamento */ }
+})();
+
+
+// ================================================================
 // 🔧 APLICADOR
 // ================================================================
 (function aplicarAssets() {
@@ -1722,6 +1825,12 @@ window.showLootNotification = function(title, items) {
     const _orig = window.playSfx;
     if (typeof _orig === 'function' && !_orig._assetsHook) {
         window.playSfx = function(name) {
+            // v320: durante o upgrade de herói, o 'win' que o
+            // Ritual pede por dentro é silenciado aqui, na
+            // biblioteca — sobra só o 'up' (ver bloco abaixo).
+            if ((name === 'win' || name === 'atkg') &&
+                (window._assetsSilenciandoWin ||
+                 Date.now() < (window._assetsSilencioWinAte || 0))) return;
             const custom = window.CUSTOM_SFX?.[name];
             if (custom && String(custom).trim() !== '') {
                 if (typeof audioUnlocked !== 'undefined' && !audioUnlocked) return;
@@ -1736,6 +1845,98 @@ window.showLootNotification = function(title, items) {
         };
         window.playSfx._assetsHook = true;
     }
+
+
+    // ================================================================
+    // 🔊 v320 — SOM 'up' NATIVO NA BIBLIOTECA (upgrade de herói)
+    // ----------------------------------------------------------------
+    // O 'up' nasceu no v318 como camada do polimento.js e ficou
+    // mudo no teste local (v318 e v319). A partir do v320 ele mora
+    // AQUI, no caminho nativo da biblioteca, sem depender do
+    // polimento:
+    //   1) chave 'up' na tabela A_SFX (acima) -> CUSTOM_SFX.up;
+    //   2) sfx.up registrado, para o playSfx clássico (que exige
+    //      sfx[name]) também enxergar o som;
+    //   3) hook do Ritual instalado neste arquivo, que carrega
+    //      DEPOIS de historia-progresso/sistemas/combate/expedicoes
+    //      (todos os wrappers do Ritual já existem quando ele roda)
+    //      e ANTES do polimento;
+    //   4) reprodução direta do arquivo da tabela (A_SFX.up),
+    //      respeitando o volume de efeitos, uma vez só por upgrade
+    //      e só se o nível realmente subiu (ou result.ok);
+    //   5) o 'win' interno do Ritual é silenciado no hook playSfx
+    //      acima — sobra só o 'up'.
+    // Teste manual no console: _testarUp() tem que tocar o som.
+    // Se _testarUp() tocar e o Ritual não, o problema é o fluxo;
+    // se nem _testarUp() tocar, é arquivo/volume/autoplay.
+    // ================================================================
+    try {
+        if (typeof sfx !== 'undefined' && sfx && !sfx.up) {
+            sfx.up = new Audio(A_SFX.up);
+            sfx.up.preload = 'auto';
+        }
+    } catch (e) {}
+    var _ultimoUpAssets = -10000;
+    function tocarUpAssets() {
+        var agora = Date.now();
+        if (agora - _ultimoUpAssets < 900) return; // um upgrade, um 'up'
+        _ultimoUpAssets = agora;
+        try {
+            var mult = (typeof window._sfxVolumeMultiplier === 'number')
+                ? window._sfxVolumeMultiplier : 1;
+            if (mult <= 0) return; // efeitos desligados nas configurações
+            var a = new Audio(A_SFX.up);
+            a.volume = 0.6 * mult;
+            var pr = a.play();
+            if (pr && pr.catch) pr.catch(function () {});
+        } catch (e) { /* som nunca quebra a tela */ }
+    }
+    window._testarUp = tocarUpAssets;
+    function nivelHeroiAssets(heroClass) {
+        try {
+            var p = (typeof STORY_PROGRESS !== 'undefined' && STORY_PROGRESS)
+                ? STORY_PROGRESS : window.STORY_PROGRESS;
+            if (!p || !p.heroLevels) return -1;
+            return Number(p.heroLevels[heroClass]) || 1;
+        } catch (e) { return -1; }
+    }
+    function instalarUpAssets() {
+        [['handleRitualAscend', '_assetsUp'],
+         ['ascendHero', '_assetsUpAscend']].forEach(function (par) {
+            var atual = window[par[0]];
+            if (typeof atual !== 'function' || atual[par[1]]) return;
+            var original = atual, flag = par[1];
+            var wrapped = function (heroClass) {
+                var antes = nivelHeroiAssets(heroClass);
+                window._assetsSilenciandoWin = true;
+                var r;
+                try { r = original.apply(this, arguments); }
+                catch (e) { window._assetsSilenciandoWin = false; throw e; }
+                var concluir = function (resultado) {
+                    window._assetsSilenciandoWin = false;
+                    var depois = nivelHeroiAssets(heroClass);
+                    if ((antes >= 0 && depois > antes) ||
+                        (resultado && resultado.ok)) {
+                        window._assetsSilencioWinAte = Date.now() + 600;
+                        tocarUpAssets();
+                    }
+                };
+                if (r && typeof r.then === 'function') {
+                    return r.then(function (v) { concluir(v); return v; },
+                                  function (e) { concluir(null); throw e; });
+                }
+                concluir(r);
+                return r;
+            };
+            // preserva flags (_conqHooked etc.): reinstalador de
+            // hooks de outra camada não empilha camada nova
+            try { Object.assign(wrapped, original); } catch (e) {}
+            wrapped[flag] = true;
+            window[par[0]] = wrapped;
+        });
+    }
+    instalarUpAssets();
+    setInterval(instalarUpAssets, 2000);
 
     console.log(`✅ [assets.js] ${count} valor(es) aplicado(s).`);
 })();

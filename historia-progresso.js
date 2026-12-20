@@ -98,9 +98,106 @@ function ascendHero(heroClass) {
     return { ok: true, targetLevel: nextUp.targetLevel, label: nextUp.label };
 }
 
-function renderRitualScreen() {
+
+// ─── V322: scroll estavel do Ritual, ancorado no heroi ───
+// O V321 ancorava no PRIMEIRO card visivel e desistia se o scrollTop
+// divergisse >3px do esperado. Na pratica: o render novo nasce sem os
+// filtros e sem as secoes de nivel 11 (injetados depois por timers),
+// o conteudo encolhe, o scrollTop restaurado e cortado pelo maximo
+// novo (clamp) ou ajustado pelo scroll anchoring do navegador, o
+// estabilizador via a divergencia, achava que era o jogador rolando
+// e saia de cena — a tela se movia e nao voltava para o heroi.
+// V322: a ancora e o card do heroi que subiu de nivel (data-ritual-hero),
+// o ajuste e feito no mesmo frame do render e o estabilizador so
+// para se o JOGADOR rolar (wheel/toque/tecla/clique), nunca por
+// divergencia de scrollTop. Clamp nao e desistencia: quando as
+// injecoes tardias devolvem a altura, a geometria volta ao lugar.
+let _ritualEstabilizarToken = 0;
+function _ritualCardDoHeroi(screen, heroClass, nome) {
+    const cards = screen.querySelectorAll('.ritual-card');
+    for (const card of cards) {
+        if (heroClass && card.getAttribute && card.getAttribute('data-ritual-hero') === heroClass) return card;
+    }
+    // DOM antigo (sem data-ritual-hero) ou ancora generica: pelo nome.
+    if (nome) {
+        for (const card of cards) {
+            const n = card.querySelector('.ritual-card-name');
+            if (n && n.textContent.trim() === nome) return card;
+        }
+    }
+    return null;
+}
+function _posicionarAncoraRitual(screen, ancora) {
+    const card = _ritualCardDoHeroi(screen, ancora.heroClass, ancora.nome);
+    if (!card) return false;
+    const rect = card.getBoundingClientRect();
+    if (!(rect.height > 0)) return false; // filtrado/oculto: nao mexe
+    const delta = (rect.top - screen.getBoundingClientRect().top) - ancora.topo;
+    if (Math.abs(delta) > 0.5) screen.scrollTop += delta;
+    return true;
+}
+function _estabilizarScrollRitual(screen, ancora) {
+    const token = ++_ritualEstabilizarToken;
+    const fim = performance.now() + 1400;
+    const eventos = ['wheel', 'touchmove', 'pointerdown', 'keydown'];
+    const encerrar = (manual) => {
+        if (token === _ritualEstabilizarToken) _ritualEstabilizarToken++;
+        eventos.forEach(ev => screen.removeEventListener(ev, cancelar));
+        // Jogador rolou: limpa o foco para um re-render generico
+        // nao puxar a tela de volta para o heroi contra a vontade dele.
+        if (manual && typeof window !== 'undefined' && window._ritualHeroFoco
+            && window._ritualHeroFoco.heroClass === ancora.heroClass) {
+            window._ritualHeroFoco = null;
+        }
+    };
+    const cancelar = () => encerrar(true);
+    eventos.forEach(ev => screen.addEventListener(ev, cancelar, { passive: true }));
+    const passo = () => {
+        if (token !== _ritualEstabilizarToken) { encerrar(false); return; }
+        const titulo = screen.querySelector('.story-title');
+        if (!screen.classList.contains('active') || !titulo || !titulo.textContent.includes('RITUAL')) { encerrar(false); return; }
+        _posicionarAncoraRitual(screen, ancora);
+        if (performance.now() < fim) requestAnimationFrame(passo);
+        else encerrar(false);
+    };
+    requestAnimationFrame(passo);
+}
+// ─── fim V322 estabilizador ───
+
+function renderRitualScreen(heroFoco) {
     const screen = document.getElementById('storyScreen');
     if (!screen) return;
+
+    // V322: re-render dentro do Ritual (upgrade/reroll/overlay) ancora
+    // no card do heroi em foco — o que subiu de nivel — e nao no
+    // primeiro card visivel. Sem foco (re-render generico), ancora no
+    // primeiro card visivel, so para a tela nao pular.
+    const _tituloAntes = screen.querySelector('.story-title');
+    const _jaNoRitual = !!(_tituloAntes && _tituloAntes.textContent.includes('RITUAL'));
+    let _ancoraRitual = null;
+    if (_jaNoRitual) {
+        const _sr = screen.getBoundingClientRect();
+        const _foco = heroFoco || (window._ritualHeroFoco && (Date.now() - window._ritualHeroFoco.em < 15000)
+            ? window._ritualHeroFoco.heroClass : null);
+        const _nomeFoco = _foco && typeof STORY_HERO_CLASSES !== 'undefined' && STORY_HERO_CLASSES[_foco]
+            ? STORY_HERO_CLASSES[_foco].displayName : null;
+        let _cardAncora = _foco ? _ritualCardDoHeroi(screen, _foco, _nomeFoco) : null;
+        if (!_cardAncora || !(_cardAncora.getBoundingClientRect().height > 0)) {
+            _cardAncora = null;
+            for (const _card of screen.querySelectorAll('.ritual-card')) {
+                const _rect = _card.getBoundingClientRect();
+                if (_rect.height > 0 && _rect.bottom > _sr.top + 4) { _cardAncora = _card; break; }
+            }
+        }
+        if (_cardAncora) {
+            const _nomeEl = _cardAncora.querySelector('.ritual-card-name');
+            _ancoraRitual = {
+                heroClass: _cardAncora.getAttribute ? _cardAncora.getAttribute('data-ritual-hero') : null,
+                nome: _nomeEl ? _nomeEl.textContent.trim() : _nomeFoco,
+                topo: _cardAncora.getBoundingClientRect().top - _sr.top
+            };
+        }
+    }
 
     const unlockedList = STORY_PROGRESS.unlockedHeroesStory || ['Tupa','Sume','Caipora'];
     const totalXP   = STORY_PROGRESS.totalXP || 0;
@@ -175,7 +272,7 @@ function renderRitualScreen() {
             }
 
             cardsHTML += `
-                <div class="ritual-card">
+                <div class="ritual-card" data-ritual-hero="${hero.className.replace(/"/g, '&quot;')}">
                     <div class="ritual-card-header">
                         ${spriteHTML}
                         <div class="ritual-card-info">
@@ -208,7 +305,105 @@ function renderRitualScreen() {
             <div class="story-footer"><button class="story-back-btn" onclick="renderAldeiaScreen()">← VOLTAR À ALDEIA</button></div>
         </div>
     `;
+
+    // V322: posiciona a ancora no MESMO frame (antes do paint) e
+    // estabiliza contra as injecoes tardias (filtros, secao nivel 11)
+    // que mudam a altura acima do heroi nos ~600ms seguintes.
+    if (_ancoraRitual) {
+        _posicionarAncoraRitual(screen, _ancoraRitual);
+        _estabilizarScrollRitual(screen, _ancoraRitual);
+    }
 }
+
+
+// ─── V323: véu da ascensão — o poder agindo no herói ───
+// Ideia do Jonatan: em vez de brigar com a rolagem residual do
+// re-render (a tela se move e a âncora corrige, rápido, mas visível),
+// o upgrade vira ritual: o resto da tela escurece por ~750ms e só o
+// card do herói que subiu fica aceso, com um pulso dourado único.
+// A correção de scroll do V322 continua acontecendo — atrás do véu,
+// onde ninguém vê. O véu é por CLASSES no próprio card (não é um
+// buraco fixo na tela), então acompanha o card para onde a rolagem
+// for. Não bloqueia clique: subir vários níveis seguidos re-dispara
+// o véu e ele só estende, sem prender o jogador em animação.
+let _veuRitualToken = 0;
+let _veuRitualTimer = null;
+function _injetarCssVeuRitual() {
+    if (document.getElementById('veuRitualV323CSS')) return;
+    const style = document.createElement('style');
+    style.id = 'veuRitualV323CSS';
+    style.textContent = `
+        /* Transicao FORA do estado ativo: se ela so existisse com o
+           veu ligado, ao desligar o resto voltaria de estalo, sem fade. */
+        #storyScreen .ritual-card,
+        #storyScreen .story-header,
+        #storyScreen .story-footer {
+            transition: opacity .28s ease, filter .28s ease;
+        }
+        #storyScreen.ritual-veu-ativo .ritual-card:not(.ritual-card-veu-foco),
+        #storyScreen.ritual-veu-ativo .story-header,
+        #storyScreen.ritual-veu-ativo .story-footer {
+            opacity: .22;
+            filter: brightness(.55) saturate(.6);
+        }
+        #storyScreen.ritual-veu-ativo .ritual-card-veu-foco {
+            position: relative;
+            z-index: 5;
+            opacity: 1;
+            filter: none;
+            animation: ritualVeuPulsoV323 .75s ease-out;
+        }
+        @keyframes ritualVeuPulsoV323 {
+            0%   { box-shadow: 0 0 0 rgba(232,185,35,0); transform: scale(1); }
+            35%  { box-shadow: 0 0 42px rgba(232,185,35,.95), inset 0 0 26px rgba(232,185,35,.35); transform: scale(1.025); }
+            100% { box-shadow: 0 0 12px rgba(232,185,35,.35); transform: scale(1); }
+        }
+        html.modo-leve #storyScreen.ritual-veu-ativo .ritual-card-veu-foco {
+            animation: none;
+            box-shadow: 0 0 0 2px rgba(232,185,35,.8);
+        }
+        @media (prefers-reduced-motion: reduce) {
+            #storyScreen.ritual-veu-ativo .ritual-card-veu-foco { animation: none; }
+        }
+    `;
+    document.head.appendChild(style);
+}
+function _veuRitualAscensao(heroClass) {
+    try {
+        const screen = document.getElementById('storyScreen');
+        if (!screen) return;
+        const titulo = screen.querySelector('.story-title');
+        if (!titulo || !titulo.textContent.includes('RITUAL')) return;
+        const nome = (typeof STORY_HERO_CLASSES !== 'undefined' && STORY_HERO_CLASSES[heroClass])
+            ? STORY_HERO_CLASSES[heroClass].displayName : null;
+        const card = _ritualCardDoHeroi(screen, heroClass, nome);
+        if (!card) return;
+        _injetarCssVeuRitual();
+        const token = ++_veuRitualToken;
+        // Re-disparo (upgrade seguido): limpa o foco anterior e
+        // reinicia o pulso no card novo, sem empilhar timers.
+        screen.querySelectorAll('.ritual-card-veu-foco')
+            .forEach(c => c.classList.remove('ritual-card-veu-foco'));
+        if (_veuRitualTimer) { clearTimeout(_veuRitualTimer); _veuRitualTimer = null; }
+        card.classList.add('ritual-card-veu-foco');
+        // Força reflow para a transição de entrada valer mesmo
+        // quando o véu já estava ativo do upgrade anterior.
+        void card.offsetWidth;
+        screen.classList.add('ritual-veu-ativo');
+        const leve = (typeof window !== 'undefined' && typeof window.modoLeveAtivo === 'function')
+            ? !!window.modoLeveAtivo() : false;
+        _veuRitualTimer = setTimeout(() => {
+            if (token !== _veuRitualToken) return;
+            screen.classList.remove('ritual-veu-ativo');
+            // O foco sai junto com o fim do fade (.28s) para o card
+            // não "apagar" antes do resto voltar.
+            setTimeout(() => {
+                if (token === _veuRitualToken) card.classList.remove('ritual-card-veu-foco');
+            }, 300);
+        }, leve ? 450 : 750);
+    } catch (e) { /* véu é enfeite: nunca quebra o upgrade */ }
+}
+// ─── fim V323 véu ───
 
 function handleRitualAscend(heroClass) {
     const result = ascendHero(heroClass);
@@ -228,7 +423,17 @@ function handleRitualAscend(heroClass) {
         isBonus ? '✦' : '↗'
     );
     try { if (typeof playSfx === 'function') playSfx('win'); } catch(e) {}
-    renderRitualScreen();
+    // V322: render pela cadeia completa (window), nao pela funcao
+    // lexical — a lexical pulava os wrappers que injetam filtros e a
+    // secao de nivel 11, o conteudo encolhia a cada upgrade e a tela
+    // descentralizava do heroi. O foco vai junto para ancorar nele.
+    window._ritualHeroFoco = { heroClass: heroClass, em: Date.now() };
+    if (typeof window.renderRitualScreen === 'function') window.renderRitualScreen(heroClass);
+    else renderRitualScreen(heroClass);
+    // V323: véu da ascensão por cima do re-render — a correção de
+    // scroll acontece atrás dele. Só no sucesso (result.ok acima);
+    // sem recurso, nenhum véu.
+    _veuRitualAscensao(heroClass);
 }
 
 // Hook: aplica bônus de nível ao herói em batalha
@@ -237,10 +442,6 @@ function handleRitualAscend(heroClass) {
     if (typeof _origInitBattle !== 'function') return;
     window.initStoryBattle = async function() {
         await _origInitBattle.apply(this, arguments);
-        // No coop/PvP os stats sao por dono (rebuild de cada modo);
-        // aplicar nivel/equipamento do save local aqui atingia os
-        // dois jogadores, inclusive o parceiro.
-        if (window._coopMode || window._pvpMode) return;
         if (Array.isArray(players)) {
             players.forEach(p => {
                 applyHeroLevelBonus(p);
@@ -1449,7 +1650,7 @@ console.log('✅ historia.js V8.2 — MEGA BLOCO carregado (Ritual + Bestiário 
                 <div class="story-ald-save-info">
                     <div class="story-ald-save-name">
                         <span class="story-ald-save-label">SAVE:</span>
-                        <span class="story-ald-save-value">${window.escapeHtmlEntidades(saveName)}</span>
+                        <span class="story-ald-save-value">${saveName}</span>
                     </div>
                     <div class="story-ald-save-element elem-${saveEl}">${elemIcon(saveEl)} ${saveEl}</div>
                     <button class="story-ald-change-save" onclick="changeStorySave()">${uiIcon('swap')} TROCAR SAVE</button>

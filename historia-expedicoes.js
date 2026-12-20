@@ -862,7 +862,7 @@
     };
 
     // Força conclusão (teste)
-    window._forcarConclusaoExpedicao = function(expId) { return; // cheat desativado em producao
+    window._forcarConclusaoExpedicao = function(expId) {
         const exp = STORY_PROGRESS.expeditions.find(e => e.id === expId);
         if (!exp) { console.warn('Não encontrada'); return; }
         exp.startedAt = Date.now() - exp.durationMs - 1000;
@@ -2125,12 +2125,8 @@
 
             // Dano no boss (se estiver na cruz)
             if (target && !target.dead) {
-                const _tam = target._forma2x2 ? 2 : (target.size || 1);
-                let _atingiu = false;
-                for (let dx = 0; dx < _tam && !_atingiu; dx++)
-                    for (let dy = 0; dy < _tam; dy++)
-                        if (tiles.includes((target.y + dy) * 8 + (target.x + dx))) { _atingiu = true; break; }
-                if (_atingiu) {
+                const bossIdx = target.y * 8 + target.x;
+                if (tiles.includes(bossIdx)) {
                     if (typeof applyDmg === 'function') applyDmg(target, totalAtk);
                 }
             }
@@ -2497,10 +2493,6 @@
     if (typeof _origInit === 'function' && !_origInit._v82) {
         window.initStoryBattle = async function() {
             const r = await _origInit.apply(this, arguments);
-            // Lideranca normal nao afeta coop/PvP (como anunciado na
-            // tela de lider); sem a trava, o +HP do meu lider entrava
-            // nos dois jogadores do coop depois do rebuild.
-            if (window._coopMode || window._pvpMode) return r;
             const l = getLeader();
             if (Array.isArray(players)) {
                 let anyApplied = false;
@@ -3224,30 +3216,13 @@
     let _ritualScrollPersistido = 0;
     let _ritualFilterRole = 'all';
 
-    // Salva o scroll continuamente (o usuário rola, guarda a posição)
-    setInterval(() => {
-        const s = document.getElementById('storyScreen');
-        if (!s || !s.classList.contains('active')) return;
-        const t = s.querySelector('.story-title');
-        if (t && t.textContent.includes('RITUAL')) {
-            _ritualScrollPersistido = s.scrollTop;
-        }
-    }, 250);
-
-    // Restaura em várias tentativas (render pode ter reflow lento)
-    function _preservarScrollRitual(scrollAntes) {
-        [50, 100, 300, 700, 1200, 1800].forEach(ms => {
-            setTimeout(() => {
-                const s = document.getElementById('storyScreen');
-                if (!s || !s.classList.contains('active')) return;
-                const t = s.querySelector('.story-title');
-                if (!t || !t.textContent.includes('RITUAL')) return;
-                if (scrollAntes > 0 && Math.abs(s.scrollTop - scrollAntes) > 20) {
-                    s.scrollTop = scrollAntes;
-                }
-            }, ms);
-        });
-    }
+    // V321: o scroll do Ritual tem uma autoridade so — o
+    // renderRitualScreen (historia-progresso.js), que restaura no
+    // mesmo frame e compensa injecoes tardias. Restaurar por timers
+    // aqui brigava com a centralizacao do V50 e fazia a tela subir
+    // e descer a cada upgrade. Funcao mantida como no-op para os
+    // wrappers abaixo nao mudarem de forma.
+    function _preservarScrollRitual(scrollAntes) { /* V321: no-op */ }
 
     // Wrapper em handleRitualAscend (cobre níveis 2-10 E nível 11)
     const _origAscend = window.handleRitualAscend;
@@ -3344,6 +3319,10 @@
             const antes = s ? s.scrollTop : _ritualScrollPersistido;
             const r = _origRenderRitual.apply(this, arguments);
             _preservarScrollRitual(antes);
+            // V321: filtro no mesmo frame — injetar 100/400ms depois
+            // crescia o cabecalho e empurrava os cards para baixo.
+            _injetarFiltrosRitual();
+            _aplicarFiltroRitualCards();
             setTimeout(_injetarFiltrosRitual, 100);
             setTimeout(_injetarFiltrosRitual, 400);
             setTimeout(_aplicarFiltroRitualCards, 200);
