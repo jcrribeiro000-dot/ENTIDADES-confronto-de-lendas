@@ -1,4 +1,4 @@
-const CACHE = 'entidades-v305';
+const CACHE = 'entidades-v308';
 const ASSETS = [
   './',
   './index.html',
@@ -45,7 +45,9 @@ const ASSETS = [
   './identidade-visual.js',
   './jackpot-lv11-fix.js',
   './tutorial-guiado.js?v=305',
-  './excluir-save.js?v=303'
+  './excluir-save.js?v=303',
+  './aura-ancestral.js?v=308',
+  './magia-cinematografica.js?v=307'
 ];
 
 self.addEventListener('install', (e) => {

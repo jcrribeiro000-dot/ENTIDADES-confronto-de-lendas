@@ -436,17 +436,38 @@
         return !!(RAIZ._storyMode || RAIZ._eventoAtivo || RAIZ._raidMode ||
             (RAIZ._nacaoBatalha && RAIZ._nacaoBatalha.ativa));
     }
+    // V306: troca p/ a skin EXPLÍCITA (do retrato online), sem ler o
+    // meu save. skinId null = sprite original do dono.
+    function trocarImgSkin(img, heroClass, skinId) {
+        if (!img || img.tagName !== 'IMG') return;
+        var url = spriteDaSkin(heroClass, skinId) || spriteOriginal(heroClass);
+        if (!url || img.getAttribute('src') === url) return;
+        var original = spriteOriginal(heroClass);
+        img.onerror = function () {
+            img.onerror = null;
+            if (original && img.getAttribute('src') !== original) img.src = original;
+        };
+        img.src = url;
+    }
+
     function aplicarBatalha() {
-        if (!temDOM || !emBatalhaSolo()) return; // coop/PvP: não aplica (ver LEIA-ME)
+        if (!temDOM) return;
+        var online = emOnline();
+        if (!online && !emBatalhaSolo()) return;
         var lista = [];
         try { if (typeof players !== 'undefined' && Array.isArray(players)) lista = players; } catch (e) {}
         if (!lista.length && Array.isArray(RAIZ.players)) lista = RAIZ.players;
         lista.forEach(function (p) {
             if (!p || p.dead || !p.class) return;
-            trocarImg(document.getElementById('imgP' + p.id), p.class);
+            var img = document.getElementById('imgP' + p.id);
+            // Online: skin do DONO (retrato _skinSync), nunca a minha.
+            if (online) trocarImgSkin(img, p.class, p._skinSync || null);
+            else trocarImg(img, p.class);
         });
         document.querySelectorAll('.hero-status-sprite').forEach(function (img, i) {
-            if (lista[i] && lista[i].class) trocarImg(img, lista[i].class);
+            if (!lista[i] || !lista[i].class) return;
+            if (online) trocarImgSkin(img, lista[i].class, lista[i]._skinSync || null);
+            else trocarImg(img, lista[i].class);
         });
     }
 
@@ -555,6 +576,8 @@
     RAIZ.skinsListar = listar;
     RAIZ.skinsDesbloqueada = desbloqueada;
     RAIZ.skinsEquipada = equipada;
+    RAIZ.skinsSpriteDaSkin = spriteDaSkin;
+    RAIZ.skinsSpriteOriginal = spriteOriginal;
     RAIZ.skinsEquipar = equipar;
     RAIZ.skinsDesbloquear = desbloquear;
     RAIZ.skinsRecompensarTorre = recompensarTorre;

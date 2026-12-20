@@ -117,6 +117,15 @@ function coopElemSaveLocal() {
     }
     return null;
 }
+// V306 — verdade visual do MEU herói p/ o retrato da sala: nível e
+// skin reais, p/ o parceiro ver aura lv11/skin como são (antes o
+// cliente dele emprestava o nível/skin do save dele).
+function coopVisualLocal(heroClass) {
+    let nivel = 1, skinId = null;
+    try { if (typeof getHeroLevel === 'function') nivel = getHeroLevel(heroClass) || 1; } catch (e) {}
+    try { if (typeof window.skinsEquipada === 'function') skinId = window.skinsEquipada(heroClass) || null; } catch (e) {}
+    return { heroiNivel: nivel, skinId };
+}
 // Elemento efetivo de um player qualquer, sem confiar em p.element.
 function coopElemDoPlayer(p, idx) {
     if (!p) return null;
@@ -1162,6 +1171,7 @@ async function coopEntrarSala(roomId) {
                 saveName: STORY_CURRENT_SAVE_NAME,
                 heroiElemento: coopElemHeroiLocal(meuHeroClass),
                 saveElemento: coopElemSaveLocal(),
+                ...coopVisualLocal(meuHeroClass),
             },
             status: 'turno_maria',
             atualizadaEm: firebase.firestore.FieldValue.serverTimestamp(),
@@ -1174,6 +1184,7 @@ async function coopEntrarSala(roomId) {
             saveName: STORY_CURRENT_SAVE_NAME,
             heroiElemento: coopElemHeroiLocal(meuHeroClass),
             saveElemento: coopElemSaveLocal(),
+            ...coopVisualLocal(meuHeroClass),
         };
         room.status = 'turno_maria';
         coopLog('Entrou na sala:', roomId);
@@ -1350,6 +1361,11 @@ function coopCapturarJogador(p, i) {
         _abyaEcoUsado: p._abyaEcoUsado === true,
         encantoTema: coopParidadeEncantoDoHeroi(p),
         amuletoParidade: coopParidadeAmuletoSnapshot(p),
+        // V306: nível/skin verdadeiros (meu: save local; parceiro: retrato)
+        nivel: i === coopMeuIdx() ? coopVisualLocal(p.class).heroiNivel
+            : (typeof p._nivelSync === 'number' ? p._nivelSync : null),
+        skinId: i === coopMeuIdx() ? coopVisualLocal(p.class).skinId
+            : (p._skinSync || null),
     };
 }
 
@@ -1407,6 +1423,12 @@ function coopRebuildPlayers() {
             _abyaEcoUsado: estadoP?._abyaEcoUsado === true,
             _encantoTema: estadoP?.encantoTema || null,
             _amuletoParidade: estadoP?.amuletoParidade || null,
+            // V306: nível/skin do dono (retrato), nunca do meu save
+            _nivelSync: placeholder ? null
+                : (typeof estadoP?.nivel === 'number' ? estadoP.nivel
+                    : ((i === 0 ? rd.criador : rd.oponente)?.heroiNivel ?? null)),
+            _skinSync: placeholder ? null
+                : (estadoP?.skinId ?? ((i === 0 ? rd.criador : rd.oponente)?.skinId ?? null)),
             placeholder: !!placeholder,
             // Travas contra as camadas solo (nivel/equipamento do
             // initStoryBattle/evento) reaplicarem o save local nos
@@ -1459,7 +1481,9 @@ function coopRebuildPlayers() {
             if (p.placeholder) tok.classList.add('placeholder');
             if (p.dead) tok.classList.add('dead');
 
-            const spriteSrc = p.placeholder ? '' : SPRITES[p.class];
+            const spriteSrc = p.placeholder ? ''
+                : ((typeof window.skinsSpriteDaSkin === 'function'
+                    && window.skinsSpriteDaSkin(p.class, p._skinSync)) || SPRITES[p.class]);
             const imgHTML = p.placeholder
                 ? `<div class="coop-silhueta">?</div>`
                 : `<img id="imgP${i}" src="${spriteSrc}" class="normal">`;
@@ -2871,6 +2895,7 @@ async function coopCriarSalaNoFirestore(estado) {
             saveName: window._coopCriadorSave,
             heroiElemento: coopElemHeroiLocal(heroClass),
             saveElemento: coopElemSaveLocal(),
+            ...coopVisualLocal(heroClass),
         },
         oponente: null,
         estadoJogo: {

@@ -20,7 +20,10 @@
     if (window._versaoJogoV211) return;
     window._versaoJogoV211 = true;
 
-    const FALLBACK = 'v211';
+    // V306 (decisão do Jonatan): internamente v306, v307...; na
+    // visualização (perfil/rodapé) 0.306, 0.307... — 1.0 é reservada
+    // para o game finalizado. Só detalhe visual.
+    const FALLBACK = 'v306';
     let atual = null;
     let resolvido = false;
 
@@ -29,7 +32,14 @@
         return m ? ('v' + m[1]) : null;
     }
 
-    window.getVersaoJogo = function () { return atual || FALLBACK; };
+    function exibicao(interna) {
+        const m = String(interna || '').match(/^v(\d+)$/);
+        return m ? ('0.' + m[1]) : interna;
+    }
+    window.getVersaoJogoInterna = function () { return atual || FALLBACK; };
+    window.getVersaoJogo = function () {
+        return exibicao(window.getVersaoJogoInterna());
+    };
     window.getVersaoJogoFallback = FALLBACK;
 
     // Espelho dinâmico: qualquer código que ler window.VERSAO_JOGO

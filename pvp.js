@@ -237,6 +237,14 @@ function pvpSnapshot(p) {
 // Retrato completo de um jogador para o Firestore. Inclui as flags de
 // revive (Negrinho/Abya) e os marcadores de stats para o outro cliente
 // nunca recalcular HP/ATK com o save errado.
+// V306 — verdade visual do MEU herói p/ o retrato: nível e skin
+// reais, p/ o adversário ver aura lv11/skin como são.
+function pvpVisualLocal(heroClass) {
+    let nivel = 1, skinId = null;
+    try { if (typeof getHeroLevel === 'function') nivel = getHeroLevel(heroClass) || 1; } catch (e) {}
+    try { if (typeof window.skinsEquipada === 'function') skinId = window.skinsEquipada(heroClass) || null; } catch (e) {}
+    return { heroiNivel: nivel, skinId };
+}
 function pvpCapturarJogador(p, i) {
     return {
         id: p.id, x: p.x, y: p.y, hp: p.hp, maxHp: p.maxHp,
@@ -249,6 +257,10 @@ function pvpCapturarJogador(p, i) {
         divinoHp: p.divinoHp || 0, divinoAtk: p.divinoAtk || 0,
         negrinhoReviveUsado: !!p._negrinhoReviveUsed,
         abyaEcoUsado: !!p._abyaEcoUsado,
+        nivel: i === pvpMeuIdx() ? pvpVisualLocal(p.class).heroiNivel
+            : (typeof p._nivelSync === 'number' ? p._nivelSync : null),
+        skinId: i === pvpMeuIdx() ? pvpVisualLocal(p.class).skinId
+            : (p._skinSync || null),
     };
 }
 
@@ -883,6 +895,7 @@ async function pvpCriarSalaNoFirestore(aposta) {
             saveName: STORY_CURRENT_SAVE_NAME,
             heroiElemento: pvpElemHeroiLocal(pvpMeuHeroClass),
             saveElemento: pvpElemSaveLocal(),
+            ...pvpVisualLocal(pvpMeuHeroClass),
         },
         oponente: null,
         estadoJogo: {
@@ -959,6 +972,7 @@ async function pvpEntrarSala(roomId) {
                     saveName: STORY_CURRENT_SAVE_NAME,
                     heroiElemento: pvpElemHeroiLocal(meuHeroClass),
                     saveElemento: pvpElemSaveLocal(),
+                    ...pvpVisualLocal(meuHeroClass),
                 },
                 status: 'turno_criador',
                 'estadoJogo.turnoDe': 'criador',
@@ -1083,6 +1097,11 @@ function pvpRebuildPlayers() {
             divinoAtk: pData.divinoAtk || 0,
             _negrinhoReviveUsed: !!pData.negrinhoReviveUsado,
             _abyaEcoUsado: !!pData.abyaEcoUsado,
+            _nivelSync: placeholder ? null
+                : (typeof pData.nivel === 'number' ? pData.nivel
+                    : ((i === 0 ? rd.criador : rd.oponente)?.heroiNivel ?? null)),
+            _skinSync: placeholder ? null
+                : (pData.skinId ?? ((i === 0 ? rd.criador : rd.oponente)?.skinId ?? null)),
         };
         if (i === meuIdx && !jogador.placeholder) {
             if (!jogador.statsPublicados) {
@@ -1118,7 +1137,9 @@ function pvpRebuildPlayers() {
             if (p.placeholder) tok.classList.add('placeholder');
             if (p.dead) tok.classList.add('dead');
 
-            const spriteSrc = p.placeholder ? '' : SPRITES[p.class];
+            const spriteSrc = p.placeholder ? ''
+                : ((typeof window.skinsSpriteDaSkin === 'function'
+                    && window.skinsSpriteDaSkin(p.class, p._skinSync)) || SPRITES[p.class]);
             const imgHTML = p.placeholder
                 ? `<div class="coop-silhueta">?</div>`
                 : `<img id="imgP${i}" src="${spriteSrc}" class="normal">`;
