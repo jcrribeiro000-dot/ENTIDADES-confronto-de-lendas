@@ -1,4 +1,4 @@
-const CACHE = 'entidades-v324';
+const CACHE = 'entidades-v325';
 // Cache de imagens/sons/vídeos: nome ESTÁVEL, não muda a cada versão.
 // É ele que impede a primeira skill depois de uma atualização de ficar
 // sem sprite e sem som (o bump apagava o cache inteiro, inclusive os

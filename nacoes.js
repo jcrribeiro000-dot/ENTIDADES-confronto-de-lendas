@@ -6163,16 +6163,31 @@
     // Observer no #storyScreen (sobrevive a wrappers)
     // ─────────────────────────────────────────────────────────────
     let _observer = null;
+    let _fundoAgendado = false;
 
     function _instalarObserver() {
         const screen = document.getElementById('storyScreen');
         if (!screen) { setTimeout(_instalarObserver, 300); return; }
 
+        // Idempotente (v325): já vigiando esta mesma tela, não reinstala.
+        // Antes o watchdog comparava com _observer._screen, que nunca era
+        // gravado no observer novo: reinstalava a cada 2s para sempre,
+        // reaplicando o fundo e logando no console sem parar.
+        if (_observer && _observer._screen === screen) return;
+
         if (_observer) _observer.disconnect();
 
         _observer = new MutationObserver(() => {
-            _atualizarFundo(false);
+            // Uma atualização por frame, não uma por mutação: em batalha
+            // o #storyScreen muda o tempo todo (dano, barras, tokens).
+            if (_fundoAgendado) return;
+            if (!screen.classList.contains('active')) return;
+            _fundoAgendado = true;
+            const rodar = () => { _fundoAgendado = false; _atualizarFundo(false); };
+            if (window.requestAnimationFrame) requestAnimationFrame(rodar);
+            else setTimeout(rodar, 16);
         });
+        _observer._screen = screen;
 
         _observer.observe(screen, {
             childList: true,
@@ -6217,11 +6232,7 @@
     setInterval(() => {
         const screen = document.getElementById('storyScreen');
         if (!screen) return;
-        if (!_observer) { _instalarObserver(); return; }
-        if (screen !== _observer._screen) {
-            _observer._screen = screen;
-            _instalarObserver();
-        }
+        if (!_observer || screen !== _observer._screen) _instalarObserver();
     }, 2000);
 
     // ─────────────────────────────────────────────────────────────
@@ -6290,9 +6301,7 @@
     };
 
     // Inicia
-    _instalarObserver();
-    setTimeout(_instalarObserver, 1000);
-    setTimeout(_instalarObserver, 3000);
+    _instalarObserver(); // idempotente; o watchdog cobre tela recriada
 
     console.log('');
     console.log('═══════════════════════════════════════════════════');
