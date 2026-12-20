@@ -1,4 +1,4 @@
-const CACHE = 'entidades-v323';
+const CACHE = 'entidades-v324';
 // Cache de imagens/sons/vídeos: nome ESTÁVEL, não muda a cada versão.
 // É ele que impede a primeira skill depois de uma atualização de ficar
 // sem sprite e sem som (o bump apagava o cache inteiro, inclusive os
@@ -53,7 +53,7 @@ const ASSETS = [
   './excluir-save.js?v=303',
   './aura-ancestral.js?v=309',
   './magia-cinematografica.js?v=307',
-  './polimento.js?v=320'
+  './polimento.js?v=324'
 ];
 
 const EXT_RUNTIME = /\.(?:png|jpe?g|gif|webp|svg|ico|mp3|wav|ogg|m4a|mp4|webm|woff2?|ttf)$/i;

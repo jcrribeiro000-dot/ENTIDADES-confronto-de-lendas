@@ -2640,7 +2640,7 @@
                     background: radial-gradient(ellipse at center,
                         rgba(10,6,2,0.3) 0%,
                         rgba(10,6,2,0.75) 100%);
-                    animation: purifDarken 2.6s ease-in-out forwards;
+                    animation: purifDarken 1.75s ease-in-out forwards;
                 }
                 @keyframes purifDarken {
                     0% { opacity: 0; } 15% { opacity: 1; }
@@ -2656,7 +2656,7 @@
                         rgba(255,245,220,0) 100%);
                     filter: blur(6px);
                     transform-origin: top center;
-                    animation: purifFeixe 2.6s cubic-bezier(0.3,0,0.4,1) forwards;
+                    animation: purifFeixe 1.75s cubic-bezier(0.3,0,0.4,1) forwards;
                     mix-blend-mode: screen;
                 }
                 @keyframes purifFeixe {
@@ -2675,7 +2675,7 @@
                         rgba(255,235,180,0.7) 25%,
                         rgba(232,185,35,0.5) 50%,
                         rgba(232,185,35,0) 75%);
-                    animation: purifHalo 2.6s ease-out forwards;
+                    animation: purifHalo 1.75s ease-out forwards;
                     mix-blend-mode: screen;
                     pointer-events: none;
                 }
@@ -2692,7 +2692,7 @@
                     background: radial-gradient(circle, #fff5dc 0%, #e8b923 50%, rgba(232,185,35,0) 100%);
                     box-shadow: 0 0 8px 2px rgba(232,185,35,0.8);
                     pointer-events: none;
-                    animation: purifPart 2.2s ease-out forwards;
+                    animation: purifPart 1.45s ease-out forwards;
                     opacity: 0;
                 }
                 @keyframes purifPart {
@@ -2701,7 +2701,7 @@
                     100% { opacity: 0; transform: translate(var(--dx,0), var(--dy,-180px)) scale(0.6); }
                 }
                 img.purificacao-flash {
-                    animation: purifFlash 2.4s ease-out forwards;
+                    animation: purifFlash 1.6s ease-out forwards;
                 }
                 @keyframes purifFlash {
                     0% { filter: brightness(1); }
@@ -2713,6 +2713,120 @@
             `;
             document.head.appendChild(style);
         }
+    }
+
+    // =============================================================
+    // v324 — desmanche integrado (antes era hook do polimento.js)
+    // -------------------------------------------------------------
+    // O sprite se desfaz nos últimos ~600ms da purificação, dentro
+    // da própria função dona do efeito: nenhum wrapper por cima,
+    // nenhum timer somado depois, nenhum observador de overlay.
+    // Token reaproveitado (próximo inimigo/coop) volta a aparecer
+    // na hora; rede de segurança de 25s nunca deixa invisível.
+    // =============================================================
+    function _purifCssDesmanche() {
+        if (document.getElementById('purificacao-desmanche-css')) return;
+        const style = document.createElement('style');
+        style.id = 'purificacao-desmanche-css';
+        style.textContent =
+            '.purificacao-desmanchando{transition:opacity .55s ease,filter .55s ease!important;' +
+            'opacity:0!important;filter:blur(7px) brightness(1.9) saturate(.4)!important;' +
+            'pointer-events:none!important}' +
+            '.purificacao-particula-dourada{position:absolute;border-radius:50%;pointer-events:none;' +
+            'z-index:400;box-shadow:0 0 8px 2px rgba(255,214,110,.85)}';
+        document.head.appendChild(style);
+    }
+    function _purifRestaurarToken(token, manter) {
+        if (!token) return;
+        token.classList.remove('purificacao-desmanchando');
+        if (!manter) delete token._purifDesmanchado;
+        if (token._purifObs) { try { token._purifObs.disconnect(); } catch (e) {} token._purifObs = null; }
+        if (token._purifTimer) { clearTimeout(token._purifTimer); token._purifTimer = null; }
+    }
+    function _purifVigiarReuso(token) {
+        const left0 = parseFloat(token.style.left) || 0;
+        const top0 = parseFloat(token.style.top) || 0;
+        const img0 = token.querySelector('img');
+        const src0 = img0 ? img0.getAttribute('src') : null;
+        const hp0El = token.querySelector('.hp-bar');
+        const hp0 = hp0El ? parseFloat(hp0El.style.width) : NaN;
+        const obs = new MutationObserver(() => {
+            try {
+                if (!token.isConnected) { _purifRestaurarToken(token); return; }
+                const img = token.querySelector('img');
+                const src = img ? img.getAttribute('src') : null;
+                const hp = token.querySelector('.hp-bar');
+                const hpW = hp ? parseFloat(hp.style.width) : NaN;
+                if (Math.abs((parseFloat(token.style.left) || 0) - left0) > 2 ||
+                    Math.abs((parseFloat(token.style.top) || 0) - top0) > 2 ||
+                    src !== src0 ||
+                    (!isNaN(hpW) && hpW > Math.max(0, isNaN(hp0) ? 0 : hp0) + 1)) {
+                    _purifRestaurarToken(token);
+                }
+            } catch (e) { _purifRestaurarToken(token); }
+        });
+        obs.observe(token, { attributes: true, attributeFilter: ['style', 'src'], subtree: true });
+        token._purifObs = obs;
+        token._purifTimer = setTimeout(() => _purifRestaurarToken(token, true), 25000);
+    }
+    function _purifParticulasDouradas(token) {
+        const board = token.closest('#board, #tutorialBoard') || token.parentElement;
+        if (!board) return;
+        const tr = token.getBoundingClientRect(), br = board.getBoundingClientRect();
+        if (!tr.width || !br.width) return;
+        const leve = typeof window.modoLeveAtivo === 'function' && window.modoLeveAtivo();
+        const area = (tr.width * tr.height) / (60 * 60);
+        const qtd = Math.round((leve ? 12 : 26) * Math.max(1, Math.min(1.6, area)));
+        const cores = ['#ffd66e', '#fff3c4', '#e8b923', '#ffffff', '#b8e6c9'];
+        for (let i = 0; i < qtd; i++) {
+            const el = document.createElement('div');
+            el.className = 'purificacao-particula-dourada';
+            const tam = 3 + Math.random() * (leve ? 4 : 6);
+            el.style.width = tam + 'px'; el.style.height = tam + 'px';
+            el.style.left = (tr.left - br.left + Math.random() * tr.width) + 'px';
+            el.style.top = (tr.top - br.top + Math.random() * tr.height) + 'px';
+            el.style.background = cores[i % cores.length];
+            board.appendChild(el);
+            const dur = (leve ? 400 : 550) + Math.random() * 250;
+            try {
+                const anim = el.animate([
+                    { transform: 'translate(0,0) scale(1)', opacity: 1 },
+                    { transform: 'translate(' + ((Math.random() - 0.5) * 90) + 'px,' +
+                        (-40 - Math.random() * 110) + 'px) scale(.2)', opacity: 0 }
+                ], { duration: dur, easing: 'cubic-bezier(.2,.7,.3,1)', delay: Math.random() * 180 });
+                anim.onfinish = () => el.remove();
+            } catch (e) { setTimeout(() => el.remove(), dur); }
+        }
+    }
+    function _purifDesmancharMortos() {
+        try {
+            _purifCssDesmanche();
+            const raid = Array.prototype.slice.call(
+                document.querySelectorAll('#board .raid-boss-token'));
+            let alvos = raid.filter(t => {
+                const hp = t.querySelector('.hp-bar');
+                const w = hp ? parseFloat(hp.style.width) : NaN;
+                return isNaN(w) || w <= 0;
+            });
+            if (!alvos.length && !raid.length) {
+                const tok = document.getElementById('tokenBoss');
+                if (tok) alvos = [tok];
+            }
+            alvos.forEach(token => {
+                if (!token.isConnected || token._purifDesmanchado) return;
+                token._purifDesmanchado = true;
+                if (token.classList.contains('raid-boss-token') &&
+                    token.style.display === 'none') token.style.display = '';
+                _purifParticulasDouradas(token);
+                token.classList.add('purificacao-desmanchando');
+                _purifVigiarReuso(token);
+            });
+        } catch (e) { /* visual: nunca trava a transição */ }
+    }
+    function _purifAgendarDesmanche(duration) {
+        const leve = typeof window.modoLeveAtivo === 'function' && window.modoLeveAtivo();
+        const janela = leve ? 450 : 600;
+        setTimeout(_purifDesmancharMortos, Math.max(0, duration - janela));
     }
 
     // =============================================================
@@ -2732,11 +2846,12 @@
             if (typeof playSfx === 'function') {
                 try { playSfx('purificacao'); } catch (e) {}
             }
+            _purifAgendarDesmanche(650);
 
             setTimeout(() => {
                 if (overlay.parentNode) overlay.parentNode.removeChild(overlay);
                 resolve();
-            }, 800);
+            }, 650);
         });
     }
 
@@ -2748,12 +2863,14 @@
             const board = document.getElementById('board');
             if (!board) { resolve(); return; }
 
-            const duration = isFinalBoss ? 3200 : 2600;
+            const duration = isFinalBoss ? 2150 : 1750; // v324: era 3200/2600 (pausa em série)
 
             // Som
             if (typeof playSfx === 'function') {
                 try { playSfx('purificacao'); } catch (e) {}
             }
+
+            _purifAgendarDesmanche(duration);
 
             // Overlay
             const overlay = document.createElement('div');
@@ -2764,6 +2881,7 @@
             // Darken
             const darken = document.createElement('div');
             darken.className = 'purificacao-darken';
+            darken.style.animationDuration = duration + 'ms';
             overlay.appendChild(darken);
 
             // Posição (do tile do boss)
@@ -2777,6 +2895,7 @@
             feixe.style.left = bossCenterX + 'px';
             feixe.style.width = feixeWidth + 'px';
             feixe.style.height = '100%';
+            feixe.style.animationDuration = duration + 'ms';
             overlay.appendChild(feixe);
 
             // Halo
@@ -2800,8 +2919,8 @@
                 particle.style.top = (tileY * s + s / 2 + 8 + offsetY) + 'px';
                 particle.style.setProperty('--dx', driftX + 'px');
                 particle.style.setProperty('--dy', driftY + 'px');
-                particle.style.animationDelay = (Math.random() * 0.5) + 's';
-                particle.style.animationDuration = (1.8 + Math.random() * 0.6) + 's';
+                particle.style.animationDelay = (Math.random() * 0.35) + 's';
+                particle.style.animationDuration = (1.15 + Math.random() * 0.35) + 's';
                 overlay.appendChild(particle);
             }
 
@@ -2822,21 +2941,35 @@
     // -------------------------------------------------------------
     // Isso garante que nenhum wrapper antigo (V16.x/V17.x) interfira.
     // =============================================================
-    window.showPurificacao = async function(bossType, tileX, tileY, isFinalBoss) {
+    window.showPurificacao = function(bossType, tileX, tileY, isFinalBoss) {
         // Guard: fora do modo história
-        if (!window._storyMode) return;
+        if (!window._storyMode) return Promise.resolve();
 
-        // Guard: já tem uma animação rodando? Evita duplicata
-        if (document.getElementById('purificacaoOverlay')) {
-            return;
-        }
+        // v324: chamada duplicada enquanto uma purificação roda
+        // devolve a MESMA promessa (antes: retornava na hora e o
+        // segundo caminho seguia sem esperar; o dedupe vivia num
+        // wrapper do polimento que empilhava com o reinstalador
+        // das conquistas a cada 2s).
+        if (window._purificacaoEmAndamento) return window._purificacaoEmAndamento;
+        if (document.getElementById('purificacaoOverlay')) return Promise.resolve();
 
-        // Toggle: pular animações
-        if (typeof STORY_SETTINGS !== 'undefined' && STORY_SETTINGS.skipBravelyAnimations) {
-            return purificacaoCurta();
-        }
-
-        return purificacaoCompleta(bossType, tileX, tileY, isFinalBoss);
+        const curta = typeof STORY_SETTINGS !== 'undefined' &&
+            STORY_SETTINGS.skipBravelyAnimations;
+        const promessa = (curta ? purificacaoCurta()
+            : purificacaoCompleta(bossType, tileX, tileY, isFinalBoss)
+        ).then(() => {
+            if (window._purificacaoEmAndamento === promessa) {
+                window._purificacaoEmAndamento = null;
+            }
+            // Fim de evento/coop: o motor dorme 1.500ms de tela
+            // vazia logo após; o corte (polimento) reduz para 400.
+            if (isFinalBoss && (window._eventoAtivo || window._coopMode) &&
+                typeof window._armarCortePausaEvento === 'function') {
+                window._armarCortePausaEvento();
+            }
+        });
+        window._purificacaoEmAndamento = promessa;
+        return promessa;
     };
 
     // =============================================================

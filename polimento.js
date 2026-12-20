@@ -1,5 +1,11 @@
 /* =================================================================
  * polimento.js — polimentos visuais e de som (camada por cima, ARQUIVO ÚNICO)
+ * v324: purificação saiu daqui — duração comprimida (1750/2150ms)
+ * e desmanche integrados no dono (historia-combate.js), sem
+ * wrapper sobre showPurificacao empilhando com o reinstalador
+ * das conquistas. Aqui restam o corte da pausa de evento
+ * (armado pela raiz), o desmanche do PvP inline e o do
+ * parceiro do coop, que não passam por showPurificacao.
  * v320: 'up' saiu daqui e mora no assets.js (biblioteca nativa:
  * A_SFX + sfx.up + hook do Ritual + silêncio do 'win' interno).
  * Este arquivo não instala mais o hook de upgrade.
@@ -69,9 +75,9 @@
  *    desmancha em partículas douradas e some ANTES da tela de
  *    vitória / do próximo inimigo, em vez de ficar parado no
  *    tabuleiro ou reaparecer entre o flash e o desmanche.
- *    Envolve showPurificacao (solo, eventos, raid,
- *    torre, coop — todos aguardam essa função) e observa o overlay
- *    inline do PvP. Só visual: nenhum estado, dano, save ou retrato
+ *    Solo/eventos/raid/torre/coop desmancham na raiz
+ *    (historia-combate.js, v324); aqui só o overlay inline do
+ *    PvP e o token morto no lado do parceiro do coop. Só visual: nenhum estado, dano, save ou retrato
  *    de sala é tocado — coop/PvP não dessincronizam.
  *    Token reaproveitado para o próximo inimigo é restaurado na
  *    hora (mudou posição, sprite ou HP => volta a aparecer), para
@@ -361,41 +367,19 @@
         window.setTimeout = wrapped;
     }
     instalarCortePausaEvento();
+    // v324: quem arma é a raiz da purificação ao terminar a final
+    // de evento/coop (antes era o finally do wrapper daqui).
+    window._armarCortePausaEvento = function () {
+        instalarCortePausaEvento();
+        _pausaEventoPendenteAte = Date.now() + 250;
+    };
 
-    // --- v315 A: desmanche sobreposto ao fim da purificação ---
-    // Antes o desmanche (650ms) só começava DEPOIS da purificação
-    // (2.600/3.200ms), somando na transição, e o sprite reaparecia
-    // entre o flash e as partículas. Agora ele começa nos últimos
-    // 650ms da purificação (450ms no modo leve), quando o flash já
-    // está apagando: a classe de desmanche (opacity:0) já está no
-    // token quando o flash sai, então nada reaparece.
-    // O relógio começa quando o overlay da purificação APARECE,
-    // não na chamada: a purificação pode ficar na fila esperando
-    // o GIF do Poder Ancestral, e agendar pela chamada desmancharia
-    // cedo demais. Sem overlay (guard, erro de board), cai no
-    // comportamento antigo: desmancha logo após a purificação.
-    var _purifContexto = null;
+    // v324: sem hook em showPurificacao. O desmanche de
+    // solo/eventos/raid/torre/coop mora na raiz
+    // (historia-combate.js) e termina junto da purificação.
+    var _ultimaPurificacao = 0;
     function duracaoDesmanche() { return modoLeve() ? 450 : DUR; }
-    function duracaoPurificacao(ctx) {
-        try {
-            if (window._storyMode &&
-                typeof STORY_SETTINGS !== 'undefined' &&
-                STORY_SETTINGS.skipBravelyAnimations) return 800; // versão curta
-        } catch (e) {}
-        return ctx.final ? 3200 : 2600;
-    }
-    function iniciarDesmanche(ctx) {
-        if (!ctx.desmanche) {
-            ctx.desmanche = Promise.all(tokensDoInimigo().map(dissolver));
-        }
-        return ctx.desmanche;
-    }
-    function agendarDesmancheSobreposto(ctx, duracao) {
-        if (ctx.agendado || ctx.desmanche) return;
-        ctx.agendado = true;
-        var atraso = Math.max(0, duracao - duracaoDesmanche());
-        ctx.timer = setTimeout(function () { iniciarDesmanche(ctx); }, atraso);
-    }
+    function duracaoPurificacao(ctx) { return ctx && ctx.final ? 2150 : 1750; } // v324 raiz
     function overlayPurificacaoDe(no) {
         if (!no || !no.classList) return null;
         if (no.classList.contains('purificacao-overlay')) return no;
@@ -433,98 +417,22 @@
         }, Math.max(0, 2800 - duracaoDesmanche()));
     }
 
-    // --- caminho principal: solo, eventos, raid, torre, coop ---
-    // Todos aguardam showPurificacao antes da vitória/próximo inimigo.
-    var _ultimaPurificacao = 0;
-    var _purifEmAndamento = null; // promessa da purificação atual
-    function instalarHook() {
-        var atual = window.showPurificacao;
-        if (typeof atual !== 'function' || atual._v312Hook) return;
-        var original = atual;
-        var wrapped = function () {
-            // v311: chamada duplicada enquanto uma purificação roda
-            // (morte disparada por mais de um caminho) devolve a MESMA
-            // promessa — não enfileira outra purificação nem outro
-            // desmanche. Era isso que arrastava a transição nos
-            // Selados e repetia as partículas. Purificação seguinte,
-            // depois que esta termina, roda normal.
-            if (_purifEmAndamento) return _purifEmAndamento;
-            var self = this, args = arguments;
-            var ctx = {
-                final: !!args[3],
-                evento: !!window._eventoAtivo,
-                overlayVisto: false,
-                agendado: false,
-                desmanche: null,
-                timer: null
-            };
-            _purifContexto = ctx;
-            _ultimaPurificacao = Date.now();
-            _purifEmAndamento = (async function () {
-                try {
-                    var r = await original.apply(self, args);
-                    _ultimaPurificacao = Date.now();
-                    if (!ctx.agendado && !ctx.desmanche) {
-                        // Sem overlay (guard/board): comportamento
-                        // antigo, desmancha logo após a purificação.
-                        iniciarDesmanche(ctx);
-                        if (ctx.evento) {
-                            await Promise.race([ctx.desmanche,
-                                new Promise(function (res) { setTimeout(res, 250); })]);
-                        } else {
-                            await ctx.desmanche;
-                        }
-                    } else if (!ctx.evento) {
-                        // Sobreposto: termina junto da purificação;
-                        // aguardar aqui não soma tempo (só garante
-                        // que o token sumiu antes do próximo inimigo).
-                        await iniciarDesmanche(ctx);
-                    }
-                    // Evento com overlay: o desmanche já rodou dentro
-                    // da purificação — nada a aguardar, e a pausa de
-                    // 1.500ms do motor vira 400ms (corte acima).
-                    return r;
-                } finally {
-                    if (_purifContexto === ctx) _purifContexto = null;
-                    if (ctx.final && (ctx.evento || window._eventoAtivo)) {
-                        _pausaEventoPendenteAte = Date.now() + 250;
-                    }
-                    _ultimaPurificacao = Date.now();
-                    _purifEmAndamento = null;
-                }
-            })();
-            return _purifEmAndamento;
-        };
-        wrapped._v312Hook = true;
-        window.showPurificacao = wrapped;
-    }
-    instalarHook();
-    // outras camadas podem re-envolver showPurificacao depois; o
-    // vigia reinstala por cima sem empilhar (marca _v312Hook).
-    setInterval(function () {
-        instalarHook();
-        instalarCortePausaEvento();
-    }, 2000);
-
     // --- PvP: purificação inline (overlay próprio, sem showPurificacao) ---
     // O perdedor (token mais perto do centro do overlay) desmancha
     // nos últimos 650ms do overlay; a saída dele é só rede de
     // segurança se o agendamento não tiver rodado.
     var _obsPvP = new MutationObserver(function (muts) {
         try {
-            // v315 A: overlay da purificação apareceu -> agenda o
-            // desmanche para os últimos 650ms dele. Overlay sem
-            // hook em andamento é o inline do PvP (2.800ms).
+            // Overlay inline do PvP (2.800ms): perdedor desmancha
+            // nos últimos 650ms. Overlay da purificação comum
+            // (raiz) já desmancha sozinho — não tocar.
             for (var a = 0; a < muts.length; a++) {
                 var adicionados = muts[a].addedNodes || [];
                 for (var b = 0; b < adicionados.length; b++) {
                     var overlay = overlayPurificacaoDe(adicionados[b]);
                     if (!overlay) continue;
-                    if (_purifContexto && !_purifContexto.overlayVisto) {
-                        _purifContexto.overlayVisto = true;
-                        agendarDesmancheSobreposto(
-                            _purifContexto, duracaoPurificacao(_purifContexto));
-                    } else if (!_purifEmAndamento) {
+                    _ultimaPurificacao = Date.now();
+                    if (window._pvpMode && !window._purificacaoEmAndamento) {
                         agendarDesmanchePvP(overlay);
                     }
                 }
@@ -543,7 +451,7 @@
                         setTimeout(function () {
                             tok._v312DeadAgendado = false;
                             if (!tok.isConnected || !tok.classList.contains('dead')) return;
-                            if (_purifEmAndamento) return; // hook principal cuida
+                            if (window._purificacaoEmAndamento) return; // raiz cuida
                             if (Date.now() - _ultimaPurificacao < 5000) return;
                             if (document.querySelector('#board .purificacao-overlay')) return;
                             dissolver(tok);
@@ -551,7 +459,8 @@
                     })(alvo);
                 }
             }
-            if (_purifEmAndamento) return; // caminho principal já cuida
+            if (window._purificacaoEmAndamento) return; // raiz já cuida
+            if (!window._pvpMode) return; // saída de overlay comum: raiz cuidou
             if (Date.now() - _ultimaPurificacao < 5000) return;
             for (var i = 0; i < muts.length; i++) {
                 var removidos = muts[i].removedNodes;
