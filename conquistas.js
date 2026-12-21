@@ -1068,6 +1068,7 @@
             try { checkAchievements(); } catch(e) {}
             return r;
         };
+        try { Object.assign(window.saveStoryProgress, inner); } catch(e) {}
         window.saveStoryProgress._conquistasHook = true;
     }
     _installSaveHook();
@@ -1089,6 +1090,7 @@
             }
             return r;
         };
+        try { Object.assign(window.loadStoryProgressByName, inner); } catch(e) {}
         window.loadStoryProgressByName._conquistasHook = true;
     }
     _installLoadHook();
@@ -1133,7 +1135,7 @@
             return inner.apply(this, arguments);
         };
         wrapped._conqHooked = true;
-        const _prev = cur; if (_prev && _prev._conqHooked) wrapped._conqHooked = true; if (_prev && _prev._fixAnhangaHooked) wrapped._fixAnhangaHooked = true; window.handleStoryBossDefeat = wrapped;
+        try { Object.assign(wrapped, cur); } catch(e) {} /* v326: preserva TODAS as flags */ window.handleStoryBossDefeat = wrapped;
     }
     _hookBossDefeat();
 
@@ -1159,7 +1161,7 @@
             return inner.apply(this, arguments);
         };
         wrapped._conqHooked = true;
-        const _prev = cur; if (_prev && _prev._conqHooked) wrapped._conqHooked = true; if (_prev && _prev._fixAnhangaHooked) wrapped._fixAnhangaHooked = true; window.applyDmg = wrapped;
+        try { Object.assign(wrapped, cur); } catch(e) {} /* v326: preserva TODAS as flags */ window.applyDmg = wrapped;
     }
     _hookApplyDmg();
 
@@ -1214,7 +1216,7 @@
         };
         wrapped._conqHooked = true;
         wrapped._v121Conq = true;
-        if (cur && cur._fixAnhangaHooked) wrapped._fixAnhangaHooked = true;
+        try { Object.assign(wrapped, cur); } catch(e) {} wrapped._conqHooked = true; wrapped._v121Conq = true;
         window.executeAction = wrapped;
     }
     _hookExecuteAction();
@@ -1234,6 +1236,7 @@
                 } catch(e) {}
                 return r;
             };
+            try { Object.assign(window.ascendHero, inner); } catch(e) {}
             window.ascendHero._conqHooked = true;
         }
         const curR = window.rerollStat11;
@@ -1249,6 +1252,7 @@
                 } catch(e) {}
                 return r;
             };
+            try { Object.assign(window.rerollStat11, inner); } catch(e) {}
             window.rerollStat11._conqHooked = true;
         }
     }
@@ -1271,7 +1275,7 @@
             return r;
         };
         wrapped._conqHooked = true;
-        const _prev = cur; if (_prev && _prev._conqHooked) wrapped._conqHooked = true; if (_prev && _prev._fixAnhangaHooked) wrapped._fixAnhangaHooked = true; window.gastarChave = wrapped;
+        try { Object.assign(wrapped, cur); } catch(e) {} /* v326: preserva TODAS as flags */ window.gastarChave = wrapped;
     }
     _hookChaves();
 
@@ -1291,7 +1295,7 @@
             return inner.apply(this, arguments);
         };
         wrapped._conqHooked = true;
-        const _prev = cur; if (_prev && _prev._conqHooked) wrapped._conqHooked = true; if (_prev && _prev._fixAnhangaHooked) wrapped._fixAnhangaHooked = true; window.quebrarItem = wrapped;
+        try { Object.assign(wrapped, cur); } catch(e) {} /* v326: preserva TODAS as flags */ window.quebrarItem = wrapped;
     }
     _hookQuebrarItem();
 
@@ -1312,7 +1316,7 @@
             return r;
         };
         wrapped._conqHooked = true;
-        const _prev = cur; if (_prev && _prev._conqHooked) wrapped._conqHooked = true; if (_prev && _prev._fixAnhangaHooked) wrapped._fixAnhangaHooked = true; window.comprarEventoItem = wrapped;
+        try { Object.assign(wrapped, cur); } catch(e) {} /* v326: preserva TODAS as flags */ window.comprarEventoItem = wrapped;
     }
     _hookComprarEvento();
 
@@ -1343,7 +1347,7 @@
             return inner.apply(this, arguments);
         };
         wrapped._conqHooked = true;
-        const _prev = cur; if (_prev && _prev._conqHooked) wrapped._conqHooked = true; if (_prev && _prev._fixAnhangaHooked) wrapped._fixAnhangaHooked = true; window.finishStoryPhase = wrapped;
+        try { Object.assign(wrapped, cur); } catch(e) {} /* v326: preserva TODAS as flags */ window.finishStoryPhase = wrapped;
     }
     _hookFinishPhase();
 
@@ -1369,7 +1373,7 @@
             return inner.apply(this, arguments);
         };
         wrapped._conqHooked = true;
-        const _prev = cur; if (_prev && _prev._conqHooked) wrapped._conqHooked = true; if (_prev && _prev._fixAnhangaHooked) wrapped._fixAnhangaHooked = true; window.initStoryBattle = wrapped;
+        try { Object.assign(wrapped, cur); } catch(e) {} /* v326: preserva TODAS as flags */ window.initStoryBattle = wrapped;
     }
     _hookInitBattle();
 
@@ -1393,7 +1397,7 @@
             }
         };
         wrapped._conqHooked = true;
-        const _prev = cur; if (_prev && _prev._conqHooked) wrapped._conqHooked = true; if (_prev && _prev._fixAnhangaHooked) wrapped._fixAnhangaHooked = true; window.limparCorrupcao = wrapped;
+        try { Object.assign(wrapped, cur); } catch(e) {} /* v326: preserva TODAS as flags */ window.limparCorrupcao = wrapped;
     }
     _hookLimparCorrupcao();
 
@@ -1424,7 +1428,7 @@
             return inner.apply(this, arguments);
         };
         wrapped._conqHooked = true;
-        const _prev = cur; if (_prev && _prev._conqHooked) wrapped._conqHooked = true; if (_prev && _prev._fixAnhangaHooked) wrapped._fixAnhangaHooked = true; window.addLog = wrapped;
+        try { Object.assign(wrapped, cur); } catch(e) {} /* v326: preserva TODAS as flags */ window.addLog = wrapped;
     }
     _hookAddLog();
 
@@ -1440,6 +1444,7 @@
                 }
                 return inner.apply(this, arguments);
             };
+            try { Object.assign(window.pvpFinalizar, inner); } catch(e) {}
             window.pvpFinalizar._conqHooked = true;
         }
         const coop = window.coopFinalizar;
@@ -1455,6 +1460,7 @@
                 }
                 return inner.apply(this, arguments);
             };
+            try { Object.assign(window.coopFinalizar, inner); } catch(e) {}
             window.coopFinalizar._conqHooked = true;
         }
     }
@@ -2179,16 +2185,22 @@
     // Hook no _abrirTelaPerfilV3
     function _installPerfilHook() {
         const cur = window._abrirTelaPerfilV3;
-        if (typeof cur !== 'function') { _hookRetry('_abrirTelaPerfilV3', _installPerfilHook); return; }
+        if (typeof cur !== 'function') return; // o intervalo de 2s tenta de novo
         if (cur._conqHooked) return;
         const inner = cur;
-        window._abrirTelaPerfilV3 = function() {
+        const wrapped = function() {
             const r = inner.apply(this, arguments);
             setTimeout(_injetarBotaoConquistas, 100);
             setTimeout(_injetarBotaoConquistas, 300);
             return r;
         };
-        window._abrirTelaPerfilV3._conqHooked = true;
+        // v326: preserva TODAS as flags (inclusive _conqTitHooked do
+        // seletor de titulos). Sem isso, o hook de titulos envolvia por
+        // cima sem a flag _conqHooked e este reinstalador empilhava uma
+        // camada nova a cada 2s, para sempre.
+        try { Object.assign(wrapped, inner); } catch(e) {}
+        wrapped._conqHooked = true;
+        window._abrirTelaPerfilV3 = wrapped;
     }
     _installPerfilHook();
     setInterval(_installPerfilHook, 2000);
@@ -2235,16 +2247,20 @@
 
     function _installPerfilTitulosHook() {
         const cur = window._abrirTelaPerfilV3;
-        if (typeof cur !== 'function') { _hookRetry('_abrirTelaPerfilV3', _installPerfilTitulosHook); return; }
+        if (typeof cur !== 'function') { setTimeout(_installPerfilTitulosHook, 1000); return; }
         if (cur._conqTitHooked) return;
         const inner = cur;
-        window._abrirTelaPerfilV3 = function() {
+        const wrapped = function() {
             const r = inner.apply(this, arguments);
             setTimeout(_injetarSeletorTitulos, 150);
             setTimeout(_injetarSeletorTitulos, 350);
             return r;
         };
-        window._abrirTelaPerfilV3._conqTitHooked = true;
+        // v326: idem — sem preservar _conqHooked, o reinstalador do
+        // perfil (2s) nao reconhecia o topo e empilhava camada nova.
+        try { Object.assign(wrapped, inner); } catch(e) {}
+        wrapped._conqTitHooked = true;
+        window._abrirTelaPerfilV3 = wrapped;
     }
     _installPerfilTitulosHook();
 
@@ -2494,7 +2510,7 @@
         }
 
         if (STORY_PROGRESS.achievementStats.anhangáKilledBy.includes(cls)) {
-            console.log(`[fix-anhanga] (${origem}) ${cls} já está registrado — pulando`);
+            if (window._anhangaJaLogado !== cls) { window._anhangaJaLogado = cls; console.log(`[fix-anhanga] (${origem}) ${cls} já está registrado — pulando`); }
             // Limpa o pendente mesmo assim
             window._anhangaKillerPending = null;
             return false;
@@ -2543,8 +2559,8 @@
             return inner.apply(this, arguments);
         };
         wrapped._fixAnhangaHooked = true;
-        const _prev = cur; if (_prev && _prev._conqHooked) wrapped._conqHooked = true; if (_prev && _prev._fixAnhangaHooked) wrapped._fixAnhangaHooked = true; window.applyDmg = wrapped;
-        console.log('[fix-anhanga] ✅ Hook 1: applyDmg');
+        try { Object.assign(wrapped, cur); } catch(e) {} /* v326: preserva TODAS as flags */ window.applyDmg = wrapped;
+        if (!window._fixAnhangaLog1) { window._fixAnhangaLog1 = true; console.log('[fix-anhanga] ✅ Hook 1: applyDmg'); }
     }
     _hookApplyDmg();
 
@@ -2568,8 +2584,8 @@
             return inner.apply(this, arguments);
         };
         wrapped._fixAnhangaHooked = true;
-        const _prev = cur; if (_prev && _prev._conqHooked) wrapped._conqHooked = true; if (_prev && _prev._fixAnhangaHooked) wrapped._fixAnhangaHooked = true; window.showPurificacao = wrapped;
-        console.log('[fix-anhanga] ✅ Hook 2: showPurificacao');
+        try { Object.assign(wrapped, cur); } catch(e) {} /* v326: preserva TODAS as flags */ window.showPurificacao = wrapped;
+        if (!window._fixAnhangaLog2) { window._fixAnhangaLog2 = true; console.log('[fix-anhanga] ✅ Hook 2: showPurificacao'); }
     }
     _hookPurificacao();
 
@@ -2607,8 +2623,8 @@
             return r;
         };
         wrapped._fixAnhangaHooked = true;
-        const _prev = cur; if (_prev && _prev._conqHooked) wrapped._conqHooked = true; if (_prev && _prev._fixAnhangaHooked) wrapped._fixAnhangaHooked = true; window.finishStoryPhase = wrapped;
-        console.log('[fix-anhanga] ✅ Hook 3: finishStoryPhase');
+        try { Object.assign(wrapped, cur); } catch(e) {} /* v326: preserva TODAS as flags */ window.finishStoryPhase = wrapped;
+        if (!window._fixAnhangaLog3) { window._fixAnhangaLog3 = true; console.log('[fix-anhanga] ✅ Hook 3: finishStoryPhase'); }
     }
     _hookFinishPhase();
 
@@ -2662,8 +2678,8 @@
             return inner.apply(this, arguments);
         };
         wrapped._fixAnhangaHooked = true;
-        const _prev = cur; if (_prev && _prev._conqHooked) wrapped._conqHooked = true; if (_prev && _prev._fixAnhangaHooked) wrapped._fixAnhangaHooked = true; window.handleStoryBossDefeat = wrapped;
-        console.log('[fix-anhanga] ✅ Hook 4: handleStoryBossDefeat');
+        try { Object.assign(wrapped, cur); } catch(e) {} /* v326: preserva TODAS as flags */ window.handleStoryBossDefeat = wrapped;
+        if (!window._fixAnhangaLog4) { window._fixAnhangaLog4 = true; console.log('[fix-anhanga] ✅ Hook 4: handleStoryBossDefeat'); }
     }
     _hookHandleStoryBossDefeat();
 
@@ -2684,8 +2700,8 @@
             return inner.apply(this, arguments);
         };
         wrapped._fixAnhangaHooked = true;
-        const _prev = cur; if (_prev && _prev._conqHooked) wrapped._conqHooked = true; if (_prev && _prev._fixAnhangaHooked) wrapped._fixAnhangaHooked = true; window.executeAction = wrapped;
-        console.log('[fix-anhanga] ✅ Hook 5: executeAction (rastreia atacante)');
+        try { Object.assign(wrapped, cur); } catch(e) {} /* v326: preserva TODAS as flags */ window.executeAction = wrapped;
+        if (!window._fixAnhangaLog5) { window._fixAnhangaLog5 = true; console.log('[fix-anhanga] ✅ Hook 5: executeAction (rastreia atacante)'); }
     }
     _hookExecuteAction();
 

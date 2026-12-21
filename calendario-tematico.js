@@ -1726,17 +1726,24 @@
 
     function injetarVersaoPerfil() {
         injetarCSS();
-        document.querySelectorAll('.perfil-versao-v206').forEach(el => el.remove());
         const alvos = ['#storyScreen .profile-name', '#storyScreen .profile-leader-title'];
+        let alvo = null;
         for (const sel of alvos) {
             const el = document.querySelector(sel);
-            if (!el) continue;
-            const badge = document.createElement('span');
-            badge.className = 'perfil-versao-v206';
-            badge.textContent = versao();
-            el.appendChild(badge);
-            break;
+            if (el) { alvo = el; break; }
         }
+        const existentes = document.querySelectorAll('.perfil-versao-v206');
+        // v326: idempotente — selo ja no lugar certo e com o texto
+        // certo nao e removido/recriado a cada tick de 500ms.
+        if (alvo && existentes.length === 1
+            && existentes[0].parentNode === alvo
+            && existentes[0].textContent === versao()) return;
+        existentes.forEach(el => el.remove());
+        if (!alvo) return;
+        const badge = document.createElement('span');
+        badge.className = 'perfil-versao-v206';
+        badge.textContent = versao();
+        alvo.appendChild(badge);
     }
 
     function instalarHooksUI() {
@@ -1744,12 +1751,18 @@
         nomes.forEach(nome => {
             const orig = window[nome];
             if (typeof orig !== 'function' || orig._calHookV206) return;
-            window[nome] = function () {
+            const wrapped = function () {
                 const r = orig.apply(this, arguments);
                 setTimeout(() => { try { injetarBotao(); injetarVersaoPerfil(); } catch (e) {} }, 60);
                 return r;
             };
-            window[nome]._calHookV206 = true;
+            // v326: preserva TODAS as flags (_conqHooked, _conqTitHooked,
+            // _ajudaV2...). Sem isso, este instalador (500ms) e o do
+            // perfil/conquistas (2s) se envolviam um por cima do outro
+            // para sempre, empilhando camada a cada volta.
+            try { Object.assign(wrapped, orig); } catch (e) {}
+            wrapped._calHookV206 = true;
+            window[nome] = wrapped;
         });
     }
 
