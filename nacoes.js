@@ -1767,6 +1767,19 @@
                     <div style="text-align:center;margin-top:10px;font-size:.8rem;color:#8a7a52;font-style:italic;">
                         🔄 Reseta toda segunda-feira. Progresso expira em ${_diasRestantes()}
                     </div>
+                    <div class="nacao-diff-selector" style="margin-top:16px;margin-bottom:0;">
+                        <div class="nacao-diff-label">DIFICULDADE</div>
+                        <div class="nacao-diff-buttons">${['normal','dificil','pesadelo'].map(d => `
+                            <button class="nacao-diff-btn ${d===diff?'active':''}"
+                                    style="--diff-cor:${window.DIFF_COR?.[d] || '#c9a227'};"
+                                    onclick="window._nacaoSelDiff('${d}')">
+                                ${window.DIFF_LABEL?.[d] || d}
+                            </button>`).join('')}</div>
+                        <div class="nacao-diff-info">Custo por fase: <b>${CONFIG.custoEntrada[diff]} 💰</b></div>
+                    </div>
+                    <div style="text-align:center;">
+                        <button class="nacao-loja-topo-btn" onclick="window.renderLojaNacoes()">🛒 LOJA DAS NAÇÕES (${essencias})</button>
+                    </div>
                 </div>
 
                 <div class="nacao-lore-box">
@@ -1792,7 +1805,6 @@
                 </div>
 
                 <div class="story-footer">
-                    <button class="story-back-btn" onclick="window.renderLojaNacoes()">🛒 LOJA DAS NAÇÕES</button>
                     <button class="story-back-btn" onclick="window.renderEventosHubScreen()">← EVENTOS</button>
                     <button class="story-back-btn" onclick="renderAldeiaScreen()">← ALDEIA</button>
                 </div>
@@ -1851,13 +1863,6 @@
             `;
         });
 
-        const diffsHTML = ['normal','dificil','pesadelo'].map(d => `
-            <button class="nacao-diff-btn ${d===diff?'active':''}"
-                    style="--diff-cor:${window.DIFF_COR?.[d] || '#c9a227'};"
-                    onclick="window._nacaoSelDiff('${d}')">
-                ${window.DIFF_LABEL?.[d] || d}
-            </button>
-        `).join('');
 
         screen.innerHTML = `
             <div class="story-container">
@@ -1867,12 +1872,6 @@
                     <div class="nacao-boss-descricao">${n.descricao}</div>
                 </div>
                 <div class="nacao-lore-box" style="font-size:.95rem;">${n.lore}</div>
-
-                <div class="nacao-diff-selector">
-                    <div class="nacao-diff-label">DIFICULDADE</div>
-                    <div class="nacao-diff-buttons">${diffsHTML}</div>
-                    <div class="nacao-diff-info">Custo: <b>${custo} 💰</b></div>
-                </div>
 
                 <div class="nacao-fases-grid">${cardsHTML}</div>
 
@@ -1893,7 +1892,12 @@
             STORY_PROGRESS.difficulty = d;
             if (typeof saveStoryProgress === 'function') saveStoryProgress();
         }
-        if (window._nacaoAtual) renderFasesNacao(window._nacaoAtual);
+        const _scr = document.getElementById('storyScreen');
+        if (window._nacaoAtual && _scr && _scr.querySelector('.nacao-fases-grid')) {
+            renderFasesNacao(window._nacaoAtual);
+        } else if (typeof window.renderSeteNacoesScreen === 'function') {
+            window.renderSeteNacoesScreen();
+        }
     };
 
     // ═══════════════════════════════════════════════════════════
@@ -2007,6 +2011,8 @@
             .nacao-diff-btn{ padding:8px 18px; background:linear-gradient(135deg,#2a1f10,#1a1208); color:#c8b787; border:2px solid rgba(201,162,39,.3); border-radius:6px; cursor:pointer; font-family:'Cinzel',serif; font-weight:700; font-size:.85rem; letter-spacing:1px; }
             .nacao-diff-btn.active{ background:linear-gradient(180deg,rgba(232,185,35,.15),transparent 50%),linear-gradient(135deg,#3d2d18,#2a1f10); border-color:var(--diff-cor,#c9a227); border-width:3px; color:#fff5dc; }
             .nacao-diff-info{ text-align:center; font-family:'EB Garamond',serif; font-size:.85rem; color:#b8a577; font-style:italic; }
+            .nacao-loja-topo-btn{ max-width:100%; box-sizing:border-box; margin-top:15px; padding:12px 24px; background:linear-gradient(180deg,rgba(232,185,35,.25),transparent 45%),linear-gradient(135deg,#6a4a1a,#3a2810); color:#fff5dc; border:2px solid #c9a227; border-radius:6px; cursor:pointer; font-family:'Cinzel',serif; font-weight:700; font-size:1rem; letter-spacing:1px; transition:all .2s; box-shadow:0 4px 15px rgba(0,0,0,.5),0 0 15px rgba(201,162,39,.35); }
+            .nacao-loja-topo-btn:hover{ transform:translateY(-2px); box-shadow:0 6px 20px rgba(0,0,0,.6),0 0 25px rgba(201,162,39,.55); }
             .nacao-fases-grid{ display:grid; grid-template-columns:repeat(auto-fit,minmax(240px,1fr)); gap:16px; margin-bottom:24px; }
             .nacao-fase-card{ background:linear-gradient(180deg,rgba(201,162,39,.04),transparent 40%),linear-gradient(180deg,rgba(42,31,16,.85),rgba(26,18,8,.85)); border:2px solid #3d2d18; border-radius:8px; padding:16px; display:flex; flex-direction:column; gap:10px; }
             .nacao-fase-card.completa{ border-color:#4a7040; }
@@ -4888,13 +4894,6 @@
             `;
         });
 
-        const diffsHTML = ['normal', 'dificil', 'pesadelo'].map(d => `
-            <button class="nacao-diff-btn ${d === diff ? 'active' : ''}"
-                    style="--diff-cor:${window.DIFF_COR?.[d] || '#c9a227'};"
-                    onclick="window._nacaoSelDiff('${d}')">
-                ${window.DIFF_LABEL?.[d] || d}
-            </button>
-        `).join('');
 
         // Restrição (V2.2)
         const selHero = (STORY_PROGRESS.selectedHeroes || ['Tupa'])[0];
@@ -4923,12 +4922,6 @@
                     ${restricaoHTML}
                 </div>
                 <div class="nacao-lore-box" style="font-size:.95rem;">${n.lore}</div>
-
-                <div class="nacao-diff-selector">
-                    <div class="nacao-diff-label">DIFICULDADE</div>
-                    <div class="nacao-diff-buttons">${diffsHTML}</div>
-                    <div class="nacao-diff-info">Custo: <b>${custo} 💰</b></div>
-                </div>
 
                 <div class="nacao-fases-grid">${cardsHTML}</div>
 

@@ -298,13 +298,29 @@
     function instalarHook(nome, fn) {
         const orig = window[nome];
         if (typeof orig !== 'function' || orig._aurasHookV206) return;
-        window[nome] = function () {
+        const wrapped = function () {
             const args = Array.prototype.slice.call(arguments);
             const r = orig.apply(this, args);
-            setTimeout(() => { try { fn.apply(null, args); } catch (e) {} }, 40);
+            // Uma aplicação pendente por função: se uma camada antiga das
+            // auras ficou na cadeia (skins/divinos apagaram a flag e o
+            // instalador reenvolveu 1x), as duas camadas agendam juntas e
+            // só a primeira roda — mata o 2x por render da auditoria v326.
+            const pend = window._aurasHookPendente || (window._aurasHookPendente = {});
+            if (!pend[nome]) {
+                pend[nome] = true;
+                setTimeout(() => {
+                    pend[nome] = false;
+                    try { fn.apply(null, args); } catch (e) {}
+                }, 40);
+            }
             return r;
         };
-        window[nome]._aurasHookV206 = true;
+        // Preserva as flags de quem já envolveu (skins/divinos): sem isso,
+        // o instalador não via a própria marca no topo, reenvolvia 1x e a
+        // aplicação rodava 2x por render para sempre (resíduo da auditoria v326).
+        try { Object.assign(wrapped, orig); } catch (e) {}
+        wrapped._aurasHookV206 = true;
+        window[nome] = wrapped;
     }
 
     function instalarHooks() {

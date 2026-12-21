@@ -594,7 +594,7 @@
             case 'nacoes': return [
                 { titulo: 'Sete Nações', alvos: [primeiro(['#storyScreen .nacao-card.hoje', '#storyScreen .nacao-card'])], texto: 'Cada nação tem <b>3 divindades</b>: vença a primeira, depois duas, depois as três. O card do dia fica aceso.' },
                 { titulo: 'Fragmentos e Essências', alvos: [primeiro(['#storyScreen .nacao-essencias-badge', '#storyScreen .nacao-progresso-fragmentos'])], texto: 'Vencer rende <b>Essências</b> e o <b>Fragmento</b> da nação. Os sete fragmentos despertam <b>Abya, o Filho das Sete</b>.' },
-                { titulo: 'Loja das Nações', alvos: [porOnclick('renderLojaNacoes')], texto: 'As Essências se gastam na <b>Loja das Nações</b>, aqui embaixo: armas e amuletos fortes que não caem nos atos.' }
+                { titulo: 'Loja das Nações', alvos: [porOnclick('renderLojaNacoes')], texto: 'As Essências se gastam na <b>Loja das Nações</b>, aqui em cima: armas e amuletos fortes que não caem nos atos.' }
             ];
             case 'lojaNacoes': return [
                 { titulo: 'Loja das Nações', alvos: [primeiro(['#storyScreen .story-shop-item', '#storyScreen .nacao-loja-item', '#storyScreen .story-container'])], texto: 'Troque <b>Essências</b> por equipamento. Confira o elemento do item: ele pode virar a batalha contra o boss certo.' }
