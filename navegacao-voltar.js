@@ -34,6 +34,7 @@
         nacoes:      { fn: 'renderSeteNacoesScreen',   titulo: /SETE NA/i },
         conquistas:  { fn: 'renderConquistasScreen',   titulo: /CONQUISTAS/i },
         perfil:      { fn: '_abrirTelaPerfilV3',       titulo: /PERFIL/i },
+        sobre:       { fn: '_abrirTelaSobreDarkwind',  titulo: /SOBRE/i },
         ajuda:       { fn: 'renderAjudaScreen',        titulo: /PERFIL E AJUDA/i },
         coop:        { fn: 'coopAbrirPainel',          titulo: /COOP/i },
         pvp:         { fn: 'pvpAbrirPainel',           titulo: /PVP/i },
@@ -44,6 +45,7 @@
     const PAI = {
         conquistas: 'perfil',
         ajuda: 'perfil',
+        sobre: 'perfil',
         perfil: 'aldeia',
         bestiario: 'aldeia',
         ritual: 'aldeia',
@@ -83,6 +85,7 @@
 
         // ordem importa: o mais específico primeiro
         if (/PERFIL E AJUDA/.test(titulo)) return 'ajuda';
+        if (/^SOBRE/.test(titulo.trim())) return 'sobre';
         if (/CONQUISTAS/.test(titulo)) return 'conquistas';
         if (/PERFIL/.test(titulo)) return 'perfil';
         if (/TESOURARIA/.test(titulo)) return 'tesouraria';

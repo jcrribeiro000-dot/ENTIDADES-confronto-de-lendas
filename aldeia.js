@@ -4007,9 +4007,132 @@
                         <p class="profile-section-desc">Acompanhe seu progresso e feitos lendários.</p>
                         <div class="profile-placeholder-box">🚧 Em desenvolvimento</div>
                     </div>
+
+                    <div class="profile-section-card">
+                        <h3 class="profile-section-title">🌑 SOBRE / DESENVOLVEDOR</h3>
+                        <p class="profile-section-desc">Darkwind Studios — quem faz o ENTIDADES, contato e como apoiar o projeto.</p>
+                        <div class="profile-btn-row">
+                            <button class="profile-action-btn" onclick="window._abrirTelaSobreDarkwind()">🌑 VER SOBRE</button>
+                        </div>
+                    </div>
                 </div>
             </div>
         `;
+    };
+
+    // ═══════════════════════════════════════════════════════════
+    // v328 — TELA SOBRE / DESENVOLVEDOR (Darkwind Studios)
+    // Amostra aprovada em 2026-12-22: banner da apresentação,
+    // cards sólidos, O Jogo / Quem Faz / Contato / Apoiar.
+    // Nome oficial: Darkwind (singular, como na arte).
+    // ═══════════════════════════════════════════════════════════
+    const _PIX_DARKWIND = '83b77a77-7431-4d0f-9e18-b5842f4aa1f9';
+
+    window._copiarChavePixDarkwind = function(btn) {
+        const done = () => {
+            if (btn) { const t = btn.textContent; btn.textContent = '✅ CHAVE COPIADA'; setTimeout(() => { btn.textContent = t; }, 2500); }
+            if (typeof showToast === 'function') showToast('💚 Pix copiado', 'Chave aleatória copiada. Obrigado pelo apoio!', '💚');
+        };
+        const fallback = () => {
+            try {
+                const ta = document.createElement('textarea');
+                ta.value = _PIX_DARKWIND;
+                ta.style.position = 'fixed'; ta.style.opacity = '0';
+                document.body.appendChild(ta);
+                ta.select();
+                document.execCommand('copy');
+                document.body.removeChild(ta);
+                done();
+            } catch (e) {
+                if (typeof showToast === 'function') showToast('⚠️ Não consegui copiar', 'Copie a chave manualmente da tela.', '⚠️');
+            }
+        };
+        if (navigator.clipboard && navigator.clipboard.writeText) {
+            navigator.clipboard.writeText(_PIX_DARKWIND).then(done).catch(fallback);
+        } else fallback();
+    };
+
+    window._abrirTelaSobreDarkwind = function() {
+        const screen = document.getElementById('storyScreen');
+        if (!screen) return;
+        const versao = (typeof window.getVersaoJogo === 'function') ? window.getVersaoJogo() : '';
+
+        if (!document.getElementById('sobreDarkwindCSS')) {
+            const s = document.createElement('style');
+            s.id = 'sobreDarkwindCSS';
+            s.textContent = `
+            .sobre-wrap{max-width:980px;margin:0 auto;box-sizing:border-box}
+            .sobre-banner{border:2px solid #6a5024;border-radius:12px;overflow:hidden;margin-bottom:20px;box-shadow:0 10px 30px rgba(0,0,0,.6);background:#120c06}
+            .sobre-banner img{display:block;width:100%;height:auto;max-height:340px;object-fit:cover;object-position:center}
+            .sobre-grid{display:grid;grid-template-columns:1fr 1fr;gap:20px}
+            .sobre-card{background:rgba(20,15,10,.92);border:1px solid #3d2d18;border-radius:10px;padding:20px;box-sizing:border-box;min-width:0}
+            .sobre-card h3{font-family:'Cinzel',serif;color:#e8b923;font-size:1rem;margin:0 0 10px 0;letter-spacing:1px;border-bottom:1px solid rgba(201,162,39,.2);padding-bottom:8px}
+            .sobre-card p{font-family:'EB Garamond',serif;color:#d8c9a3;font-size:1rem;line-height:1.5;margin:0 0 10px 0}
+            .sobre-card p:last-child{margin-bottom:0}
+            .sobre-btn{display:block;width:100%;box-sizing:border-box;text-align:center;text-decoration:none;padding:12px 15px;background:linear-gradient(135deg,#3d2d18,#2a1f10);border:1px solid #6a5024;color:#f0e2c0;border-radius:6px;font-family:'Cinzel',serif;font-weight:700;font-size:.9rem;cursor:pointer;transition:all .2s;margin-top:12px}
+            .sobre-btn:hover{border-color:#c9a227;color:#fff;transform:translateY(-2px)}
+            .sobre-btn-apoio{background:linear-gradient(135deg,#8a6a14,#5c4408);border-color:#e8b923;color:#fff3d6}
+            .sobre-pix-chave{font-family:monospace;font-size:.82rem;color:#ffe9a8;background:rgba(0,0,0,.45);border:1px dashed rgba(201,162,39,.45);border-radius:6px;padding:10px;word-break:break-all;text-align:center;margin-top:12px}
+            .sobre-creditos{text-align:center;font-family:'EB Garamond',serif;color:#8a7a52;font-style:italic;margin:22px 0 6px 0;line-height:1.5}
+            @media (max-width:700px){.sobre-grid{grid-template-columns:1fr}.sobre-banner img{max-height:420px}}
+            `;
+            document.head.appendChild(s);
+        }
+
+        screen.innerHTML = `
+            <div class="story-container">
+                <div class="sobre-wrap">
+                    <div style="position:relative; text-align:center; margin-bottom:24px;">
+                        <button class="story-back-btn" onclick="window._abrirTelaPerfilV3()" style="position:absolute; left:0; top:0;">← VOLTAR</button>
+                        <h1 class="story-title" style="margin-top:20px;">SOBRE</h1>
+                        ${versao ? `<div style="font-family:'Cinzel',serif;color:#8a7a52;letter-spacing:2px;">ENTIDADES · versão ${versao}</div>` : ''}
+                    </div>
+
+                    <div class="sobre-banner">
+                        <picture>
+                            <source media="(max-width:700px)" srcset="dev9.jpg">
+                            <img src="dev16.jpg" alt="Darkwind Studios">
+                        </picture>
+                    </div>
+
+                    <div class="sobre-grid">
+                        <div class="sobre-card">
+                            <h3>🌿 O JOGO</h3>
+                            <p><b>ENTIDADES: Confronto de Lendas</b> é um RPG tático de tiles com o folclore brasileiro: o caminho que você traça é o movimento e o ataque.</p>
+                            <p>Anhangá não é simplesmente o mal — é a consequência da negligência humana. Você não mata os guardiões: <b>purifica</b>, e cada entidade volta ao seu posto.</p>
+                            <p>O jogo nasceu de um tabuleiro físico, com tiles em MDF e miniaturas, e virou este mundo digital.</p>
+                        </div>
+
+                        <div class="sobre-card">
+                            <h3>🌑 QUEM FAZ</h3>
+                            <p><b>Darkwind Studios</b> é o nome que assina o jogo. Por trás dele, uma pessoa só: <b>Jonatan</b>.</p>
+                            <p>Sem equipe e sem empresa — um criador que construiu o ENTIDADES peça por peça, do tabuleiro de mesa ao jogo que você está jogando agora.</p>
+                        </div>
+
+                        <div class="sobre-card">
+                            <h3>✉️ CONTATO</h3>
+                            <p>Achou um bug, travou em alguma tela ou quer contar como foi sua primeira hora? Seu feedback é o que mais ajuda o jogo a crescer.</p>
+                            <a class="sobre-btn" href="https://github.com/jcrribeiro000-dot/ENTIDADES-confronto-de-lendas/issues" target="_blank" rel="noopener">✉️ ENVIAR FEEDBACK</a>
+                        </div>
+
+                        <div class="sobre-card">
+                            <h3>💚 APOIAR O PROJETO</h3>
+                            <p>O ENTIDADES é <b>gratuito e continua gratuito</b>. Se ele te divertiu e você quiser apoiar quem faz, qualquer valor via Pix ajuda a manter o projeto vivo.</p>
+                            <p>Apoio é voluntário e <b>nunca dá vantagem no jogo</b>.</p>
+                            <div class="sobre-pix-chave">${_PIX_DARKWIND}</div>
+                            <button class="sobre-btn sobre-btn-apoio" onclick="window._copiarChavePixDarkwind(this)">💚 COPIAR CHAVE PIX</button>
+                        </div>
+                    </div>
+
+                    <div class="sobre-creditos">
+                        Darkwind Studios · ENTIDADES: Confronto de Lendas<br>
+                        Sprites autorais, criados com ajuda de IAs · Sons de bibliotecas gratuitas
+                    </div>
+                </div>
+            </div>
+        `;
+        screen.scrollTop = 0;
+        window.scrollTo(0, 0);
     };
 
     // ═══════════════════════════════════════════════════════════

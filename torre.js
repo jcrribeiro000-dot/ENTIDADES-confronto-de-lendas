@@ -81,8 +81,14 @@
         'Mãe-do-Ouro':       { nome: 'Mãe-do-Ouro',       classe: 'Mago',      elemento: 'TERRA', hp: 10, atk: 4 },
         'Pajé-Açu':          { nome: 'Pajé-Açu',          classe: 'Mago',      elemento: 'FOGO',  hp: 11, atk: 3 },
         'Negrinho do Pastoreio': { nome: 'Negrinho do Pastoreio', classe: 'Mago', elemento: 'AGUA', hp: 10, atk: 3 },
-        'Rudá':              { nome: 'Rudá',              classe: 'Mago',      elemento: 'AR',    hp: 10, atk: 3 },
-        'Abya':              { nome: 'Abya',              classe: 'Guerreiro', elemento: 'TERRA', hp: 16, atk: 3 }
+        // v329: stats iguais ao cadastro canônico (historia-eventos.js:
+        // Rudá hp 14/atk 5; nacoes.js: Abya hp 16/atk 6). A tabela da
+        // torre estava com valores menores por erro, não balanceamento.
+        'Rudá':              { nome: 'Rudá',              classe: 'Mago',      elemento: 'AR',    hp: 14, atk: 5 },
+        // v328: Abya é Mago (nacoes.js: role Mago, range 3) — a tabela
+        // da torre dizia Guerreiro e ele entrava na Semana dos
+        // Guerreiros e fora da Semana dos Magos.
+        'Abya':              { nome: 'Abya',              classe: 'Mago',      elemento: 'TERRA', hp: 16, atk: 6 }
     };
     var HEROI_IDS = Object.keys(HEROIS);
 
