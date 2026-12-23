@@ -726,10 +726,17 @@ const A_BRAVELY = {
 // ================================================================
 // 🖼️ A_HERO_PA_IMAGES — Imagens reais do PA (opcional)
 // ================================================================
+// Vazio = o painel "?" da Oca desenha o mini-grid da área do PA.
+// NUNCA preencher com sprite/skin do herói (skin-samauma-*): imagem
+// aqui SUBSTITUI o grid no painel. Skin mora só em A_SKINS acima.
+// (v330: Juruá, Bicho Folharal, Anduré, Mãe da Mata e Pajé
+// Anhanguera estavam com a skin Samaúma aqui e o "?" mostrava a
+// skin em vez do grid de PA.)
+
 const A_HERO_PA_IMAGES = {
     Tupa: '', Sume: '', Caipora: '',
-    Kanarott: '', 'Juruá': 'assets/img/skin-samauma-jurua.gif', 'Bicho Folharal': 'assets/img/skin-samauma-bichofolharal.gif', Eru: '', Teperesik: '',
-    'Anduré': 'assets/img/skin-samauma-andure.gif', 'Mãe da Mata': 'assets/img/skin-samauma-maedamata.gif', 'Pajé Anhanguera': 'assets/img/skin-samauma-pajeanhanguera.gif', Araci: '',
+    Kanarott: '', 'Juruá': '', 'Bicho Folharal': '', Eru: '', Teperesik: '',
+    'Anduré': '', 'Mãe da Mata': '', 'Pajé Anhanguera': '', Araci: '',
     "Tapyra'yawara": '',
 };
 
@@ -1661,7 +1668,12 @@ window.showLootNotification = function(title, items) {
     aplicarObj(A_MATERIALS, typeof STORY_MATERIAL_SPRITES !== 'undefined' ? STORY_MATERIAL_SPRITES : null);
     aplicarObj(A_EVENTO, window.EVENTO_SPRITES);
     aplicarObj(A_BRAVELY, typeof STORY_BRAVELY_GIFS !== 'undefined' ? STORY_BRAVELY_GIFS : null);
-    aplicarObj(A_HERO_PA_IMAGES, typeof STORY_HERO_PA_IMAGES !== 'undefined' ? STORY_HERO_PA_IMAGES : null);
+    // v330: imagem de PA nunca é skin/sprite do herói — se alguém
+    // preencher A_HERO_PA_IMAGES com skin-samauma-*, ignora e o
+    // painel "?" da Oca volta a desenhar o mini-grid do PA.
+    aplicarObj(Object.fromEntries(Object.entries(A_HERO_PA_IMAGES)
+        .filter(([, v]) => !String(v).includes('skin-samauma-'))),
+        typeof STORY_HERO_PA_IMAGES !== 'undefined' ? STORY_HERO_PA_IMAGES : null);
     aplicarObj(A_STORY_FX, typeof STORY_FX_SPRITES !== 'undefined' ? STORY_FX_SPRITES : null);
     aplicarConfiguracao(A_SEMENTE_VENTO, window.SEMENTE_VENTO_ASSETS);
     aplicarConfiguracao(A_EXPLORATION_BGM, window.EXPEDITION_AUDIO_ASSETS);

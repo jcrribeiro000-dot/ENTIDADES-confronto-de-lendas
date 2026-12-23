@@ -5572,7 +5572,7 @@
                 'kanarott_cruz_empurra', 'teperesik_area2x2', 'eru_linha_horizontal',
                 'andure_area2x2_cura', 'maedamata_area3x3_cura', 'paje_coluna_fogo',
                 'jurua_area_alvo_3x3', 'araci_linha_horizontal', 'bicho_cruz_completa',
-                'tapyra_coluna_alvo', 'ruda_flecha_amor'
+                'tapyra_coluna_alvo', 'ruda_flecha_amor', 'abya_chamado_sete'
             ];
             
             if (paAntigos.includes(paKey)) {
