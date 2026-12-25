@@ -1685,6 +1685,10 @@
                 boss.hp = prox.hp;
                 boss.maxHp = prox.hp;
                 boss.elemento = prox.elemento;
+                // Andar nasce 1x1: forma 2x2 residual de outra batalha
+                // não pode deixar o boss imune a empurrão na torre.
+                // (Anhangá transforma de novo aos 50% de HP.)
+                boss._forma2x2 = false; boss.size = 1; boss.sizeH = 1; boss.sizeV = 1;
             }
             aplicarStatsNoPlayer();
             aplicarTabuleiro();

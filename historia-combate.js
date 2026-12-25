@@ -9440,7 +9440,7 @@ if (heroAgora.class === 'Anhanga-Mirim' && heroAgora.hp < heroAgora.maxHp) {
                     }
             }
         }
-        else if (paKey === 'bicho_cruz_completa' || paKey === 'anhanga_mirim_raio') {
+        else if (paKey === 'bicho_cruz_completa' || paKey === 'anhanga_mirim_raio' || paKey === 'abya_chamado_sete') {
             if (hasTarget) {
                 for (let x = 0; x < 8; x++) tiles.push(targetSnapshot.y * 8 + x);
                 for (let y = 0; y < 8; y++) {
@@ -9572,8 +9572,10 @@ if (heroAgora.class === 'Anhanga-Mirim' && heroAgora.hp < heroAgora.maxHp) {
 
         await _sleep(400);
 
-        // 5. Dano no alvo (se ainda vivo)
-        if (target && !target.dead) {
+        // 5. Dano no alvo (se ainda vivo). Abya: o dano é do execute
+        // dela (nacoes.js); aqui os tiles entram p/ FX/conversão e p/
+        // o PA ativar mesmo quando o ataque base matou o alvo.
+        if (target && !target.dead && paKey !== 'abya_chamado_sete') {
             const targetIdx = target.y * 8 + target.x;
             if (paTiles.includes(targetIdx)) {
                 if (typeof applyDmg === 'function') applyDmg(target, totalAtk);

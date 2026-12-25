@@ -151,6 +151,19 @@
         return modoBonusDivinoAtivo() && liderDivinoEscolhido(classe);
     };
 
+    // Torre: a dupla ativo+reserva não tem "líder do save" em campo;
+    // o herói divino ATIVO usa a passiva do selo (empurrão do Tupã,
+    // cura do Sumé, flecha extra da Caipora). Bônus de stats/liderança
+    // continuam como estavam (torre usa stats próprios da run).
+    function passivaDivinaAtiva(classe) {
+        if (window.seloDivinoLiderAtivo(classe)) return true;
+        if (!window._torreAtivo || !window.seloDivinoAtivo(classe)) return false;
+        try {
+            return typeof players !== 'undefined' && Array.isArray(players)
+                && !!players[0] && players[0].class === classe && !players[0].dead;
+        } catch (e) { return false; }
+    }
+
     window.seloDivinoInfo = function (classe) {
         const cfg = SELOS[classe];
         if (!cfg) return null;
@@ -293,7 +306,7 @@
     //    Chama showHealEffect com 5 (o visual 10x mostra 50).
     // ─────────────────────────────────────────────────────────────
     function curaSumeNoTurno(p) {
-        if (!p || p.class !== 'Sume' || p.dead || !window.seloDivinoLiderAtivo('Sume')) return;
+        if (!p || p.class !== 'Sume' || p.dead || !passivaDivinaAtiva('Sume')) return;
         if (!p.maxHp || p.hp >= p.maxHp) return;
 
         let gridAtual = null;
@@ -333,7 +346,7 @@
     let ataqueExtraEmCurso = false;
     window.seloDivinoAtaqueExtra = function (active, alvo, dano, funcaoDano) {
         if (ataqueExtraEmCurso) return false;
-        if (!active || active.class !== 'Caipora' || !window.seloDivinoLiderAtivo('Caipora')) return false;
+        if (!active || active.class !== 'Caipora' || !passivaDivinaAtiva('Caipora')) return false;
         if (!alvo || alvo.dead) return false;
         if (typeof funcaoDano !== 'function') return false;
         if (Math.random() >= 0.30) return false;
@@ -356,7 +369,7 @@
     //    de mover o boss (o clique e o cooldown continuam os de hoje).
     // ─────────────────────────────────────────────────────────────
     window.seloDivinoAposEmpurrao = function (p) {
-        if (!p || p.class !== 'Tupa' || !window.seloDivinoLiderAtivo('Tupa')) return false;
+        if (!p || p.class !== 'Tupa' || !passivaDivinaAtiva('Tupa')) return false;
         let b = null;
         try { b = (typeof boss !== 'undefined') ? boss : null; } catch (e) {}
         if (!b || b.dead) return false;
@@ -370,7 +383,7 @@
     };
 
     window.seloDivinoPodeEmpurrar = function (p) {
-        return !!(p && p.class === 'Tupa' && window.seloDivinoLiderAtivo('Tupa'));
+        return !!(p && p.class === 'Tupa' && passivaDivinaAtiva('Tupa'));
     };
 
     // ─────────────────────────────────────────────────────────────

@@ -589,8 +589,10 @@
         STORY_HERO_PA['abya_chamado_sete'] = {
             desc:'Chamado dos Sete — Cruz 15 tiles no alvo + dano PA.',
             execute: async (active, target, totalAtk) => {
-                if (!target || target.dead) return;
-                if (typeof applyDmg === 'function') applyDmg(target, totalAtk);
+                if (!target) return;
+                // Alvo morto no ataque base: PA ainda ativa (converte a
+                // cruz), como os outros heróis; dano só em alvo vivo.
+                if (!target.dead && typeof applyDmg === 'function') applyDmg(target, totalAtk);
                 const tiles = [];
                 for (let i = 0; i < 8; i++) {
                     if (!tiles.includes(i*8 + target.x)) tiles.push(i*8 + target.x);

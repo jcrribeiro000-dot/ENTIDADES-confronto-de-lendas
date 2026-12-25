@@ -16349,7 +16349,7 @@ console.log('✅ [V22.0-P2] Lógica de falas carregada.');
         // mas precisa da purificação gratuita por clique no tile corrompido.
         if (_raidAtivo()) return true;
         if (window._coopMode) return false;
-        return !!(window._storyMode || window._eventoAtivo);
+        return !!(window._storyMode || window._eventoAtivo || window._torreAtivo);
     }
 
     function _heroiDaVez() {
@@ -16375,6 +16375,8 @@ console.log('✅ [V22.0-P2] Lógica de falas carregada.');
             if (nx < 0 || nx > 7 || ny < 0 || ny > 7) continue;
             const idx = ny * 8 + nx;
             if (Array.isArray(window._corruptedTiles) && window._corruptedTiles.includes(idx)) continue;
+            // Colapso da Mata (torre): tile fechado não é saída.
+            if (typeof grid !== 'undefined' && Array.isArray(grid) && grid[idx] === 'MATA') continue;
             if (typeof isOccupied === 'function' && isOccupied(nx, ny, p.id)) continue;
             return true;
         }
@@ -16637,6 +16639,7 @@ console.log('✅ [V22.0-P2] Lógica de falas carregada.');
         const livre = (c) => {
             if (c.x < 0 || c.x > 7 || c.y < 0 || c.y > 7) return false;
             if (c.x === p.x && c.y === p.y) return false;
+            if (typeof grid !== 'undefined' && Array.isArray(grid) && grid[c.y * 8 + c.x] === 'MATA') return false;
             if (typeof isOccupied === 'function' && isOccupied(c.x, c.y, -1)) return false;
             return true;
         };
