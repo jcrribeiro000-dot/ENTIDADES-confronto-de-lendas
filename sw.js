@@ -1,4 +1,4 @@
-const CACHE = 'entidades-v331';
+const CACHE = 'entidades-v332';
 // Cache de imagens/sons/vídeos: nome ESTÁVEL, não muda a cada versão.
 // É ele que impede a primeira skill depois de uma atualização de ficar
 // sem sprite e sem som (o bump apagava o cache inteiro, inclusive os
@@ -31,10 +31,10 @@ const ASSETS = [
   './tutorial-fases.js',
   './fx-identidade.js',
   './modo-leve.js',
-  './temas-catalogo.js',
-  './calendario-tematico.js?v=326',
+  './temas-catalogo.js?v=332',
+  './calendario-tematico.js?v=332',
   './auras-tematicas.js?v=327',
-  './raids-tematicas.js',
+  './raids-tematicas.js?v=332',
   './encantos-tematicos.js',
   './herois-divinos.js?v=331',
   './versao-jogo.js',

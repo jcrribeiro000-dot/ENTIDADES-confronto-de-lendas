@@ -1508,6 +1508,19 @@
         html += '<h3>' + (tema ? tema.icone + ' Calendário de Anhangá — ' + tema.nome : '📅 Calendário de Anhangá') + '</h3>';
         html += '<div class="cal-sub">Missão única por dia · igual para todos os jogadores · grade do mês inteiro</div>';
 
+        // V332: anuncia a raid temática da semana no próprio painel do
+        // tema — ela existia, mas só aparecia enterrada no fim da tela
+        // antiga de raids e nunca no menu de Eventos > RAIDS.
+        const raidTemaSemana = (tema && Array.isArray(window.RAIDS_TEMATICAS))
+            ? window.RAIDS_TEMATICAS.find(r => r.id === tema.id) : null;
+        if (raidTemaSemana && typeof window.raidTemaAtivo === 'function'
+            && window.raidTemaAtivo(tema.id)) {
+            html += '<div class="cal-card"><b>' + tema.icone + ' Raid temática em cartaz: '
+                + raidTemaSemana.titulo + '</b>'
+                + '<div class="cal-pequeno">Em Eventos &gt; RAIDS (ou no card RAID da aldeia), '
+                + 'primeiro card da tela · 5 tentativas por dia · encanto único do tema.</div></div>';
+        }
+
         // Card principal da missão: concluída e não resgatada, o próprio
         // card é o botão de resgate (sem card separado abaixo da grade).
         html += '<div class="cal-card cal-missao-card' + (pendenteHoje ? ' resgatavel' : '') + '"'

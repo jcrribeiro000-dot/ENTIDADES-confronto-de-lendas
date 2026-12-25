@@ -154,11 +154,19 @@
     };
 
     // ═════════════════════════════════════════════════════════════
-    // 4. TELA DE SELEÇÃO — 12 cards temáticos anexados aos 9 base
+    // 4. TELA DE SELEÇÃO — 12 cards temáticos nas DUAS telas de raid
+    //    V332: os cards só eram anexados na tela antiga
+    //    (raidAbrirTelaSelecao, pelo card RAID da aldeia) e no fim da
+    //    grade — a de Natal era a 21ª. Quem entrava por Eventos >
+    //    RAIDS caía no menu regional (raidSoloOpenMenu, Sete
+    //    Provações), que nunca recebia card temático nenhum: a raid
+    //    da semana simplesmente não aparecia. Agora as duas telas
+    //    recebem os cards, e o da semana em cartaz vai para o TOPO
+    //    da grade, com selo, em vez de enterrado no fim.
     // ═════════════════════════════════════════════════════════════
-    function cardsHTML() {
+    function cardHTML(entry) {
         const gold = (typeof STORY_PROGRESS !== 'undefined' && STORY_PROGRESS.gold) || 0;
-        return RAIDES.map(entry => {
+        {
             const cfg = window.STORY_RAID_CONFIG['tema_' + entry.id];
             if (!cfg) return '';
             const ativo = temaAtivo(entry);
@@ -173,9 +181,9 @@
                 ? window.raidTemaTentativasRestantes('tema_' + entry.id) : limite;
             const usada = restantes <= 0;
             return `
-                <div class="raid-card raid-tema-card ${ativo ? 'unlocked' : 'locked'}" style="--raid-elem-color:${cor};--raid-tema-cor2:${cor2};">
+                <div class="raid-card raid-tema-card ${ativo ? 'unlocked raid-tema-em-cartaz' : 'locked'}" style="--raid-elem-color:${cor};--raid-tema-cor2:${cor2};">
                     <div class="raid-card-header">
-                        <div class="raid-card-num">RAID TEMÁTICA · ${tema ? tema.icone : '✨'} ${tema ? tema.nome : entry.id}</div>
+                        <div class="raid-card-num">${ativo ? '⭐ EM CARTAZ · ' : ''}RAID TEMÁTICA · ${tema ? tema.icone : '✨'} ${tema ? tema.nome : entry.id}</div>
                         <div class="raid-card-elem">${cfg.elemento}</div>
                     </div>
                     <div class="raid-card-sprite">${window.raidIcon(cfg.id, 'large')}</div>
@@ -194,22 +202,51 @@
                         <div class="raid-card-desc">🎁 Encanto de ${tema ? tema.nome : entry.id} (item único)</div>
                     </div>
                 </div>`;
-        }).join('');
+        }
     }
 
-    const _origSelecao = window.raidAbrirTelaSelecao;
-    window.raidAbrirTelaSelecao = function () {
-        const r = typeof _origSelecao === 'function' ? _origSelecao.apply(this, arguments) : undefined;
-        setTimeout(() => {
-            const grid = document.querySelector('#storyScreen .raid-grid-selecao');
-            if (grid) {
-                // Atualiza o contador diário a cada abertura.
-                grid.querySelectorAll('.raid-tema-card').forEach(el => el.remove());
-                grid.insertAdjacentHTML('beforeend', cardsHTML());
-            }
-        }, 0);
-        return r;
-    };
+    // Anexa os cards temáticos à grade da tela de raid aberta:
+    // o da semana em cartaz primeiro (topo), os fora de época no fim.
+    // Idempotente: remove os anteriores antes de inserir, então pode
+    // rodar de novo se a tela remontar (contador diário atualizado).
+    function anexarCards() {
+        const grid = document.querySelector('#storyScreen .raid-grid-selecao');
+        if (!grid) return;
+        grid.querySelectorAll('.raid-tema-card').forEach(el => el.remove());
+        const ativos = RAIDES.filter(e => temaAtivo(e));
+        const inativos = RAIDES.filter(e => !temaAtivo(e));
+        if (ativos.length) grid.insertAdjacentHTML('afterbegin', ativos.map(cardHTML).join(''));
+        if (inativos.length) grid.insertAdjacentHTML('beforeend', inativos.map(cardHTML).join(''));
+    }
+
+    function agendarAnexo() {
+        // 0 cobre a montagem normal; 300 cobre remontagem por timer
+        // de outra camada. Sem observer novo, sem processo repetindo.
+        setTimeout(anexarCards, 0);
+        setTimeout(anexarCards, 300);
+    }
+
+    // Envolve um abridor de tela de raid preservando TODAS as flags
+    // que ele já carrega (lição do pingue-pongue de wrappers).
+    function envolverAbridor(nome) {
+        const orig = window[nome];
+        if (typeof orig !== 'function' || orig._raidTemaCardsV332) return;
+        const wrapped = function () {
+            const r = orig.apply(this, arguments);
+            agendarAnexo();
+            return r;
+        };
+        try { Object.assign(wrapped, orig); } catch (e) {}
+        wrapped._raidTemaCardsV332 = true;
+        window[nome] = wrapped;
+    }
+
+    // As duas entradas de raid: tela antiga (aldeia) e menu regional
+    // (Eventos > RAIDS). raidSoloSelect remonta o menu regional com o
+    // painel de preparação, então também precisa reanexar.
+    envolverAbridor('raidAbrirTelaSelecao');
+    envolverAbridor('raidSoloOpenMenu');
+    envolverAbridor('raidSoloSelect');
 
     // ═════════════════════════════════════════════════════════════
     // 5. SKINS 2x2 + SKILLS TEMÁTICAS (aplicar / restaurar)
@@ -570,6 +607,7 @@
     const CSS = `
     <style id="raidsTematicasCSS">
         .raid-tema-card{border-color:var(--raid-elem-color)!important;box-shadow:inset 0 0 22px color-mix(in srgb,var(--raid-elem-color) 22%,transparent);}
+        .raid-tema-em-cartaz{box-shadow:0 0 0 2px var(--raid-elem-color),0 0 26px color-mix(in srgb,var(--raid-elem-color) 55%,transparent),inset 0 0 22px color-mix(in srgb,var(--raid-elem-color) 22%,transparent)!important;}
         .raid-tema-card .raid-card-sprite{filter:drop-shadow(0 0 12px var(--raid-elem-color));}
         .raid-tema-card .raid-card-desc{color:#d9c9a4;}
         @keyframes rtParticle{0%{transform:translateY(8px) scale(.55) rotate(-25deg);opacity:0}45%{transform:translateY(-4px) scale(1.2) rotate(15deg);opacity:1}100%{transform:translateY(-16px) scale(.8) rotate(70deg);opacity:0}}
