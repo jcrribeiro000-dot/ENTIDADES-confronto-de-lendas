@@ -10491,3 +10491,191 @@ if (heroAgora.class === 'Anhanga-Mirim' && heroAgora.hp < heroAgora.maxHp) {
 
     console.log("✅ [pausa] Boss espera o aviso ENFURECIDO sair antes de agir.");
 })();
+
+// =================================================================
+// V345 — ABANDONAR BATALHA (substitui o menu antigo do tabuleiro)
+// -----------------------------------------------------------------
+// Um botão só no cabeçalho, mas quem encerra continua sendo o dono
+// de cada modo: torre, coop, PvP, evento (Selados/Nações) e raid
+// já têm botão SAIR/ABANDONAR próprio, com confirmação e limpeza
+// completa. Aqui apenas delegamos o clique para esse botão (ele
+// fica oculto no cabeçalho para não duplicar a UI). O PAUSAR da
+// torre continua visível e separado: pausar não abandona a run.
+//
+// Só a batalha solo (história/arcade) não tinha saída própria:
+// ela é encerrada aqui, espelhando a limpeza do finishStoryPhase
+// SEM vitória, derrota, recompensa ou drop, voltando aos Atos.
+// =================================================================
+(function abandonarBatalhaV345() {
+    if (window._abandonarBatalhaV345) return;
+    window._abandonarBatalhaV345 = true;
+
+    function botaoDoModo(seletor) {
+        return document.querySelector('.game-header-actions > ' + seletor);
+    }
+
+    function clicar(botao) {
+        if (!botao || botao.disabled) return false;
+        botao.click();
+        return true;
+    }
+
+    async function confirmar(mensagem) {
+        if (typeof window.uiConfirm === 'function') {
+            return await window.uiConfirm(mensagem, {
+                titulo: 'Abandonar batalha',
+                ok: 'ABANDONAR',
+                cancelar: 'Continuar'
+            });
+        }
+        return window.confirm(mensagem);
+    }
+
+    function removerResiduosAntigos() {
+        // Se algum overlay do menu/log antigo sobreviveu à troca de
+        // versão ou de modo, ele não pode ficar por cima da batalha.
+        document.querySelectorAll(
+            '.side-menu, .side-menu-overlay, .mobile-log-overlay'
+        ).forEach(function (el) { el.remove(); });
+    }
+
+    function telaFinalAberta() {
+        if (window._endGameShowing) return true;
+        var overlay = document.getElementById('gameOverlay');
+        if (overlay && overlay.classList.contains('active')) return true;
+        return !!document.getElementById('storyVictoryOverlay');
+    }
+
+    async function abandonarSolo() {
+        var tinhaFase = false;
+        try { tinhaFase = !!storyCurrentPhase; } catch (e) {}
+
+        var ok = await confirmar(
+            'Abandonar a batalha? O progresso desta batalha será perdido.'
+        );
+        if (!ok) return false;
+
+        // Limpeza espelhada do finishStoryPhase, sem chamar vitória
+        // nem derrota: nada de recompensa, estrela, drop ou tela final.
+        try { storyBattleActive = false; } catch (e) {}
+        try { storyCurrentPhase = null; } catch (e) {}
+        try { storyCurrentEnemyIndex = 0; } catch (e) {}
+        try { storyEnemiesRemaining = []; } catch (e) {}
+        try { storyPendingDrops = []; } catch (e) {}
+        try { arcadeBossTransition = false; } catch (e) {}
+        try { bossAIIsRunning = false; } catch (e) {}
+        try { isExecutingAction = false; } catch (e) {}
+
+        window._storyMode = false;
+        window._eventoAtivo = false;
+        window._eventoFinalizando = false;
+        window._nacaoAtivo = false;
+        window._nacaoBatalha = { ativa: false };
+        window._storyPurificationShowing = false;
+        window._endGameShowing = false;
+
+        if (typeof window.restoreBaseGameFunctions === 'function') {
+            window.restoreBaseGameFunctions();
+        }
+        if (typeof window.restoreBaseClassDB === 'function') {
+            window.restoreBaseClassDB();
+        }
+        if (typeof window.stopAllAudio === 'function') window.stopAllAudio();
+        if (typeof window.saveStoryProgress === 'function') {
+            window.saveStoryProgress();
+        }
+
+        // Nenhuma UI de modo anterior pode vazar para a próxima tela.
+        [
+            'eventoBadge', 'eventoBanner', 'raidBadge', 'raidBanner',
+            'raidResumo', 'coopBadge', 'coopBanner', 'coopResumo',
+            'pvpBadge', 'pvpBanner', 'torreBadge', 'torreSinergiaBadge'
+        ].forEach(function (id) {
+            var el = document.getElementById(id);
+            if (el) el.remove();
+        });
+        document.querySelectorAll(
+            '.evento-sair-btn, .raid-sair-btn, .raid-salas-btn, ' +
+            '.coop-sair-btn, .pvp-sair-btn, .torre-sair-btn, ' +
+            '.torre-abandonar-btn'
+        ).forEach(function (el) { el.remove(); });
+
+        var overlay = document.getElementById('gameOverlay');
+        if (overlay) {
+            overlay.classList.remove('active');
+            overlay.style.display = 'none';
+            overlay.innerHTML = '';
+        }
+        var gs = document.getElementById('gameScreen');
+        if (gs) { gs.classList.remove('active'); gs.style.display = 'none'; }
+
+        if (typeof window.showStoryScreen === 'function') {
+            window.showStoryScreen();
+            setTimeout(function () {
+                var ss = document.getElementById('storyScreen');
+                if (!ss || !ss.classList.contains('active')) return;
+                if (tinhaFase && typeof window.renderAtosScreen === 'function') {
+                    window.renderAtosScreen();
+                } else if (typeof window.renderAldeiaScreen === 'function') {
+                    window.renderAldeiaScreen();
+                }
+            }, 50);
+        }
+        return true;
+    }
+
+    window.abandonarBatalha = async function () {
+        removerResiduosAntigos();
+        if (telaFinalAberta()) return false;
+
+        // Torre: abandonar encerra a run (confirmação própria dela).
+        if (window._torreAtivo) {
+            return clicar(botaoDoModo('.torre-abandonar-btn'));
+        }
+
+        // Coop (inclusive coop de evento/raid): sair pausa a sala.
+        if (window._coopMode) {
+            if (clicar(botaoDoModo(
+                '.coop-sair-btn:not(.evento-sair-btn):not(.pvp-sair-btn)' +
+                ':not(.torre-sair-btn):not(.torre-abandonar-btn)'
+            ))) return true;
+            if (typeof window.coopSairParaAldeia === 'function' &&
+                await confirmar('Sair da sala? A partida fica pausada.')) {
+                await window.coopSairParaAldeia();
+                return true;
+            }
+            return false;
+        }
+
+        // PvP online.
+        if (window._pvpMode) {
+            if (clicar(botaoDoModo('.pvp-sair-btn'))) return true;
+            if (typeof window.pvpSairParaAldeia === 'function' &&
+                await confirmar('Sair da partida?')) {
+                await window.pvpSairParaAldeia();
+                return true;
+            }
+            return false;
+        }
+
+        // Eventos solo: Sete Selados e Sete Nações usam o mesmo motor.
+        if (window._eventoAtivo ||
+            (window._nacaoBatalha && window._nacaoBatalha.ativa)) {
+            if (clicar(botaoDoModo('.evento-sair-btn'))) return true;
+            if (typeof window.eventoFinalizarPartida === 'function' &&
+                await confirmar('Sair do evento? A entrada já foi gasta.')) {
+                await window.eventoFinalizarPartida(false, true);
+                return true;
+            }
+            return false;
+        }
+
+        // Raid solo/temática.
+        if (window._raidMode) {
+            return clicar(botaoDoModo('.raid-sair-btn'));
+        }
+
+        // História solo e demais batalhas sem dono próprio.
+        return abandonarSolo();
+    };
+})();

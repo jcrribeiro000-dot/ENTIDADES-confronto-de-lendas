@@ -2005,15 +2005,20 @@
 // FIM — heroAldeiaWalker v6
 // =================================================================
 // =================================================================
-// 🏘️ V47 — Descrições nos ícones + Auto-abrir Aldeia + Botão Menu
+// 🏘️ V47 — Descrições nos ícones + Auto-abrir Aldeia
 // -----------------------------------------------------------------
 // • Descrições curtas sob cada ícone da Aldeia
 // • Jogo abre direto na Aldeia (skip menu principal)
-// • Botão "🎮 MENU PRINCIPAL" nas Configurações do Modo História
+// • V345: acesso ao menu principal antigo removido das Configurações
 // =================================================================
 (function aldeiaUXV47() {
     if (window._aldeiaUXV47) return;
     window._aldeiaUXV47 = true;
+
+    // V345: quem tinha clicado no antigo "Menu Principal" não pode ficar
+    // preso na tela antiga depois da atualização.
+    window._userPediuMenu = false;
+    try { sessionStorage.removeItem('_v47_userQuerMenu'); } catch(e) {}
 
     // =============================================================
     // 1. DESCRIÇÕES DOS ÍCONES
@@ -2077,21 +2082,6 @@
                 }
             }
 
-            /* Botão Menu Principal nas configurações */
-            .btn-menu-principal {
-                background:
-                    linear-gradient(180deg, rgba(58, 124, 165, 0.25), transparent 45%),
-                    linear-gradient(135deg, #2a4a6a, #1a2f45) !important;
-                color: #a0d0f0 !important;
-                border-color: #3a7ca5 !important;
-            }
-            .btn-menu-principal:hover {
-                background:
-                    linear-gradient(180deg, rgba(58, 124, 165, 0.4), transparent 45%),
-                    linear-gradient(135deg, #3a5a7a, #2a4055) !important;
-                color: #d0e8f5 !important;
-                border-color: #4a8cb5 !important;
-            }
         `;
         document.head.appendChild(style);
     }
@@ -2154,14 +2144,6 @@
         if (typeof window.showStoryScreen !== 'function') return;
         if (typeof STORY_PROGRESS === 'undefined' || !STORY_PROGRESS) return;
 
-        // Se o usuário explicitamente escolheu menu → respeita
-        try {
-            if (sessionStorage.getItem('_v47_userQuerMenu') === '1') {
-                _autoOpenFired = true;
-                console.log('[V47] User escolheu menu — respeitando.');
-                return;
-            }
-        } catch(e) {}
 
         // Se já está numa tela ativa que não é title → não interfere
         const ss = document.getElementById('storyScreen');
@@ -2185,47 +2167,6 @@
     setTimeout(autoOpenAldeia, 1500);
     setTimeout(autoOpenAldeia, 2500);
 
-    // =============================================================
-    // 5. BOTÃO "MENU PRINCIPAL" NAS CONFIGURAÇÕES
-    // =============================================================
-    function adicionarBotaoMenu() {
-        const screen = document.getElementById('storyScreen');
-        if (!screen) return;
-
-        const actions = screen.querySelector('.story-settings-actions');
-        if (!actions) return;
-        if (actions.querySelector('.btn-menu-principal')) return;
-
-        const btn = document.createElement('button');
-        btn.className = 'story-settings-btn btn-menu-principal';
-        btn.innerHTML = '🎮 MENU PRINCIPAL';
-        btn.title = 'Acessar o menu principal (versão antiga do jogo)';
-        btn.onclick = () => {
-            try { sessionStorage.setItem('_v47_userQuerMenu', '1'); } catch(e){}
-            if (typeof window.exitStoryToTitle === 'function') {
-                window.exitStoryToTitle();
-            } else {
-                if (typeof saveStoryProgress === 'function') saveStoryProgress();
-                const ss = document.getElementById('storyScreen');
-                if (ss) { ss.style.display = 'none'; ss.classList.remove('active'); }
-                if (typeof showScreen === 'function') showScreen('titleScreen');
-            }
-        };
-        actions.appendChild(btn);
-        console.log('[V47] Botão "Menu Principal" adicionado.');
-    }
-
-    const _origRenderSettings = window.renderStorySettingsScreen;
-    if (typeof _origRenderSettings === 'function' && !_origRenderSettings._v47) {
-        window.renderStorySettingsScreen = function() {
-            const r = _origRenderSettings.apply(this, arguments);
-            setTimeout(adicionarBotaoMenu, 100);
-            setTimeout(adicionarBotaoMenu, 400);
-            return r;
-        };
-        window.renderStorySettingsScreen._v47 = true;
-        console.log('[V47] Hook em renderStorySettingsScreen instalado.');
-    }
 
     // =============================================================
     // Debug
@@ -2237,8 +2178,6 @@
         })));
         console.log('Descrições no DOM:', document.querySelectorAll('.aldeia-icone-desc').length);
         console.log('Auto-open disparou?', _autoOpenFired);
-        console.log('Flag menu:', sessionStorage.getItem('_v47_userQuerMenu'));
-        console.log('Botão Menu nas configs?', !!document.querySelector('.btn-menu-principal'));
         console.log('═══════════════════');
     };
 
@@ -2248,7 +2187,6 @@
     console.log('═══════════════════════════════════════════════════');
     console.log('• Descrições adicionadas nos 9 ícones');
     console.log('• Auto-abrir Aldeia ao carregar (skip menu)');
-    console.log('• Botão "🎮 MENU PRINCIPAL" nas Configurações');
     console.log('');
     console.log('💡 Debug: window._debugAldeiaV47()');
     console.log('═══════════════════════════════════════════════════');
@@ -2412,7 +2350,6 @@
 // -----------------------------------------------------------------
 // • Qualquer showScreen('titleScreen') é interceptado e revertido
 // • Só libera quando o usuário clica em:
-//     - "🎮 MENU PRINCIPAL" nas Configurações
 //     - "JOGAR" no próprio título
 // • Polling de 100ms + interceptação permanente
 // Cole NO FINAL do aldeia.js (após V47.1).
@@ -2533,12 +2470,6 @@
 
     // Intercepta cliques em botões específicos
     document.addEventListener('click', (ev) => {
-        // Botão "Menu Principal" nas Configurações
-        const btnMenu = ev.target.closest('.btn-menu-principal');
-        if (btnMenu) {
-            liberarMenu('botão Menu Principal');
-            return;
-        }
 
         // Botão "JOGAR" no título
         const target = ev.target;
@@ -2862,7 +2793,6 @@
     console.log('═══════════════════════════════════════════════════');
     console.log('• Com save e sem flag de menu → direto pra Aldeia');
     console.log('• Sem save → fluxo normal (intro → título)');
-    console.log('• Botão "Menu Principal" em ⚙️ continua funcionando');
     console.log('• Debug: window._debugV48()');
     console.log('═══════════════════════════════════════════════════');
 })();

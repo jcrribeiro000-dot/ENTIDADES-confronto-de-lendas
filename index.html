@@ -120,11 +120,6 @@
             margin-right: 6px;
         }
         
-        .log-entry .game-icon {
-            width: 1.05em;
-            height: 1.05em;
-            margin-right: 3px;
-        }
         
         .hero-status-atk .game-icon {
             width: 12px;
@@ -1472,7 +1467,7 @@
             display: flex; gap: 10px; align-items: center;
         }
         
-        .game-menu-trigger, .game-help-trigger, .game-log-trigger {
+        .game-abandon-trigger, .game-help-trigger {
             padding: 8px 18px;
             background: linear-gradient(135deg, #3d2d18, #2a1f10);
             color: #c8b787;
@@ -1486,7 +1481,7 @@
             letter-spacing: 1px;
         }
         
-        .game-menu-trigger:hover, .game-help-trigger:hover, .game-log-trigger:hover {
+        .game-abandon-trigger:hover, .game-help-trigger:hover {
             background: linear-gradient(135deg, #5a4220, #3d2d18);
             color: #e8dcc4;
             border-color: var(--gold);
@@ -1505,18 +1500,23 @@
             color: #f0e0ff;
         }
         
-        /* Botão do log — só aparece em mobile */
-        .game-log-trigger {
-            display: none;
-            background: linear-gradient(135deg, #2a5570, #1a3a50);
-            border-color: #3a7ca5;
-            color: #d0e8f5;
+        /* V345: abandonar é a única saída do cabeçalho. Os botões SAIR
+           injetados por coop/PvP/evento/raid/torre continuam no DOM como
+           autoridade de saída de cada modo, mas não duplicam a UI.
+           O PAUSAR da torre permanece visível: pausar não abandona a run. */
+        .game-abandon-trigger {
+            background: linear-gradient(135deg, #6a2020, #3a1010);
+            border-color: #a83232;
+            color: #f5c8c8;
         }
-        
-        .game-log-trigger:hover {
-            background: linear-gradient(135deg, #3a6a90, #2a5570);
-            border-color: #4a8cb5;
-            color: #e0f0ff;
+        .game-abandon-trigger:hover {
+            background: linear-gradient(135deg, #8a3030, #4a1414);
+            border-color: #d05050;
+            color: #ffe0e0;
+        }
+        .game-header-actions > .coop-sair-btn:not(.torre-sair-btn),
+        .game-header-actions > .raid-sair-btn {
+            display: none !important;
         }
         
         .game-main {
@@ -2006,107 +2006,6 @@
         
         .boss-card-hp b { color: #f0a8a8; font-family: 'Cinzel', serif; }
         
-        .log-compact {
-            flex: 1; min-height: 0;
-            background:
-                linear-gradient(180deg, rgba(201, 162, 39, 0.03), transparent 30%),
-                rgba(10, 6, 2, 0.7);
-            border-radius: 4px; padding: 10px; overflow-y: auto;
-            font-family: 'EB Garamond', serif;
-            font-size: 0.85rem; line-height: 1.5;
-            display: flex; flex-direction: column; gap: 4px;
-            border: 1px solid rgba(201, 162, 39, 0.2);
-            scrollbar-width: thin; scrollbar-color: var(--gold-dim) transparent;
-        }
-        
-        .log-compact::-webkit-scrollbar { width: 4px; }
-        .log-compact::-webkit-scrollbar-thumb { background: var(--gold-dim); border-radius: 2px; }
-        
-        .log-entry {
-            color: #c8b787; padding: 3px 6px; border-radius: 3px;
-            background: rgba(201, 162, 39, 0.04);
-            word-wrap: break-word;
-            animation: logEntryFade 0.3s ease-out;
-            border-left: 2px solid rgba(201, 162, 39, 0.2);
-        }
-        
-        .log-entry:last-child {
-            background: rgba(201, 162, 39, 0.1);
-            color: var(--gold-bright);
-            border-left-color: var(--gold);
-        }
-        
-        @keyframes logEntryFade {
-            from { opacity: 0; transform: translateX(-5px); }
-            to { opacity: 1; transform: translateX(0); }
-        }
-        
-        .side-menu-overlay {
-            position: fixed; top: 0; left: 0; width: 100%; height: 100%;
-            background: rgba(0,0,0,0.75); z-index: 9998; display: none;
-            opacity: 0; transition: opacity 0.25s ease;
-        }
-        
-        .side-menu-overlay.open { display: block; opacity: 1; }
-        
-        .side-menu {
-            position: fixed; top: 0; right: -320px; width: 300px; height: 100%;
-            background:
-                linear-gradient(180deg, rgba(201, 162, 39, 0.05), transparent 20%),
-                linear-gradient(180deg, #2a1f10 0%, #1a1208 100%);
-            border-left: 2px solid #6a5024;
-            z-index: 9999; padding: 24px;
-            display: flex; flex-direction: column;
-            gap: 12px;
-            transition: right 0.3s cubic-bezier(0.4, 0, 0.2, 1);
-            box-shadow: -10px 0 40px rgba(0,0,0,0.7);
-        }
-        
-        .side-menu.open { right: 0; }
-        
-        .side-menu-title {
-            font-family: 'Cinzel Decorative', serif;
-            color: var(--gold-bright);
-            font-size: 1.2rem; letter-spacing: 3px;
-            margin-bottom: 15px; padding-bottom: 15px;
-            border-bottom: 1px solid rgba(201, 162, 39, 0.3);
-            text-align: center;
-            text-shadow: 0 2px 4px rgba(0,0,0,0.8);
-        }
-        
-        .side-menu-btn {
-            padding: 14px 18px;
-            background: linear-gradient(135deg, #3d2d18, #2a1f10);
-            color: #d9c89a;
-            border: 1px solid #6a5024;
-            border-radius: 4px; cursor: pointer;
-            font-family: 'Cinzel', serif;
-            font-weight: 700;
-            font-size: 0.95rem; text-align: left;
-            display: flex; align-items: center; gap: 12px;
-            transition: all 0.2s;
-            letter-spacing: 1px;
-        }
-        
-        .side-menu-btn:hover {
-            background: linear-gradient(135deg, #5a4220, #3d2d18);
-            color: #f0e2c0;
-            transform: translateX(-3px);
-            border-color: var(--gold);
-        }
-        
-        .side-menu-btn.danger {
-            background: linear-gradient(135deg, #4a1414, #2a0808);
-            border-color: #8a3030;
-            color: #f0c8c8;
-            margin-top: auto;
-        }
-        
-        .side-menu-btn.danger:hover {
-            background: linear-gradient(135deg, #6a2020, #3a1010);
-            border-color: #d05050;
-            color: #ffe0e0;
-        }
         
         .hidden-form-elements {
             position: absolute; left: -9999px; width: 1px; height: 1px;
@@ -3497,6 +3396,29 @@
             .mechanics-panel { width: 230px; padding: 12px; }
         }
         
+        /* V345 — tabuleiro maior no wide. A fórmula considera painéis,
+           moldura, cabeçalho, botões e uma reserva para banner de modo.
+           Em 1366×768 o tile vai de 55px para ~64px; em 1920×1080, 76px.
+           Abaixo de 901px nada muda: vale a fórmula mobile já validada. */
+        @media (min-width: 901px) and (max-width: 1200px) {
+            .board-area {
+                --tile-size: clamp(55px,
+                    min(calc((100vw - 420px) / 8),
+                        calc((100vh - 252px) / 8)),
+                    76px);
+                --gap: 4px;
+            }
+        }
+        @media (min-width: 1201px) {
+            .board-area {
+                --tile-size: clamp(55px,
+                    min(calc((100vw - 680px) / 8),
+                        calc((100vh - 252px) / 8)),
+                    76px);
+                --gap: 4px;
+            }
+        }
+
         /* Tablet grande: mecânicas viram drawer lateral */
         @media (max-width: 1200px) {
             .mechanics-panel {
@@ -3533,17 +3455,11 @@
                 gap: 6px;
             }
             
-            .game-menu-trigger, .game-help-trigger {
+            .game-abandon-trigger, .game-help-trigger {
                 padding: 6px 12px;
                 font-size: 0.8rem;
             }
             
-            /* Mostra o botão do log em mobile */
-            .game-log-trigger {
-                display: flex;
-                padding: 6px 12px;
-                font-size: 0.8rem;
-            }
             
             .game-main {
                 /* [V201] Referência de largura pro board: o content-box do main.
@@ -3637,25 +3553,6 @@
                 height: 36px;
             }
             
-            /* Log fica escondido por padrão em mobile */
-            .log-compact {
-                display: none;
-            }
-            
-            .log-compact.mobile-open {
-                display: flex;
-                min-height: 120px;
-                max-height: 250px;
-            }
-            
-            /* Seção do log escondida por padrão */
-            .status-section.log-section {
-                display: none;
-            }
-            
-            .status-section.log-section.mobile-open {
-                display: flex;
-            }
             
             .turn-display {
                 padding: 10px 8px;
@@ -3703,19 +3600,19 @@
                 flex-wrap: nowrap;
             }
             
-            .game-menu-trigger, .game-help-trigger, .game-log-trigger {
+            .game-abandon-trigger, .game-help-trigger {
                 padding: 6px 10px;
                 font-size: 0.75rem;
                 min-width: auto;
             }
             
             /* Esconde texto dos botões em telas muito pequenas */
-            .game-menu-trigger .btn-text,
+            .game-abandon-trigger .btn-text-full,
             .game-help-trigger .btn-text {
                 display: none;
             }
             
-            .game-menu-trigger, .game-help-trigger, .game-log-trigger {
+            .game-abandon-trigger, .game-help-trigger {
                 padding: 8px 10px;
             }
             
@@ -3755,13 +3652,9 @@
                 grid-row: 1;
                 min-width: 0;
             }
-            .status-panel > .status-section:not(#bossSectionWrapper):not(.log-section) {
+            .status-panel > .status-section:not(#bossSectionWrapper) {
                 grid-column: 1 / -1;
                 grid-row: 2;
-            }
-            .status-panel > .log-section {
-                grid-column: 1 / -1;
-                grid-row: 3;
             }
             .turn-label {
                 font-size: 0.58rem;
@@ -3794,7 +3687,6 @@
                 margin-top: 1px;
                 font-size: 0.75rem;
             }
-            .side-menu { width: 280px; }
            
             .poder-ancestral-runes span { font-size: 28px; }
             .tutorial-complete-title { font-size: 1.6rem; }
@@ -3857,98 +3749,6 @@
             }
         }
         
-        /* ================================================================
-           📱 OVERLAY MOBILE DO LOG
-           ================================================================ */
-        .mobile-log-overlay {
-            position: fixed;
-            top: 0; left: 0; right: 0; bottom: 0;
-            background: rgba(10, 6, 2, 0.9);
-            z-index: 9990;
-            display: none;
-            padding: 20px;
-            align-items: center;
-            justify-content: center;
-        }
-        
-        .mobile-log-overlay.open {
-            display: flex;
-        }
-        
-        .mobile-log-panel {
-            background:
-                linear-gradient(180deg, rgba(201, 162, 39, 0.05), transparent 20%),
-                linear-gradient(180deg, #2a1f10 0%, #1a1208 100%);
-            border: 2px solid var(--gold);
-            border-radius: 6px;
-            width: 100%;
-            max-width: 500px;
-            max-height: 80vh;
-            display: flex;
-            flex-direction: column;
-            padding: 0;
-            box-shadow: 0 20px 60px rgba(0,0,0,0.9);
-            animation: victoryPanelEntrance 0.3s ease-out;
-        }
-        
-        .mobile-log-header {
-            display: flex;
-            justify-content: space-between;
-            align-items: center;
-            padding: 14px 18px;
-            border-bottom: 2px solid rgba(201, 162, 39, 0.3);
-        }
-        
-        .mobile-log-header h3 {
-            font-family: 'Cinzel', serif;
-            color: var(--gold-bright);
-            font-size: 1rem;
-            letter-spacing: 2px;
-            display: flex;
-            align-items: center;
-            gap: 8px;
-        }
-        
-        .mobile-log-close {
-            padding: 6px 12px;
-            background: linear-gradient(135deg, #6a2020, #3a1010);
-            color: #f5c8c8;
-            border: 1px solid #a83232;
-            border-radius: 4px;
-            cursor: pointer;
-            font-family: 'Cinzel', serif;
-            font-weight: 700;
-            font-size: 0.8rem;
-        }
-        
-        .mobile-log-body {
-            flex: 1;
-            overflow-y: auto;
-            padding: 14px;
-            display: flex;
-            flex-direction: column;
-            gap: 4px;
-            font-family: 'EB Garamond', serif;
-            font-size: 0.9rem;
-            line-height: 1.5;
-            scrollbar-width: thin;
-            scrollbar-color: var(--gold-dim) transparent;
-        }
-        
-        .mobile-log-body .log-entry {
-            color: #c8b787;
-            padding: 4px 8px;
-            border-radius: 3px;
-            background: rgba(201, 162, 39, 0.04);
-            word-wrap: break-word;
-            border-left: 2px solid rgba(201, 162, 39, 0.2);
-        }
-        
-        .mobile-log-body .log-entry:last-child {
-            background: rgba(201, 162, 39, 0.1);
-            color: var(--gold-bright);
-            border-left-color: var(--gold);
-        }
 /* ============ TESTE COOP ONLINE ============ */
 .coop-test-overlay {
     position: fixed;
@@ -4603,9 +4403,8 @@
                 <span class="boss-name-header" id="headerBossName">—</span>
             </div>
             <div class="game-header-actions">
-                <button class="game-log-trigger" id="gameLogTrigger" onclick="toggleMobileLog()" title="Ver Registro">📜 <span class="btn-text">LOG</span></button>
                 <button class="game-help-trigger" onclick="toggleMechanicsPanel()" title="Mecânicas">❓ <span class="btn-text">MECÂNICAS</span></button>
-                <button class="game-menu-trigger" onclick="openSideMenu()" title="Menu">≡ <span class="btn-text">MENU</span></button>
+                <button class="game-abandon-trigger" id="gameAbandonTrigger" onclick="abandonarBatalha()" title="Abandonar a batalha" aria-label="Abandonar a batalha">🏳️ <span class="btn-text">ABANDONAR<span class="btn-text-full"> BATALHA</span></span></button>
             </div>
         </div>
         
@@ -4709,12 +4508,9 @@
                     </div>
                 </div>
                 
-                <div class="status-section log-section" id="logSection">
-                    <div class="status-section-title">Registro</div>
-                    <div class="log-compact" id="log">
-                        <div class="log-entry">Bem-vindo ao jogo!</div>
-                    </div>
-                </div>
+                <!-- V345: sem log visível. O #log oculto é só o destino
+                     interno do addLog(), que outros sistemas escutam. -->
+                <div id="log" hidden aria-hidden="true"></div>
                 
                 <div id="turnBoss" class="turn-display boss-turn" style="display: none;">
                     <div class="turn-label">Turno</div>
@@ -4738,32 +4534,6 @@
             <div id="bossNameDisplay">BOITATÁ</div>
             <div id="bossStatsDisplay">HP: 30/30</div>
         </div>
-    </div>
-    
-    <!-- 📱 OVERLAY MOBILE DO LOG -->
-    <div class="mobile-log-overlay" id="mobileLogOverlay" onclick="if(event.target === this) closeMobileLog();">
-        <div class="mobile-log-panel">
-            <div class="mobile-log-header">
-                <h3>📜 REGISTRO</h3>
-                <button class="mobile-log-close" onclick="closeMobileLog()">✕ FECHAR</button>
-            </div>
-            <div class="mobile-log-body" id="mobileLogBody">
-                <!-- Conteúdo copiado do #log -->
-            </div>
-        </div>
-    </div>
-    
-    <!-- MENU LATERAL -->
-    <div class="side-menu-overlay" id="sideMenuOverlay" onclick="closeSideMenu()"></div>
-    <div class="side-menu" id="sideMenu">
-        <div class="side-menu-title">MENU</div>
-        <button class="side-menu-btn" onclick="closeSideMenu()">▶️ CONTINUAR</button>
-        <button class="side-menu-btn" onclick="closeSideMenu(); pauseGame();">⏸️ PAUSAR</button>
-        <button class="side-menu-btn" onclick="closeSideMenu(); openRanking();">🏆 RANKING</button>
-        <button class="side-menu-btn" onclick="closeSideMenu(); showTitlesPanel();">🏅 TÍTULOS</button>
-        <button class="side-menu-btn" onclick="closeSideMenu(); showBestiaryModal();">📖 BESTIÁRIO</button>
-        <button class="side-menu-btn" onclick="closeSideMenu(); showConfigScreen();">⚙️ CONFIGURAÇÕES</button>
-        <button class="side-menu-btn danger" onclick="closeSideMenu(); backToTitle();">🚪 SAIR PARA O MENU</button>
     </div>
     
     <!-- 🏆 NOVA TELA DE VITÓRIA/DERROTA -->
@@ -5023,7 +4793,7 @@
         //  1. PVP — esconde o card "Boss" do painel direito quando mode === "PVP"
         //  2. Título — força display:flex ao voltar para a titleScreen
         //  3. 🆕 Board escala com clamp() no CSS (mobile prioriza board)
-        //  4. 🆕 Log escondido em mobile com botão toggle
+        //  4. V345: menu antigo e log da batalha removidos
         //  5. 🆕 Tela de vitória com scroll funcional
         // ================================================================
         let selectedMode = "BOSS";
@@ -5097,51 +4867,6 @@
                 }
             }, 300);
         }
-
-        // ================= 📱 SISTEMA DE LOG MOBILE =================
-        // Em mobile, o log fica escondido por padrão. Este botão abre
-        // um overlay com o conteúdo do log.
-
-        function toggleMobileLog() {
-            const overlay = document.getElementById('mobileLogOverlay');
-            if (!overlay) return;
-            
-            if (overlay.classList.contains('open')) {
-                closeMobileLog();
-            } else {
-                openMobileLog();
-            }
-        }
-
-        function openMobileLog() {
-            const overlay = document.getElementById('mobileLogOverlay');
-            const body = document.getElementById('mobileLogBody');
-            const log = document.getElementById('log');
-            
-            if (!overlay || !body || !log) return;
-            
-            // Copia o conteúdo do log para o overlay
-            body.innerHTML = log.innerHTML;
-            
-            // Rola pro final
-            setTimeout(() => {
-                body.scrollTop = body.scrollHeight;
-            }, 50);
-            
-            overlay.classList.add('open');
-        }
-
-        function closeMobileLog() {
-            const overlay = document.getElementById('mobileLogOverlay');
-            if (overlay) overlay.classList.remove('open');
-        }
-
-        // Fecha o overlay do log com ESC
-        document.addEventListener('keydown', function(e) {
-            if (e.key === 'Escape') {
-                closeMobileLog();
-            }
-        });
 
         // ================= SELEÇÃO DE MODO =================
 
@@ -5371,15 +5096,6 @@
             }
         }
 
-        function openSideMenu() {
-            document.getElementById('sideMenuOverlay').classList.add('open');
-            document.getElementById('sideMenu').classList.add('open');
-        }
-        
-        function closeSideMenu() {
-            document.getElementById('sideMenuOverlay').classList.remove('open');
-            document.getElementById('sideMenu').classList.remove('open');
-        }
 
         // ================================================================
         // PAINEL DE MECÂNICAS — mini-tiles ilustrativos
@@ -5521,7 +5237,7 @@
     <script src="historia-atmosfera-herois.js?v=342"></script>
     <script src="historia-eventos.js?v=339"></script>
     <script src="historia-sistemas.js?v=342"></script>
-    <script src="historia-combate.js?v=344"></script>
+    <script src="historia-combate.js?v=345"></script>
     <script src="historia-expedicoes.js?v=334"></script>
     <script src="nacoes.js?v=331"></script>
     <script src="fx.js"></script>
@@ -5542,7 +5258,7 @@
     <script>/* v270: intro pendente desde o inicio, antes dos watchdogs da aldeia */
     window._introPendente = !/[?&]skipIntro=1/.test(location.search);
     window._introConcluida = false;</script>
-    <script src="aldeia.js?v=334"></script>
+    <script src="aldeia.js?v=345"></script>
     <script src="conquistas.js?v=326"></script>
     <script src="conhecimento.js"></script>
     <script src="ajuda.js"></script>
