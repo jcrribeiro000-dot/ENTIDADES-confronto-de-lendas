@@ -5988,10 +5988,9 @@ console.log('💡 Zeradas:', STORY_PROGRESS.clearedDifficulties || []);
             if (!target || target.dead) return;
             const tiles = getTilesInArea(target.x, target.y, 1, true);
 
-            // Meteoro caindo (visual)
-            if (typeof spawnFxAt === 'function') {
-                spawnFxAt('fireball', 'fireball-fx', target.x, target.y, { duration: 800, scale: 2 });
-            }
+            // v342: meteoro visual no fx-identidade.js
+            // (playSkillCinematic); o spawnFxAt('fireball') daqui era
+            // invisível (chave fora de STORY_FX_SPRITES, div sem fundo).
             await sleep(400);
 
             // Explosão

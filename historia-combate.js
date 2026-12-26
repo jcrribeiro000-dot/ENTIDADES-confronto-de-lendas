@@ -9473,6 +9473,54 @@ if (heroAgora.class === 'Anhanga-Mirim' && heroAgora.hp < heroAgora.maxHp) {
                 }
             }
         }
+        // v344 — PAs que faltavam nesta cópia (a forma canônica vive
+        // em getPAaffectedTilesSnapshot, historia-sistemas.js).
+        // Sem caso aqui, paTiles vinha [] e o playSkillCinematic
+        // retornava 0 em silêncio: nenhum FX de assinatura no solo/
+        // eventos/torre (foi o meteoro invisível do Kianumanka nas
+        // v342/v343 — camada e tamanho estavam certos, o efeito
+        // nunca era criado). O execute() desses PAs já cuida de
+        // dano e conversão; aqui os tiles são só para o FX (ver
+        // PA_FX_ONLY abaixo), sem dobrar nada.
+        else if (paKey === 'kianumanka_meteoro' || paKey === 'mbaraka_salto_raio') {
+            if (hasTarget) {
+                for (let dx = -1; dx <= 1; dx++)
+                    for (let dy = -1; dy <= 1; dy++) {
+                        const nx = targetSnapshot.x + dx, ny = targetSnapshot.y + dy;
+                        if (nx >= 0 && nx < 8 && ny >= 0 && ny < 8) tiles.push(ny * 8 + nx);
+                    }
+            }
+        }
+        else if (paKey === 'caboclo_mare') {
+            for (let dx = -1; dx <= 1; dx++)
+                for (let dy = -1; dy <= 1; dy++) {
+                    const nx = cx + dx, ny = cy + dy;
+                    if (nx >= 0 && nx < 8 && ny >= 0 && ny < 8) tiles.push(ny * 8 + nx);
+                }
+        }
+        else if (paKey === 'kuati_explosao') {
+            for (let dx = -1; dx <= 1; dx++)
+                for (let dy = -1; dy <= 1; dy++) {
+                    const nx = cx + dx, ny = cy + dy;
+                    if (nx >= 0 && nx < 8 && ny >= 0 && ny < 8 && !tiles.includes(ny * 8 + nx))
+                        tiles.push(ny * 8 + nx);
+                }
+            for (let x = 0; x < 8; x++)
+                if (!tiles.includes(cy * 8 + x)) tiles.push(cy * 8 + x);
+        }
+        else if (paKey === 'naia_apaga_fogo') {
+            if (typeof grid !== 'undefined' && Array.isArray(grid))
+                grid.forEach((el, idx) => { if (el === 'FOGO') tiles.push(idx); });
+        }
+        else if (paKey === 'negrinho_cruz_cura' || paKey === 'tupinamba_avalanche' ||
+                 paKey === 'ruda_flecha_amor') {
+            if (hasTarget) {
+                for (let i = 0; i < 8; i++) {
+                    if (!tiles.includes(i * 8 + targetSnapshot.x)) tiles.push(i * 8 + targetSnapshot.x);
+                    if (!tiles.includes(targetSnapshot.y * 8 + i)) tiles.push(targetSnapshot.y * 8 + i);
+                }
+            }
+        }
 
         return tiles;
     }
@@ -9575,7 +9623,16 @@ if (heroAgora.class === 'Anhanga-Mirim' && heroAgora.hp < heroAgora.maxHp) {
         // 5. Dano no alvo (se ainda vivo). Abya: o dano é do execute
         // dela (nacoes.js); aqui os tiles entram p/ FX/conversão e p/
         // o PA ativar mesmo quando o ataque base matou o alvo.
-        if (target && !target.dead && paKey !== 'abya_chamado_sete') {
+        // v344: PAs cujo execute() já aplica dano e conversão
+        // próprios — os tiles acima são só para o FX de assinatura.
+        // Sem esta guarda, completar o getPATiles dobraria o dano
+        // (passo 5) e a conversão (passo 7) desses 8 heróis.
+        const PA_FX_ONLY = ['kianumanka_meteoro', 'mbaraka_salto_raio',
+            'caboclo_mare', 'kuati_explosao', 'naia_apaga_fogo',
+            'negrinho_cruz_cura', 'tupinamba_avalanche', 'ruda_flecha_amor'];
+        const fxOnly = PA_FX_ONLY.includes(paKey);
+
+        if (target && !target.dead && paKey !== 'abya_chamado_sete' && !fxOnly) {
             const targetIdx = target.y * 8 + target.x;
             if (paTiles.includes(targetIdx)) {
                 if (typeof applyDmg === 'function') applyDmg(target, totalAtk);
@@ -9589,8 +9646,9 @@ if (heroAgora.class === 'Anhanga-Mirim' && heroAgora.hp < heroAgora.maxHp) {
             catch (e) { console.warn('[V75] Erro no paFn:', e); }
         }
 
-        // 7. Troca tiles (sem FX redundante — só conversão)
-        paTiles.forEach(idx => {
+        // 7. Troca tiles (sem FX redundante — só conversão).
+        // v344: fxOnly converte no execute(); não repetir aqui.
+        if (!fxOnly) paTiles.forEach(idx => {
             if (typeof grid !== 'undefined') grid[idx] = element;
             const tile = document.querySelectorAll('#grid .tile')[idx];
             if (tile) tile.className = `tile bg-${element}`;

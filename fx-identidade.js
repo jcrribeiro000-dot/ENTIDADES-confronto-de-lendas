@@ -193,8 +193,62 @@
                 background:linear-gradient(90deg,transparent,rgba(126,34,206,.55),rgba(46,16,101,.92) 45%,rgba(216,180,254,.85) 50%,rgba(46,16,101,.92) 55%,rgba(126,34,206,.55),transparent);
                 box-shadow:0 0 24px rgba(126,34,206,.75) inset; animation:fxBoiNevoa 900ms ease-out both; }
 
+            /* v342 — Meteoro do Kianumanka: 1 meteoro grande caindo do
+               céu na diagonal + sombra de mira + impacto + brasas.
+               Poucos nós (3 + brasas), transform/opacity apenas. */
+            .fx-meteoro-sombra { position:absolute; z-index:54; pointer-events:none;
+                border-radius:50%; border:2px solid rgba(255,140,40,.85);
+                background:radial-gradient(ellipse at center, rgba(20,8,0,.55), rgba(255,90,0,.18) 62%, transparent 75%);
+                animation:fxMeteoroSombra var(--met-dur,560ms) ease-in both; will-change:transform,opacity; }
+            @keyframes fxMeteoroSombra { 0%{transform:scale(.35);opacity:0}
+                30%{opacity:.9} 78%{transform:scale(1);opacity:1} 100%{transform:scale(1.08);opacity:0} }
+            .fx-meteoro { position:absolute; z-index:73; pointer-events:none; object-fit:contain;
+                filter:drop-shadow(0 0 14px rgba(255,110,0,.9)) drop-shadow(-18px -26px 18px rgba(255,80,0,.45));
+                animation:fxMeteoroQueda var(--met-dur,560ms) cubic-bezier(.55,.06,.85,.5) both;
+                will-change:transform,opacity; }
+            @keyframes fxMeteoroQueda {
+                0%{transform:translate(var(--met-dx,120px),var(--met-dy,-260px)) rotate(-38deg) scale(.7);opacity:0}
+                12%{opacity:1}
+                78%{transform:translate(0,0) rotate(-38deg) scale(1.12);opacity:1}
+                86%{transform:translate(0,4px) rotate(-38deg) scale(1.3);opacity:.95}
+                100%{transform:translate(0,6px) rotate(-38deg) scale(1.55);opacity:0} }
+            .fx-meteoro-impacto { position:absolute; z-index:72; pointer-events:none; border-radius:50%;
+                background:radial-gradient(circle,#fff7e0 0%,#ffb03a 26%,#ff5a00 52%,rgba(160,30,0,.55) 68%,transparent 78%);
+                box-shadow:0 0 34px rgba(255,110,0,.85),0 0 70px rgba(255,60,0,.45);
+                animation:fxMeteoroImpacto 520ms ease-out both; will-change:transform,opacity; }
+            @keyframes fxMeteoroImpacto { 0%{transform:scale(.25);opacity:0}
+                18%{transform:scale(1);opacity:1} 100%{transform:scale(1.35);opacity:0} }
+            /* v343 — rastro alongado atrás do meteoro + anel de choque */
+            .fx-meteoro-rastro { position:absolute; pointer-events:none; border-radius:999px;
+                background:linear-gradient(90deg,transparent,rgba(255,90,0,.35) 45%,rgba(255,170,40,.75) 82%,rgba(255,240,200,.9));
+                filter:blur(2px); animation:fxMeteoroQueda var(--met-dur,560ms) cubic-bezier(.55,.06,.85,.5) both;
+                will-change:transform,opacity; }
+            .fx-meteoro-anel { position:absolute; pointer-events:none; border-radius:50%;
+                border:5px solid rgba(255,150,40,.95);
+                box-shadow:0 0 26px rgba(255,110,0,.9),inset 0 0 26px rgba(255,90,0,.55);
+                animation:fxMeteoroAnel 560ms ease-out both; will-change:transform,opacity; }
+            @keyframes fxMeteoroAnel { 0%{transform:scale(.22);opacity:0}
+                16%{opacity:1} 100%{transform:scale(1.55);opacity:0} }
+
+            /* v343 — CAMADAS (causa do meteoro discreto na v342):
+               a regra #board > [class*="fx-"] da atmosfera capa todo FX
+               em z50, e a vinheta/texto do Poder Ancestral fica em z150
+               !important por 2,2s — o meteoro caía ATRÁS da vinheta
+               escura. FX de PA sobe pra cima da vinheta (160, abaixo do
+               GIF bravely 200 e da purificação 300); o meteoro e o
+               impacto ficam acima de tudo no tabuleiro. */
+            #board > .fx-id, #board > .fx-id-signature,
+            #board > .fx-boi-nevoa, #board > .fx-anhanga-esfera,
+            #board > .fx-anhanga-coluna { z-index:160 !important; }
+            #board > .fx-meteoro-sombra { z-index:320 !important; }
+            #board > .fx-meteoro-rastro { z-index:335 !important; }
+            #board > .fx-meteoro-impacto { z-index:338 !important; }
+            #board > .fx-meteoro-anel { z-index:339 !important; }
+            #board > .fx-meteoro { z-index:340 !important; }
+
             @media (max-width:600px){
                 .fx-id { filter:none; }
+                .fx-meteoro { filter:drop-shadow(0 0 8px rgba(255,110,0,.8)); }
                 .fx-id-burst,.fx-id-fall,.fx-id-wave,.fx-id-swirl,.fx-id-veil,.fx-id-heal { animation-duration:420ms; }
                 .fx-id-sweep { animation-duration:360ms; }
             }
@@ -513,17 +567,141 @@
         return spawnTileFx(fx, { x, y }, 0, opts || {});
     };
 
+    // ═══════════════════════════════════════════════════════════
+    // v342 — METEORO DO KIANUMANKA (PA kianumanka_meteoro)
+    // Concepção: um meteoro caindo do céu no tile do alvo, impacto
+    // na área 3x3. Antes eram 9 bolinhas caindo 34px (lia como
+    // troca de cor dos tiles). Este é o caminho único do PA:
+    // solo/eventos/raid/torre (historia-combate) e coop/PvP/replay
+    // (dispararAssinaturaPA) chamam playSkillCinematic.
+    // Só visual/som: dano e conversão seguem no executor do PA.
+    // Leve p/ Moto G10: 3 nós + brasas (modo leve: sem brasas).
+    // ═══════════════════════════════════════════════════════════
+    function playMeteoroKianumanka(fx, lista, opts) {
+        const board = document.getElementById('board');
+        if (!board || !lista.length) return 0;
+        const leve = typeof window.modoLeveAtivo === 'function' && window.modoLeveAtivo();
+
+        // Centro: alvo quando válido; senão o tile central da área.
+        let cx = null, cy = null;
+        if (opts.target && Number.isInteger(opts.target.x) && Number.isInteger(opts.target.y)) {
+            cx = opts.target.x; cy = opts.target.y;
+        } else {
+            const xs = lista.map(t => t.x), ys = lista.map(t => t.y);
+            cx = Math.round((Math.min.apply(null, xs) + Math.max.apply(null, xs)) / 2);
+            cy = Math.round((Math.min.apply(null, ys) + Math.max.apply(null, ys)) / 2);
+        }
+
+        const pos = (typeof fxPos === 'function') ? fxPos(cx, cy) : null;
+        const step = pos ? pos.step : Math.max(24, board.clientWidth / 8);
+        const left = pos ? pos.left : cx * step;
+        const top = pos ? pos.top : cy * step;
+        const dur = leve ? 440 : 560;          // impacto a 78% ≈ 437ms (leve 343ms)
+        const impactoEm = Math.round(dur * 0.78);
+
+        // Sombra de mira sobre a área 3x3 (telegraph do impacto)
+        const sombra = document.createElement('div');
+        sombra.className = 'fx-meteoro-sombra';
+        sombra.style.left = (left - step) + 'px';
+        sombra.style.top = (top - step * 0.72) + 'px';
+        sombra.style.width = (step * 3) + 'px';
+        sombra.style.height = (step * 2.45) + 'px';
+        sombra.style.setProperty('--met-dur', dur + 'ms');
+        board.appendChild(sombra);
+        setTimeout(() => { if (sombra.parentNode) sombra.remove(); }, dur + 80);
+
+        // O meteoro: sprite fireball_fx grande, vindo do céu na diagonal
+        const url = (typeof STORY_FX_SPRITES !== 'undefined' && STORY_FX_SPRITES.fireball_fx) || '';
+        const met = document.createElement(url ? 'img' : 'div');
+        if (url) { met.src = url; met.alt = ''; }
+        met.className = 'fx-meteoro';
+        const tam = step * 3.1; // v343: grande, lê como meteoro
+        met.style.left = (left + step / 2 - tam / 2) + 'px';
+        met.style.top = (top + step / 2 - tam / 2) + 'px';
+        met.style.width = tam + 'px';
+        met.style.height = tam + 'px';
+        // Origem no céu: acima e à direita, sem sair demais do quadro
+        met.style.setProperty('--met-dx', Math.round(step * 2.2) + 'px');
+        met.style.setProperty('--met-dy', Math.round(-step * 4.6) + 'px');
+        met.style.setProperty('--met-dur', dur + 'ms');
+        // Rastro de fogo alongado atrás do meteoro (mesma queda)
+        const rastro = document.createElement('div');
+        rastro.className = 'fx-meteoro-rastro';
+        rastro.style.left = (left + step / 2 - step * 1.7 + step * 0.85) + 'px';
+        rastro.style.top = (top + step / 2 - step * 0.45 - step * 0.62) + 'px';
+        rastro.style.width = (step * 3.4) + 'px';
+        rastro.style.height = (step * 0.9) + 'px';
+        rastro.style.setProperty('--met-dx', Math.round(step * 2.2) + 'px');
+        rastro.style.setProperty('--met-dy', Math.round(-step * 4.6) + 'px');
+        rastro.style.setProperty('--met-dur', dur + 'ms');
+        board.appendChild(rastro);
+        setTimeout(() => { if (rastro.parentNode) rastro.remove(); }, dur + 80);
+
+        board.appendChild(met);
+        setTimeout(() => { if (met.parentNode) met.remove(); }, dur + 80);
+
+        // Impacto + som de batida + brasas nos tiles da área
+        setTimeout(() => {
+            try { if (typeof playSfx === 'function') playSfx('coice'); } catch (e) {}
+            const imp = document.createElement('div');
+            imp.className = 'fx-meteoro-impacto';
+            const tamImp = step * 4.4; // v343: clarão cobre a área e além
+            imp.style.left = (left + step / 2 - tamImp / 2) + 'px';
+            imp.style.top = (top + step / 2 - tamImp / 2) + 'px';
+            imp.style.width = tamImp + 'px';
+            imp.style.height = tamImp + 'px';
+            board.appendChild(imp);
+            setTimeout(() => { if (imp.parentNode) imp.remove(); }, 600);
+            const anel = document.createElement('div');
+            anel.className = 'fx-meteoro-anel';
+            const tamAnel = step * 3.6;
+            anel.style.left = (left + step / 2 - tamAnel / 2) + 'px';
+            anel.style.top = (top + step / 2 - tamAnel / 2) + 'px';
+            anel.style.width = tamAnel + 'px';
+            anel.style.height = tamAnel + 'px';
+            board.appendChild(anel);
+            setTimeout(() => { if (anel.parentNode) anel.remove(); }, 640);
+            if (!leve) {
+                const brasa = Object.assign({}, fx, { sprite: 'flame_short', motion: 'burst', duration: 460 });
+                lista.slice(0, 9).forEach((tile, i) => {
+                    const el = spawnTileFx(brasa, tile, (i % 3) * 45, opts);
+                    // v343: brasa acima da vinheta do PA (story-fx é z50 !important)
+                    if (el && el.style) el.style.setProperty('z-index', '330', 'important');
+                });
+            }
+        }, impactoEm);
+
+        return lista.length;
+    }
+
     // Sequência completa — usada por PA e raid (que já recebem a área).
     window.playSkillCinematic = function (id, tiles, opts) {
         opts = opts || {};
         const fx = getSkillFx(id);
         if (!fx) return 0;
 
-        const lista = normalizeTiles(tiles);
-        if (!lista.length) return 0;
+        let lista = normalizeTiles(tiles);
+        if (!lista.length) {
+            // v344: nunca sair em silêncio — se quem chamou não
+            // calculou a área (cópia incompleta de tiles já fez o
+            // meteoro do Kianumanka sumir), o FX cai no tile do
+            // alvo/origem em vez de não existir.
+            const t = (opts.target && Number.isInteger(opts.target.x) && Number.isInteger(opts.target.y))
+                ? opts.target
+                : (opts.origin && Number.isInteger(opts.origin.x) && Number.isInteger(opts.origin.y))
+                    ? opts.origin : null;
+            if (!t) return 0;
+            lista = [{ x: t.x, y: t.y }];
+        }
 
         if (opts.playSound !== false && fx.sound && typeof playSfx === 'function') {
             try { playSfx(fx.sound); } catch (e) {}
+        }
+
+        // v342: PA do Kianumanka é um meteoro só, não 9 bolinhas.
+        if (id === 'kianumanka_meteoro') {
+            try { return playMeteoroKianumanka(fx, lista, opts); }
+            catch (e) { /* cai no fluxo por tile abaixo */ }
         }
 
         const max = Math.min(fx.maxTiles || 16, 16);

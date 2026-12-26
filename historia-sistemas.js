@@ -4416,9 +4416,10 @@
                     }
                 }
 
-                if (typeof spawnFxAt === 'function') {
-                    spawnFxAt('fireball', 'fireball-fx', target.x, target.y, { duration: 800, scale: 2 });
-                }
+                // v342: o meteoro visual é do fx-identidade.js
+                // (playSkillCinematic). O spawnFxAt('fireball') daqui
+                // era invisível: 'fireball' não existe em
+                // STORY_FX_SPRITES e o div de fallback não tem fundo.
                 await sleep(400);
 
                 tiles.forEach(t => {
