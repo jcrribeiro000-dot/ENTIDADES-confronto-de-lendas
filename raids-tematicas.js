@@ -180,6 +180,22 @@
             const restantes = (typeof window.raidTemaTentativasRestantes === 'function')
                 ? window.raidTemaTentativasRestantes('tema_' + entry.id) : limite;
             const usada = restantes <= 0;
+            // v334: dois drops diferentes, nomeados no card para não
+            // confundir — fragmento comum do boss base cai TODA
+            // vitória (forja as armas daquela raid); o encanto é o
+            // item ÚNICO do tema, uma vez só. Quem já conquistou vê
+            // isso no card em vez de esperar o encanto cair de novo.
+            const fragNome = (typeof raidGetMaterial === 'function'
+                && raidGetMaterial(cfg.fragmentoComum)?.nome)
+                || (typeof STORY_MATERIALS !== 'undefined'
+                    && STORY_MATERIALS[cfg.fragmentoComum]?.name)
+                || cfg.fragmentoComum || 'fragmento';
+            const jaTemEncanto = typeof STORY_PROGRESS !== 'undefined'
+                && Array.isArray(STORY_PROGRESS.encantosObtidos)
+                && STORY_PROGRESS.encantosObtidos.includes(entry.id);
+            const dropTexto = jaTemEncanto
+                ? `🎁 Encanto de ${tema ? tema.nome : entry.id} já conquistado (único) · toda vitória: ouro, XP e ${fragNome} (fragmento p/ forjar)`
+                : `🎁 1ª vitória: Encanto de ${tema ? tema.nome : entry.id} (único, consagra Ancestral) · toda vitória: ouro, XP e ${fragNome} (fragmento p/ forjar)`;
             return `
                 <div class="raid-card raid-tema-card ${ativo ? 'unlocked raid-tema-em-cartaz' : 'locked'}" style="--raid-elem-color:${cor};--raid-tema-cor2:${cor2};">
                     <div class="raid-card-header">
@@ -189,7 +205,7 @@
                     <div class="raid-card-sprite">${window.raidIcon(cfg.id, 'large')}</div>
                     <div class="raid-card-name">${entry.boss}</div>
                     <div class="raid-card-title">${entry.titulo}</div>
-                    <div class="raid-card-desc">${ativo ? 'Em cartaz nesta semana. ' : 'Disponível de ' + janelaTexto(entry) + '. '}5 tentativas por dia · restam ${restantes}/${limite} hoje.</div>
+                    <div class="raid-card-desc">${ativo ? 'Em cartaz de ' + janelaTexto(entry) + '. ' : 'Disponível de ' + janelaTexto(entry) + '. '}5 tentativas por dia · restam ${restantes}/${limite} hoje.</div>
                     <div class="raid-card-stats">
                         <div class="raid-stat"><span class="raid-stat-label">HP</span><span class="raid-stat-value">${cfg.hp}</span></div>
                         <div class="raid-stat"><span class="raid-stat-label">Custo</span><span class="raid-stat-value">💰 ${cfg.custoEntrada}</span></div>
@@ -199,7 +215,7 @@
                             <button class="raid-btn solo" ${pode ? '' : 'disabled'} onclick="window.raidAbrirModalEntrada('${cfg.id}','solo')">⚔️ SOLO</button>
                             <button class="raid-btn coop" ${pode ? '' : 'disabled'} onclick="window.raidAbrirModalEntrada('${cfg.id}','coop')">🎮 COOP</button>
                         ` : `<div class="raid-locked-msg">🔒 ${usada ? '5 tentativas de hoje usadas — volte amanhã' : 'Fora da semana do tema'}</div>`}
-                        <div class="raid-card-desc">🎁 Encanto de ${tema ? tema.nome : entry.id} (item único)</div>
+                        <div class="raid-card-desc">${dropTexto}</div>
                     </div>
                 </div>`;
         }

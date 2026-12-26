@@ -1792,14 +1792,14 @@ const STORY_ATO_ATK_SCALE = {
             return _exec.apply(this, arguments);
         }
 
-        // Só age em herói novo
         const active = players[currentPlayerIdx];
         if (!active) return _exec.apply(this, arguments);
 
         const heroData = STORY_HERO_CLASSES[active.class];
-        if (!heroData || !heroData.paKey || heroData.paKey.startsWith('base_')) {
-            return _exec.apply(this, arguments);
-        }
+        // Bônus elemental da ARMA só em herói novo (regra antiga);
+        // o do AMULETO encantado (v334) vale para todos, inclusive
+        // trio base e herói sem arma equipada.
+        const isBaseHero = !heroData || !heroData.paKey || heroData.paKey.startsWith('base_');
 
         // Aplica o bônus elemental da arma manipulando `active.bonusAtk`
         // temporariamente. O `_exec` recalcula `totalAtk` internamente,
@@ -1809,14 +1809,9 @@ const STORY_ATO_ATK_SCALE = {
         const weaponId = eq && eq.arma ? eq.arma : null;
         const w = weaponId && typeof getWeaponById === 'function' ? getWeaponById(weaponId) : null;
 
-        // Se não tem arma equipada, não faz nada
-        if (!w) {
-            return _exec.apply(this, arguments);
-        }
-
         // Detecta se o tile inicial do caminho bate com o elemento da arma
         let weaponElementBonus = 0;
-        if (path.length > 0) {
+        if (!isBaseHero && w && path.length > 0) {
             const firstTileElement = grid[path[0]];
             const weaponElem = w.elemento;
 
@@ -1831,13 +1826,25 @@ const STORY_ATO_ATK_SCALE = {
             }
         }
 
-        if (weaponElementBonus > 0) {
+        // v334: bônus elemental do amuleto encantado (antes stat morto)
+        const amuletElementBonus = (path.length > 0
+            && typeof window.encantoAmuletoElementoBonus === 'function')
+            ? window.encantoAmuletoElementoBonus(active.class, grid[path[0]], active.element)
+            : 0;
+        const elementBonusTotal = weaponElementBonus + amuletElementBonus;
+
+        if (elementBonusTotal > 0) {
             // Salva o valor original
             const origBonusAtk = active.bonusAtk || 0;
-            // Soma o bônus elemental da arma (o _exec vai usar info.atk + bonusAtk + tileBonus...)
-            active.bonusAtk = origBonusAtk + weaponElementBonus;
+            // Soma os bônus elementais (o _exec vai usar info.atk + bonusAtk + tileBonus...)
+            active.bonusAtk = origBonusAtk + elementBonusTotal;
 
-            addLog(`⚔️ Bônus elemental da arma (${w.elemento === 'ANY' ? 'abissal' : w.elemento}): +${weaponElementBonus} ATK!`);
+            if (weaponElementBonus > 0) {
+                addLog(`⚔️ Bônus elemental da arma (${w.elemento === 'ANY' ? 'abissal' : w.elemento}): +${weaponElementBonus} ATK!`);
+            }
+            if (amuletElementBonus > 0) {
+                addLog(`🧿 Bônus elemental do amuleto encantado: +${amuletElementBonus} ATK!`);
+            }
 
             try {
                 return await _exec.apply(this, arguments);

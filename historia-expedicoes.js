@@ -4433,7 +4433,7 @@
         }).join('');
 
         const renderWeaponRow = (w) => {
-            const ti = getTierInfo(w.tier);
+            const ti = (window.getTierInfo || getTierInfo)(w.tier);
             const icon = window.getWeaponIcon(w.uid, 'normal');
             const podeUpar = w.tier < TIER_MAX;
             return `<div class="inv-equip-row tier-row-${ti.aura}">
@@ -4450,7 +4450,7 @@
         };
 
         const renderAmuletRow = (a) => {
-            const ti = getTierInfo(a.tier);
+            const ti = (window.getTierInfo || getTierInfo)(a.tier);
             const icon = window.getAmuletIcon(a.uid, 'normal');
             const podeUpar = a.tier < TIER_MAX;
             const ef = a.efeito || {};
@@ -4582,7 +4582,10 @@
 
     function calcDismantleRefund(item) {
         const baseId = item.baseId || window.getBaseId(item.uid || item.id);
-        const tier = Number(item.tier) || 0;
+        // v334: Encantado (tier 3) reembolsa como Ancestral. O encanto
+        // é consumível único e não volta; sem o teto, os loops abaixo
+        // pagavam uma terceira parcela de essência que nunca foi paga.
+        const tier = Math.min(Number(item.tier) || 0, 2);
         const refund = {};
         const add = (id, qty) => { refund[id] = (refund[id] || 0) + qty; };
         const halve = () => Object.keys(refund).forEach(id => { refund[id] = Math.floor(refund[id] / 2); });
@@ -4656,10 +4659,12 @@
     window.handleDismantleWeapon = async function(uid) {
         const w = window.getWeaponById(uid);
         if (!w || !STORY_PROGRESS.craftedWeapons.includes(uid)) return;
-        if (!(await uiConfirm(`Desmanchar "${w.nome} ${getTierInfo(w.tier).nome}"?\n\nReceberá 50% dos materiais/essências investidos.`))) return;
+        if (!(await uiConfirm(`Desmanchar "${w.nome} ${(window.getTierInfo||getTierInfo)(w.tier).nome}"?\n\nReceberá 50% dos materiais/essências investidos.${w.tier === 3 ? '\n\n⚠️ O encanto aplicado NÃO volta.' : ''}`))) return;
 
         const refund = calcDismantleRefund(w);
         STORY_PROGRESS.craftedWeapons.splice(STORY_PROGRESS.craftedWeapons.indexOf(uid), 1);
+        // v334: sem registro órfão do encanto no save
+        if (STORY_PROGRESS.itemEncantos) delete STORY_PROGRESS.itemEncantos[uid];
         for (const hc in STORY_PROGRESS.heroEquipment || {}) {
             if (STORY_PROGRESS.heroEquipment[hc].arma === uid) STORY_PROGRESS.heroEquipment[hc].arma = null;
         }
@@ -4678,10 +4683,12 @@
     window.handleDismantleAmulet = async function(uid) {
         const a = window.getAmuletById(uid);
         if (!a || !STORY_PROGRESS.craftedAmulets.includes(uid)) return;
-        if (!(await uiConfirm(`Desmanchar "${a.nome} ${getTierInfo(a.tier).nome}"?\n\nReceberá 50% dos materiais/essências investidos.`))) return;
+        if (!(await uiConfirm(`Desmanchar "${a.nome} ${(window.getTierInfo||getTierInfo)(a.tier).nome}"?\n\nReceberá 50% dos materiais/essências investidos.${a.tier === 3 ? '\n\n⚠️ O encanto aplicado NÃO volta.' : ''}`))) return;
 
         const refund = calcDismantleRefund(a);
         STORY_PROGRESS.craftedAmulets.splice(STORY_PROGRESS.craftedAmulets.indexOf(uid), 1);
+        // v334: sem registro órfão do encanto no save
+        if (STORY_PROGRESS.itemEncantos) delete STORY_PROGRESS.itemEncantos[uid];
         for (const hc in STORY_PROGRESS.heroEquipment || {}) {
             if (STORY_PROGRESS.heroEquipment[hc].amuleto === uid) STORY_PROGRESS.heroEquipment[hc].amuleto = null;
         }

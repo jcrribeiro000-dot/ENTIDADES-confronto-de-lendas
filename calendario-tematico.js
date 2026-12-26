@@ -1511,14 +1511,27 @@
         // V332: anuncia a raid temática da semana no próprio painel do
         // tema — ela existia, mas só aparecia enterrada no fim da tela
         // antiga de raids e nunca no menu de Eventos > RAIDS.
-        const raidTemaSemana = (tema && Array.isArray(window.RAIDS_TEMATICAS))
-            ? window.RAIDS_TEMATICAS.find(r => r.id === tema.id) : null;
-        if (raidTemaSemana && typeof window.raidTemaAtivo === 'function'
-            && window.raidTemaAtivo(tema.id)) {
-            html += '<div class="cal-card"><b>' + tema.icone + ' Raid temática em cartaz: '
-                + raidTemaSemana.titulo + '</b>'
+        // V336: procura QUALQUER raid temática ativa, não só a do tema
+        // atual do painel — na compensação do Natal de 2026 (raid até
+        // 30/12) o tema atual de 27–30/12 já é Ano Novo, e o anúncio
+        // do Lobisomem de Natal precisa continuar aparecendo.
+        const raidTemaSemana = (Array.isArray(window.RAIDS_TEMATICAS)
+            && typeof window.raidTemaAtivo === 'function')
+            ? window.RAIDS_TEMATICAS.find(r => window.raidTemaAtivo(r.id)) : null;
+        if (raidTemaSemana) {
+            const temaRaid = (typeof window.getTemaById === 'function')
+                ? window.getTemaById(raidTemaSemana.id) : tema;
+            let ateTexto = '';
+            if (temaRaid && typeof window.getJanelaTema === 'function') {
+                const j = window.getJanelaTema(temaRaid, new Date().getFullYear());
+                ateTexto = ' · até ' + String(j.fim.getDate()).padStart(2, '0')
+                    + '/' + String(j.fim.getMonth() + 1).padStart(2, '0');
+            }
+            html += '<div class="cal-card"><b>' + (temaRaid ? temaRaid.icone : '✨')
+                + ' Raid temática em cartaz: ' + raidTemaSemana.titulo + '</b>'
                 + '<div class="cal-pequeno">Em Eventos &gt; RAIDS (ou no card RAID da aldeia), '
-                + 'primeiro card da tela · 5 tentativas por dia · encanto único do tema.</div></div>';
+                + 'primeiro card da tela' + ateTexto
+                + ' · 5 tentativas por dia · encanto único do tema.</div></div>';
         }
 
         // Card principal da missão: concluída e não resgatada, o próprio

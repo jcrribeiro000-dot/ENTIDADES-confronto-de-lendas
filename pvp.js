@@ -1744,7 +1744,9 @@ async function pvpExecutarAcaoManual(active) {
         const jogadorElemBonus = pvpElemBonusJogador(active);
         const totalAtk = info.atk + (active.bonusAtk || 0) + (levelBonus.atk || 0)
             + tileBonus + skillAtkBonus + formAtkBonus + elementAtkBonus
-            + titleAtkBonus + weaponElementBonus + divinoAtk + jogadorElemBonus;
+            + titleAtkBonus + weaponElementBonus + divinoAtk + jogadorElemBonus
+            + (typeof window.encantoAmuletoElementoBonus === 'function' && usedPath.length > 0
+                ? window.encantoAmuletoElementoBonus(active.class, grid[usedPath[0]], _elemAtivo) : 0);
 
         pvpLog('Ação:', active.name, '| totalAtk:', totalAtk, '| role:', heroData.role,
             '| minTiles:', minTiles, '| threshold:', threshold, '| passiva:', passiva.nome);

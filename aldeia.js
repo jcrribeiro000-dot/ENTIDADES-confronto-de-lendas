@@ -3443,6 +3443,21 @@
             : `<div style="text-align:center; padding:20px; color:#8a7a52; font-family:'EB Garamond',serif; font-style:italic; background:rgba(10,6,2,.3); border-radius:6px; margin-top:10px;">Os materiais estão ocultos para economizar espaço.</div>`;
 
         // ─── EQUIPAMENTOS ───
+        // v334: Ancestral (tier 2) não upa mais — no lugar do "MAX"
+        // entra o botão do encanto, ao lado do desmanchar. A ação
+        // (sem encanto / um / seletor de tema) é do dono do encanto,
+        // encantos-tematicos.js. Encantado (tier 3) volta a ser MAX.
+        const temEncanto = typeof window.encantosNaPosse === 'function'
+            && window.encantosNaPosse().length > 0;
+        const acaoTier = (item) => {
+            if (item.tier < (window.TIER_MAX || 2)) {
+                return `<button class="forge-btn" style="padding:4px 10px; font-size:.8rem;" onclick="window._abrirUpgradeModalV85('${item.uid}')">⬆️ UPAR</button>`;
+            }
+            if (item.tier === 2) {
+                return `<button class="enc-card-btn${temEncanto ? '' : ' sem-encanto'}" title="Consagrar com um encanto de raid temática (Ancestral → Encantado)" onclick="window.encantosAplicarNoCard && window.encantosAplicarNoCard('${item.uid}')">✨ ENCANTO</button>`;
+            }
+            return `<span style="color:#e8b923; font-size:.75rem; font-weight:700; padding:4px 8px;">MAX</span>`;
+        };
         const renderWeaponRow = (w) => {
             const ti = typeof getTierInfo === 'function' ? getTierInfo(w.tier) : { aura: 'simples', nome: 'Simples' };
             const icon = typeof getWeaponIcon === 'function' ? getWeaponIcon(w.uid, 'normal') : (w.emoji || '⚔️');
@@ -3451,9 +3466,9 @@
                 <div class="inv-equip-icon tier-aura-${ti.aura}">${icon}</div>
                 <div class="inv-equip-info">
                     <div class="inv-equip-name">${w.nome} <span class="tier-badge tier-badge-${ti.aura}">${ti.nome}</span></div>
-                    <div class="inv-equip-meta">+${w.atkBonus} ATK ${w.elemento === 'ANY' ? '· ✨' : `· ${typeof elemIcon==='function'?elemIcon(w.elemento):''} ${w.elemento}`}</div>
+                    <div class="inv-equip-meta">+${w.atkBonus} ATK${w.elementoBonus ? ` (+${w.elementoBonus} no elemento)` : ''} ${w.elemento === 'ANY' ? '· ✨' : `· ${typeof elemIcon==='function'?elemIcon(w.elemento):''} ${w.elemento}`}</div>
                 </div>
-                ${podeUpar ? `<button class="forge-btn" style="padding:4px 10px; font-size:.8rem;" onclick="window._abrirUpgradeModalV85('${w.uid}')">⬆️ UPAR</button>` : `<span style="color:#e8b923; font-size:.75rem; font-weight:700; padding:4px 8px;">MAX</span>`}
+                ${acaoTier(w)}
                 <button class="forge-btn danger" style="padding:4px 8px;" onclick="handleDismantleWeapon('${w.uid}')">🔥</button>
             </div>`;
         };
@@ -3468,6 +3483,7 @@
             if (ef.hpBonus)     efeitos.push(`+${ef.hpBonus} HP`);
             if (ef.atkBonus)    efeitos.push(`+${ef.atkBonus} ATK`);
             if (ef.healPerTurn) efeitos.push(`+${ef.healPerTurn} HP/t`);
+            if (ef.elementoBonus)  efeitos.push(`+${ef.elementoBonus} no elemento`);
             
             return `<div class="inv-equip-row tier-row-${ti.aura}">
                 <div class="inv-equip-icon tier-aura-${ti.aura}">${icon}</div>
@@ -3475,7 +3491,7 @@
                     <div class="inv-equip-name">${a.nome} <span class="tier-badge tier-badge-${ti.aura}">${ti.nome}</span></div>
                     <div class="inv-equip-meta">${efeitos.join(' · ') || '—'}</div>
                 </div>
-                ${podeUpar ? `<button class="forge-btn" style="padding:4px 10px; font-size:.8rem;" onclick="window._abrirUpgradeModalV85('${a.uid}')">⬆️ UPAR</button>` : `<span style="color:#e8b923; font-size:.75rem; font-weight:700; padding:4px 8px;">MAX</span>`}
+                ${acaoTier(a)}
                 <button class="forge-btn danger" style="padding:4px 8px;" onclick="handleDismantleAmulet('${a.uid}')">🔥</button>
             </div>`;
         };

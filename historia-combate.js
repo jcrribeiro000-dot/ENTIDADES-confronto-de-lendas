@@ -1404,7 +1404,7 @@
 
         const titleAtk = active.titleBonus?.ATK || 0;
         const totalAtk = info.atk + (active.bonusAtk || 0) + levelAtk
-                       + tileBonus + shapeAtk + titleAtk + weaponAtk + weaponElem;
+                       + tileBonus + shapeAtk + titleAtk + weaponAtk + weaponElem + (typeof window.encantoAmuletoElementoBonus === 'function' && usedPath.length > 0 ? window.encantoAmuletoElementoBonus(active.class, grid[usedPath[0]], active.element) : 0);
 
         // Dano estimado
         let dano = 0, nota = '';
@@ -1738,7 +1738,7 @@
 
         const titleAtk = active.titleBonus?.ATK || 0;
         const totalAtk = info.atk + (active.bonusAtk || 0) + levelAtk
-                       + tileBonus + shapeAtk + titleAtk + weaponAtk + weaponElem;
+                       + tileBonus + shapeAtk + titleAtk + weaponAtk + weaponElem + (typeof window.encantoAmuletoElementoBonus === 'function' && usedPath.length > 0 ? window.encantoAmuletoElementoBonus(active.class, grid[usedPath[0]], active.element) : 0);
 
         let dano = 0, nota = '', mata = false;
 
@@ -2416,7 +2416,7 @@
 
         // ⭐ FIX: sem weaponAtk (já em active.bonusAtk)
         const totalAtk = info.atk + (active.bonusAtk || 0) + levelAtk
-                       + tileBonus + shapeAtk + titleAtk + weaponElem;
+                       + tileBonus + shapeAtk + titleAtk + weaponElem + (typeof window.encantoAmuletoElementoBonus === 'function' && usedPath.length > 0 ? window.encantoAmuletoElementoBonus(active.class, grid[usedPath[0]], active.element) : 0);
 
         let dano = 0, nota = '', mata = false;
 
@@ -3100,7 +3100,7 @@
 
         const totalAtk = info.atk + (active.bonusAtk || 0) + levelAtk
                        + tileBonus + shapeAtk + formAtkBonus + elemAtkBonus
-                       + titleAtk + weaponElem;
+                       + titleAtk + weaponElem + (typeof window.encantoAmuletoElementoBonus === 'function' && usedPath.length > 0 ? window.encantoAmuletoElementoBonus(active.class, grid[usedPath[0]], active.element) : 0);
 
         let dano = 0, nota = '', mata = false;
 

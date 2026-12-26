@@ -2422,7 +2422,9 @@ async function coopExecutarAcaoManual(active) {
                    + elementAtkBonus
                    + titleAtkBonus
                    + jogadorElemBonus
-                   + weaponElementBonus;
+                   + weaponElementBonus
+                   + (typeof window.encantoAmuletoElementoBonus === 'function' && usedPath.length > 0
+                       ? window.encantoAmuletoElementoBonus(active.class, grid[usedPath[0]], _elemAtivo) : 0);
 
     coopLog('Ação:', active.name, '| totalAtk:', totalAtk, '| isBravely:', isBravely);
 

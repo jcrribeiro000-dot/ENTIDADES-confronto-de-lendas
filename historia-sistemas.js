@@ -13144,6 +13144,17 @@ console.log('✅ [V22.0-P2] Lógica de falas carregada.');
 
         const eqWeapon = window.getWeaponById(eqWeaponUid);
         const eqAmulet = window.getAmuletById(eqAmuletUid);
+        // v334: selo de tier igual ao da Tesouraria (Simples/
+        // Aprimorado/Ancestral/Encantado) no slot e nos cards da
+        // mochila — antes não dava para distinguir na hora de equipar.
+        const tierBadge = (item) => {
+            if (!item) return '';
+            const ti = typeof getTierInfo === 'function'
+                ? getTierInfo(item.tier || 0)
+                : { aura: 'simples', nome: 'Simples' };
+            const enc = item.encanto ? ' ✨' : '';
+            return ` <span class="tier-badge tier-badge-${ti.aura}">${ti.nome}${enc}</span>`;
+        };
         const equipmentByOtherHeroes = Object.entries(STORY_PROGRESS.heroEquipment || {})
             .filter(([owner]) => owner !== heroClass)
             .map(([, equipment]) => equipment)
@@ -13169,13 +13180,16 @@ console.log('✅ [V22.0-P2] Lógica de falas carregada.');
             // Stats do item equipado
             let statsStr = '';
             if (tipo === 'arma') {
-                statsStr = `+${item.atkBonus} ATK` + (item.elemento !== 'ANY' ? ` · ${item.elemento}` : '');
+                statsStr = `+${item.atkBonus} ATK`
+                    + (item.elementoBonus ? ` (+${item.elementoBonus} no elemento)` : '')
+                    + (item.elemento !== 'ANY' ? ` · ${item.elemento}` : '');
             } else {
                 const ef = item.efeito || {};
                 let e = [];
                 if (ef.hpBonus) e.push(`+${ef.hpBonus} HP`);
                 if (ef.atkBonus) e.push(`+${ef.atkBonus} ATK`);
                 if (ef.healPerTurn) e.push(`+${ef.healPerTurn} HP/turno`);
+                if (ef.elementoBonus) e.push(`+${ef.elementoBonus} no elemento`);
                 if (ef.elementOverride) e.push(ef.elementOverride);
                 statsStr = e.join(' · ') || 'Efeito Único';
             }
@@ -13184,7 +13198,7 @@ console.log('✅ [V22.0-P2] Lógica de falas carregada.');
                 <div class="equip-slot filled">
                     <div class="equip-slot-icon">${icon}</div>
                     <div class="equip-slot-info">
-                        <div class="equip-slot-name">${item.nome}</div>
+                        <div class="equip-slot-name">${item.nome}${tierBadge(item)}</div>
                         <div class="equip-slot-stats">${statsStr}</div>
                         <div class="equip-slot-actions">
                             <button class="btn-unequip" onclick="desequiparItem('${heroClass.replace(/'/g, "\\'")}', '${tipo}')">Remover</button>
@@ -13198,12 +13212,14 @@ console.log('✅ [V22.0-P2] Lógica de falas carregada.');
         const renderAvailableWeapon = (w) => {
             const icon = window.getWeaponIcon(w.uid, 'normal');
             const qtd = wCounts[w.baseId] > 1 ? `<span style="color:#e8b923;">(x${wCounts[w.baseId]})</span>` : '';
-            const statsStr = `+${w.atkBonus} ATK` + (w.elemento !== 'ANY' ? ` · ${w.elemento}` : '');
+            const statsStr = `+${w.atkBonus} ATK`
+                + (w.elementoBonus ? ` (+${w.elementoBonus} no elemento)` : '')
+                + (w.elemento !== 'ANY' ? ` · ${w.elemento}` : '');
             
             return `
                 <div class="avail-card">
                     <div class="avail-icon">${icon}</div>
-                    <div class="avail-name">${w.nome} ${qtd}</div>
+                    <div class="avail-name">${w.nome} ${qtd}${tierBadge(w)}</div>
                     <div class="avail-stats">${statsStr}</div>
                     <button class="btn-equip" onclick="equiparItem('${heroClass.replace(/'/g, "\\'")}', '${w.uid}', 'arma')">Equipar</button>
                     <button class="btn-dismantle-mini" onclick="handleDismantleWeapon('${w.uid}')" title="Desmanchar">🔥</button>
@@ -13219,13 +13235,14 @@ console.log('✅ [V22.0-P2] Lógica de falas carregada.');
             if (ef.hpBonus) e.push(`+${ef.hpBonus} HP`);
             if (ef.atkBonus) e.push(`+${ef.atkBonus} ATK`);
             if (ef.healPerTurn) e.push(`+${ef.healPerTurn} HP/turno`);
+            if (ef.elementoBonus) e.push(`+${ef.elementoBonus} no elemento`);
             if (ef.elementOverride) e.push(ef.elementOverride);
             const statsStr = e.join(' · ') || 'Efeito Único';
 
             return `
                 <div class="avail-card">
                     <div class="avail-icon">${icon}</div>
-                    <div class="avail-name">${a.nome} ${qtd}</div>
+                    <div class="avail-name">${a.nome} ${qtd}${tierBadge(a)}</div>
                     <div class="avail-stats">${statsStr}</div>
                     <button class="btn-equip" onclick="equiparItem('${heroClass.replace(/'/g, "\\'")}', '${a.uid}', 'amuleto')">Equipar</button>
                     <button class="btn-dismantle-mini" onclick="handleDismantleAmulet('${a.uid}')" title="Desmanchar">🔥</button>

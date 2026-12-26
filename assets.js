@@ -594,7 +594,7 @@ const A_EVENTO = {
     luison:      'assets/img/PRdbFLR.gif',  // ✓
     pesadelo:    'assets/img/L43Dzl2.gif',  // ✓
 
-    // ---- Armas do Evento (21) ----
+    // ---- Armas do Evento (27) ----
     arma_teju_tacape:   'assets/img/lLVprTE.png',  // ✓
     arma_teju_flecha:   'assets/img/zuBrBm1.png',  // ✓
     arma_teju_cajado:   'assets/img/Z5fZdzT.png',  // ✓
@@ -616,6 +616,12 @@ const A_EVENTO = {
     arma_luison_tacape: 'assets/img/3gfyDqQ.png',  // ✓
     arma_luison_flecha: 'assets/img/xmJQr2B.png',  // ✓
     arma_luison_cajado: 'assets/img/IUL7382.png',  // ✓
+    arma_pesadelo_tacape: 'assets/img/arma-pesadelo-tacape.png',  // ✓ v337
+    arma_pesadelo_flecha: 'assets/img/arma-pesadelo-flecha.png',  // ✓ v337
+    arma_pesadelo_cajado: 'assets/img/arma-pesadelo-cajado.png',  // ✓ v337
+    arma_lampiao_tacape: 'assets/img/jjgVWxa.png',  // ✓ peixeira do cangaço
+    arma_lampiao_flecha: 'assets/img/arma-lampiao-flecha.png',  // ✓ v337
+    arma_lampiao_cajado: 'assets/img/arma-lampiao-cajado.png',  // ✓ v337
 
     // ---- Fragmentos Divinos (7) ----
     fragmento_teju:   'assets/img/KZLVehp.png',  // ✓
@@ -627,6 +633,31 @@ const A_EVENTO = {
     fragmento_luison: 'assets/img/khrbQlR.png',  // ✓
 };
 
+
+// ================================================================
+// 🛠️ A_RAID_CRAFT_WEAPONS — Ícones das 27 armas de craft da raid
+// ----------------------------------------------------------------
+// v337: as armas que entraram na Forja no v335 têm id de craft
+// (tacape_teju, flecha_luison...) diferente do id de evento
+// (arma_teju_tacape...), então getWeaponIcon não achava sprite e
+// caía no emoji genérico do tipo. Este mapa liga id de craft ->
+// sprite temático do boss (21 reaproveitados de A_EVENTO, que já
+// existiam no projeto; Pesadelo 3 + Lampião flecha/cajado novos).
+// O aplicador abaixo grava em STORY_WEAPON_SPRITES e no .sprite
+// do item em STORY_WEAPONS (registrado pelo raid.js no v335).
+// ================================================================
+const A_RAID_CRAFT_WEAPONS = {
+    tacape_teju: A_EVENTO.arma_teju_tacape, flecha_teju: A_EVENTO.arma_teju_flecha, cajado_teju: A_EVENTO.arma_teju_cajado,
+    tacape_mboi: A_EVENTO.arma_mboi_tacape, flecha_mboi: A_EVENTO.arma_mboi_flecha, cajado_mboi: A_EVENTO.arma_mboi_cajado,
+    tacape_monai: A_EVENTO.arma_monai_tacape, flecha_monai: A_EVENTO.arma_monai_flecha, cajado_monai: A_EVENTO.arma_monai_cajado,
+    tacape_jasy: A_EVENTO.arma_jasy_tacape, flecha_jasy: A_EVENTO.arma_jasy_flecha, cajado_jasy: A_EVENTO.arma_jasy_cajado,
+    tacape_kurupi: A_EVENTO.arma_kurupi_tacape, flecha_kurupi: A_EVENTO.arma_kurupi_flecha, cajado_kurupi: A_EVENTO.arma_kurupi_cajado,
+    tacape_aoao: A_EVENTO.arma_aoao_tacape, flecha_aoao: A_EVENTO.arma_aoao_flecha, cajado_aoao: A_EVENTO.arma_aoao_cajado,
+    tacape_luison: A_EVENTO.arma_luison_tacape, flecha_luison: A_EVENTO.arma_luison_flecha, cajado_luison: A_EVENTO.arma_luison_cajado,
+    tacape_pesadelo: A_EVENTO.arma_pesadelo_tacape, flecha_pesadelo: A_EVENTO.arma_pesadelo_flecha, cajado_pesadelo: A_EVENTO.arma_pesadelo_cajado,
+    tacape_lampiao: A_EVENTO.arma_lampiao_tacape, flecha_lampiao: A_EVENTO.arma_lampiao_flecha, cajado_lampiao: A_EVENTO.arma_lampiao_cajado,
+};
+window.A_RAID_CRAFT_WEAPONS = A_RAID_CRAFT_WEAPONS;
 
 // ================================================================
 // ⚔️ A_RAID_ASSETS — Chefes, habilidades e equipamentos das Raids
@@ -675,7 +706,7 @@ const A_RAID_ASSETS = {
         raid_minhocao_pantanal_tacape: 'assets/img/PA8Brlb.png', raid_minhocao_pantanal_flecha: 'assets/img/7FtWwqe.png', raid_minhocao_pantanal_cajado: 'assets/img/lzfRf3d.png',
         raid_minuano_tacape: 'assets/img/dhuOCzv.png', raid_minuano_flecha: 'assets/img/DgYf48H.png', raid_minuano_cajado: 'assets/img/F6kSc9f.png',
         raid_guajara_tacape: 'assets/img/plDmA0K.png', raid_guajara_flecha: 'assets/img/S0Wb5BJ.png', raid_guajara_cajado: 'assets/img/gNQ2ah6.png',
-        raid_lampiao_tacape: '', raid_lampiao_flecha: '', raid_lampiao_cajado: '',
+        raid_lampiao_tacape: 'assets/img/jjgVWxa.png', raid_lampiao_flecha: 'assets/img/arma-lampiao-flecha.png', raid_lampiao_cajado: 'assets/img/arma-lampiao-cajado.png',
     },
     amulets: {
         raid_cobra_norato_amuleto: 'assets/img/OgT1407.png',
@@ -793,8 +824,8 @@ const A_ALDEIA_MOBILE_BACKGROUND = 'assets/img/OtQ6odm.png';
 
 const A_RAID_SPRITES = {
     tacape_lampiao: 'assets/img/jjgVWxa.png',
-    flecha_lampiao: 'assets/img/g97eCH4.png',
-    cajado_lampiao: 'assets/img/g97eCH4.png',
+    flecha_lampiao: 'assets/img/arma-lampiao-flecha.png',
+    cajado_lampiao: 'assets/img/arma-lampiao-cajado.png',
 };
 
 const A_RAID_TEMA_SPRITES = {
@@ -1713,6 +1744,17 @@ window.showLootNotification = function(title, items) {
     if (window.STORY_WEAPONS) {
         Object.keys(A_RAID_ASSETS.weapons).forEach(key => {
             const sprite = A_RAID_ASSETS.weapons[key];
+            if (sprite && String(sprite).trim() && window.STORY_WEAPONS[key]) {
+                window.STORY_WEAPONS[key].sprite = sprite;
+            }
+        });
+    }
+    // v337: ícones das 27 armas de craft da raid (id de craft != id
+    // de evento; sem isto a Forja/Oca caíam no emoji genérico).
+    aplicarObj(A_RAID_CRAFT_WEAPONS, typeof STORY_WEAPON_SPRITES !== 'undefined' ? STORY_WEAPON_SPRITES : null);
+    if (window.STORY_WEAPONS) {
+        Object.keys(A_RAID_CRAFT_WEAPONS).forEach(key => {
+            const sprite = A_RAID_CRAFT_WEAPONS[key];
             if (sprite && String(sprite).trim() && window.STORY_WEAPONS[key]) {
                 window.STORY_WEAPONS[key].sprite = sprite;
             }

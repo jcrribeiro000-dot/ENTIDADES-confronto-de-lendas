@@ -383,6 +383,62 @@ function raidMotivoBloqueio(raidId) {
     return null;
 }
 
+// =================================================================
+// 6b. REGISTRO NA TESOURARIA (v335)
+// RAID_MATERIAIS/RAID_ARMAS existiam só aqui: nenhum outro arquivo
+// os lia. Resultado: o fragmento caía no inventário como "❓ ?" e
+// a receita (ex.: Tacape/Flecha/Cajado Sombrio = 3 Sombra
+// Solidificada + 1 Crânio Menor) nunca aparecia na Forja, nem
+// mostrando o que faltava. Registro nas tabelas que a Tesouraria
+// já lê (STORY_MATERIALS/STORY_WEAPONS), sem camada nova: o card,
+// o "tem/falta", o craft, o upgrade e o desmanchar genéricos
+// passam a valer para as 27 armas dos 9 bosses.
+// Visibilidade: raid desbloqueada OU qualquer material da receita
+// na mochila (quem pegou Sombra na raid temática de Natal vê a
+// receita e o Crânio que falta, mesmo sem a raid base liberada)
+// OU arma já forjada. Fora isso, some como receita de ato futuro.
+// =================================================================
+(function registrarCraftRaidNaTesouraria() {
+    if (typeof STORY_WEAPONS === 'undefined' || typeof STORY_MATERIALS === 'undefined') return;
+    Object.values(RAID_MATERIAIS).forEach(m => {
+        if (!STORY_MATERIALS[m.id]) {
+            STORY_MATERIALS[m.id] = {
+                id: m.id, name: m.nome,
+                emoji: RAID_EMOJIS[m.id] || '📦',
+            };
+        }
+    });
+    const emojiTipo = { tacape: '🪓', flecha: '🏹', cajado: '🪄' };
+    Object.values(RAID_ARMAS).forEach(a => {
+        if (!STORY_WEAPONS[a.id]) {
+            STORY_WEAPONS[a.id] = {
+                ...a,
+                ato: STORY_RAID_CONFIG[a.raid]?.desbloqueiaComAto || 1,
+                emoji: emojiTipo[a.tipo] || '⚔️',
+                raidCraft: true, raidId: a.raid,
+            };
+        }
+    });
+    if (typeof window !== 'undefined' && typeof isWeaponAvailable === 'function'
+        && !isWeaponAvailable._raidCraftVisivel) {
+        const original = isWeaponAvailable;
+        const wrapped = function(id) {
+            const w = STORY_WEAPONS[id];
+            if (!w || !w.raidCraft) return original(id);
+            if (typeof STORY_PROGRESS === 'undefined') return false;
+            if (raidIsDesbloqueada(w.raidId)) return true;
+            const inv = STORY_PROGRESS.inventory || {};
+            if (Object.keys(w.receita || {}).some(m => (inv[m] || 0) > 0)) return true;
+            const base = uid => (typeof window.getBaseId === 'function')
+                ? window.getBaseId(uid) : String(uid).split('#')[0].split('@')[0];
+            return (STORY_PROGRESS.craftedWeapons || []).some(uid => base(uid) === id);
+        };
+        Object.assign(wrapped, original);
+        wrapped._raidCraftVisivel = true;
+        window.isWeaponAvailable = wrapped;
+    }
+})();
+
 console.log('✅ raid.js V5.0 — Bloco 1/5 (dados) carregado.');
 // =================================================================
 // raid.js — V5.0 — Bloco 2/5
@@ -3078,7 +3134,9 @@ async function raidExecutarAcao(active) {
 
     const totalAtk = Math.floor((info.atk + elementoJogadorBonus + (active.bonusAtk || 0)
         + (levelBonus.atk || 0)
-        + tileBonus + skillAtkBonus + titleAtkBonus + weaponElementBonus + stat11AtkBonus)
+        + tileBonus + skillAtkBonus + titleAtkBonus + weaponElementBonus + stat11AtkBonus
+        + (typeof window.encantoAmuletoElementoBonus === 'function' && usedPath.length > 0
+            ? window.encantoAmuletoElementoBonus(active.class, grid[usedPath[0]], active.element) : 0))
         * passiveMult);
 
     // A janela de piso perfeito começa quando o boss inicia seu turno e termina

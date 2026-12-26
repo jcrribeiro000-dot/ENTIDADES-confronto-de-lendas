@@ -94,6 +94,17 @@
             fim = fixedDate(ano, tema.fim);
             if (fim.getTime() < inicio.getTime()) fim = fixedDate(ano + 1, tema.fim);
         }
+        // V336 — compensação ÚNICA, só em 2026: a raid temática de
+        // Natal estava ativa desde 20/12, mas inacessível pela tela
+        // de Eventos > RAIDS até a correção do v332 (25/12). A janela
+        // do Natal de 2026 vai até 30/12 para dar tempo de jogar.
+        // Não muda 2027 em diante (volta 20–26/12) nem outro tema:
+        // a semana de Ano Novo (27/12–02/01) segue como tema atual
+        // do Calendário/aura; só a raid de Natal fica em cartaz
+        // junto, até 30/12, com as 5 tentativas por dia de sempre.
+        if (tema.id === 'natal' && ano === 2026) {
+            fim = fixedDate(2026, '12-30');
+        }
         inicio.setHours(0, 0, 0, 0);
         fim.setHours(23, 59, 59, 999);
         return { inicio, fim };
