@@ -1044,6 +1044,12 @@ console.log('✅ Tabela de sprites dos materiais carregada.');
 
     // Ação do clique: decide pra onde voltar
     btn.onclick = function() {
+        // v339: quem decide o destino é a pilha de navegação
+        // (navegacao-voltar.js) — voltar exatamente uma tela.
+        if (window.voltarJogo && typeof window.voltarJogo.voltarUmaTela === 'function') {
+            window.voltarJogo.voltarUmaTela();
+            return;
+        }
         const ss = document.getElementById('storyScreen');
         if (!ss) return;
 

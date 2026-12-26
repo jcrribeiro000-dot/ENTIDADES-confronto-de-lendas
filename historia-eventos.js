@@ -908,7 +908,7 @@
                 </div>
 
                 <div class="story-footer">
-                    <button class="story-back-btn" onclick="renderAldeiaScreen()">← VOLTAR À ALDEIA</button>
+                    <button class="story-back-btn" onclick="window.renderEventosHubScreen()">← VOLTAR A EVENTOS</button>
                 </div>
             </div>
         `;
@@ -1025,7 +1025,7 @@
                 </div>
 
                 <div class="story-footer">
-                    <button class="story-back-btn" onclick="renderEventoSemanalScreen()">← VOLTAR À SEMANA</button>
+                    <button class="story-back-btn" onclick="window.renderEventosHubDestination ? window.renderEventosHubDestination('selados') : window.renderSeteSeladosScreen()">← VOLTAR AOS SETE SELADOS</button>
                 </div>
             </div>
         `;
@@ -3134,11 +3134,11 @@
         if (vitoria) {
             botoesHTML = `
                 <button class="victory-btn" onclick="eventoVoltarAldeia()">🏠 VOLTAR À ALDEIA</button>
-                <button class="victory-btn secondary" onclick="eventoVoltarSemana()">📅 VER SEMANA</button>
+                <button class="victory-btn secondary" data-nav-destino="selados" onclick="eventoVoltarSemana()">🌑 VOLTAR AOS SETE SELADOS</button>
             `;
         } else {
             botoesHTML = `
-                <button class="victory-btn" onclick="eventoVoltarSemana()">📅 VER SEMANA</button>
+                <button class="victory-btn" data-nav-destino="selados" onclick="eventoVoltarSemana()">🌑 VOLTAR AOS SETE SELADOS</button>
                 <button class="victory-btn secondary" onclick="eventoVoltarAldeia()">🏠 VOLTAR À ALDEIA</button>
             `;
         }
@@ -3146,7 +3146,7 @@
         const msgVitoria = faseId === 'boss' ? 'BOSS DO EVENTO DERROTADO!' : 'FASE CONCLUÍDA!';
 
         overlay.innerHTML = `
-            <div class="victory-panel ${!vitoria ? 'defeat' : ''}">
+            <div class="victory-panel selados-final ${!vitoria ? 'defeat' : ''}">
                 <div class="victory-scroll-top">
                     <h1 class="victory-title ${!vitoria ? 'defeat' : ''}">
                         ${vitoria ? '🎉' : '💀'} ${vitoria ? msgVitoria : 'DERROTA'}
@@ -3239,7 +3239,7 @@
         document.querySelectorAll('.evento-sair-btn').forEach(el => el.remove());
 
         // window.renderEventoSemanalScreen virou o hub de eventos (raid-solo.js).
-        // "VER SEMANA" deve voltar pra tela semanal do Sete Selados.
+        // Voltar da tela final retorna à tela dos Sete Selados.
         if (window._eventHubRoute === 'selados'
             && typeof window.renderEventosHubDestination === 'function') {
             window.renderEventosHubDestination('selados');

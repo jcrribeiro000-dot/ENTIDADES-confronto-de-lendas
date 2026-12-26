@@ -2853,6 +2853,67 @@
         .victory-panel.defeat .victory-boss-image {
             filter: drop-shadow(0 0 20px rgba(168, 50, 50, 0.5)) grayscale(0.5);
         }
+
+        /* v339 — tela final dos Sete Selados: o boss usa eventoIcon
+           ('large' = 2.5em, pequeno no halo de 210px) e os ícones de
+           ouro/XP do uiIcon não têm tamanho CSS próprio (nasciam no
+           tamanho natural da imagem, enormes). Escopo só desta tela. */
+        .victory-panel.selados-final .victory-boss-image-wrap {
+            width: 225px !important;
+            height: 225px !important;
+        }
+        .victory-panel.selados-final .victory-boss-image-wrap .evento-icon-large,
+        .victory-panel.selados-final .victory-boss-image-wrap .evento-emoji-large {
+            width: 205px !important;
+            height: 205px !important;
+            font-size: 205px;
+            line-height: 1;
+            object-fit: contain;
+            position: relative;
+            z-index: 2;
+            filter: drop-shadow(0 0 26px rgba(232, 185, 35, 0.75));
+        }
+        .victory-panel.selados-final.defeat .victory-boss-image-wrap .evento-icon-large {
+            filter: drop-shadow(0 0 26px rgba(255, 70, 40, 0.7)) grayscale(0.45);
+        }
+        .evento-xp-ouro-delta .evento-recompensa-item {
+            display: inline-flex;
+            align-items: center;
+            gap: 6px;
+        }
+        .evento-xp-ouro-delta .evento-recompensa-icone,
+        .evento-xp-ouro-delta .ui-icon {
+            width: 22px;
+            height: 22px;
+            object-fit: contain;
+            vertical-align: middle;
+        }
+        .victory-panel.selados-final .victory-stat-value .evento-icon-small {
+            width: 34px;
+            height: 34px;
+            object-fit: contain;
+        }
+        @media (max-width: 600px) {
+            .victory-panel.selados-final .victory-boss-image-wrap {
+                width: 190px !important;
+                height: 190px !important;
+            }
+            .victory-panel.selados-final .victory-boss-image-wrap {
+            width: 225px !important;
+            height: 225px !important;
+        }
+        .victory-panel.selados-final .victory-boss-image-wrap .evento-icon-large,
+            .victory-panel.selados-final .victory-boss-image-wrap .evento-emoji-large {
+                width: 172px !important;
+                height: 172px !important;
+                font-size: 172px;
+            }
+            .evento-xp-ouro-delta .evento-recompensa-icone,
+            .evento-xp-ouro-delta .ui-icon {
+                width: 20px;
+                height: 20px;
+            }
+        }
         
         .victory-boss-name {
             font-family: 'Cinzel', serif;
@@ -5457,9 +5518,9 @@
     <script src="entidades.js"></script>
     <script src="historia.js"></script>
     <script src="historia-progresso.js"></script>
-    <script src="historia-atmosfera-herois.js?v=334"></script>
-    <script src="historia-eventos.js?v=330"></script>
-    <script src="historia-sistemas.js?v=334"></script>
+    <script src="historia-atmosfera-herois.js?v=339"></script>
+    <script src="historia-eventos.js?v=339"></script>
+    <script src="historia-sistemas.js?v=339"></script>
     <script src="historia-combate.js?v=334"></script>
     <script src="historia-expedicoes.js?v=334"></script>
     <script src="nacoes.js?v=331"></script>
@@ -5490,7 +5551,7 @@
     <script src="visual-stats-10x.js"></script>
     <script src="assets-emojis.js"></script>
     <script src="selo-novo.js"></script>
-    <script src="navegacao-voltar.js?v=328"></script>
+    <script src="navegacao-voltar.js?v=340"></script>
     <script src="tutorial-fases.js"></script>
     <script src="raid-solo.js"></script>
     <script src="intro.js"></script>

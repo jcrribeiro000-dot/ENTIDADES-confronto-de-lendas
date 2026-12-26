@@ -7093,10 +7093,10 @@ console.log('✅ [V22.0-P2] Lógica de falas carregada.');
 
         const partes = [];
         if (xpGanho > 0) {
-            partes.push(`<span style="color: #e8b923;">${uiIcon('xp')} +${xpGanho} XP</span>`);
+            partes.push(`<span class="evento-recompensa-item" style="color: #e8b923;">${uiIcon('xp', 'evento-recompensa-icone')} +${xpGanho} XP</span>`);
         }
         if (ouroGanho > 0) {
-            partes.push(`<span style="color: #e8b923;">${uiIcon('gold')} +${ouroGanho} ouro</span>`);
+            partes.push(`<span class="evento-recompensa-item" style="color: #e8b923;">${uiIcon('gold', 'evento-recompensa-icone')} +${ouroGanho} ouro</span>`);
         }
         div.innerHTML = partes.join('');
 
