@@ -16,6 +16,12 @@
  *   afetado é tocado; watchdog de 1200 ms removido. Os wrappers também
  *   levam a marca das auras para não serem sobrescritos pelo watchdog
  *   delas. Nada de regras, drop, save ou painel foi alterado.
+ * • v333: botão APLICAR ENCANTO no equipamento Ancestral, na aba
+ *   Inventário da Tesouraria (escolha do tema + confirmação
+ *   irreversível de sempre); consagrar rerenderiza Calendário/
+ *   Tesouraria. O clique "morto" no Calendário era o uiConfirm
+ *   (z 50000) abrindo atrás do overlay do Calendário (z 60000) —
+ *   corrigido no ui-confirm.js (z 90000). Regras/save intactos.
  * ================================================================= */
 (function () {
     'use strict';
@@ -203,7 +209,7 @@
         const ok = (typeof uiConfirm === 'function')
             ? await uiConfirm(
                 `Consagrar "${item.nome}" com o Encanto do ${nomeTema(temaId)}?\n\n` +
-                `Ancestral → Encantado (+2 ATK e +1 elemento).\nO item será consumido e não poderá ser desfeito.`,
+                `Ancestral → Encantado.\nO encanto será consumido e a consagração não poderá ser desfeita.`,
                 { titulo: 'Consagrar equipamento', ok: 'Consagrar', cancelar: 'Cancelar' })
             : true;
         if (!ok) return false;
@@ -226,6 +232,21 @@
         som(window.getTemaById?.(temaId)?.som || 'forja');
         aviso('✨ EQUIPAMENTO ENCANTADO', item.nome + ' → Encantado do ' + nomeTema(temaId), iconeTema(temaId));
         reaplicarTudo();
+        // v333: a tela de onde consagrou reflete o consumo na hora
+        // (antes as listas do Calendário ficavam velhas e parecia que
+        // nada tinha acontecido).
+        try {
+            const cal = document.querySelector('.cal-overlay');
+            if (cal && cal.style.display !== 'none' && typeof window.calendarioRenderizar === 'function') {
+                window.calendarioRenderizar();
+            }
+        } catch (e) {}
+        try {
+            if (document.querySelector('.tesouraria-content') &&
+                typeof window.renderTesourariaScreen === 'function') {
+                window.renderTesourariaScreen();
+            }
+        } catch (e) {}
         return novoUid;
     };
 
@@ -410,6 +431,7 @@
     function painelExtra() {
         injetarCSS();
         const p = garantir();
+        if (!p) return '';
         const posse = RAIDES.filter(e => (p.inventory[itemId(e.id)] || 0) > 0);
         const equipaveis = [];
         [['arma', p.craftedWeapons, window.getWeaponById], ['amuleto', p.craftedAmulets, window.getAmuletById]]
@@ -422,7 +444,7 @@
 
         let html = '<div class="cal-card"><b>✨ Encantos — tier Encantado</b>';
         html += '<div class="cal-pequeno">Cada raid temática concede um encanto único e consumível. ' +
-                'Ele consagra 1 equipamento Ancestral desequipado (+2 ATK e +1 elemento).</div>';
+                'Ele consagra 1 equipamento Ancestral desequipado (arma +2 ATK; amuleto reforça os stats; ambos +1 elemento).</div>';
         if (!posse.length) {
             html += '<div class="cal-pequeno">Você ainda não tem encantos. Vença uma raid temática na semana do tema.</div>';
             return html + '</div>';
@@ -453,6 +475,120 @@
     if (typeof window.calendarioRegistrarExtra === 'function') {
         window.calendarioRegistrarExtra(painelExtra);
     }
+
+    // ═════════════════════════════════════════════════════════════
+    // 7. TESOURARIA (v333) — botão no equipamento Ancestral
+    // -----------------------------------------------------------------
+    // Pedido do Jonatan: aplicar o encanto onde o equipamento está,
+    // sem depender do painel do Calendário. A seção entra na aba
+    // Inventário da Tesouraria, uma linha por equipamento Ancestral:
+    // desequipado ganha escolha do tema + botão APLICAR ENCANTO
+    // (a confirmação irreversível continua sendo a do consagrar);
+    // equipado aparece com o aviso para desequipar antes.
+    // O wrapper preserva TODAS as flags de quem envolveu antes
+    // (lição do pingue-pongue v317/v326) e não há timer nem observer:
+    // a seção é montada uma vez por renderização da tela.
+    // ═════════════════════════════════════════════════════════════
+    function escHtml(s) {
+        return String(s == null ? '' : s)
+            .replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;')
+            .replace(/"/g, '&quot;').replace(/'/g, '&#39;');
+    }
+    function donoDoUid(uid) {
+        const p = garantir();
+        if (!p || !p.heroEquipment) return null;
+        for (const hc in p.heroEquipment) {
+            const eq = p.heroEquipment[hc];
+            if (eq && (eq.arma === uid || eq.amuleto === uid)) return hc;
+        }
+        return null;
+    }
+    function ancestraisTodos() {
+        const p = garantir();
+        if (!p) return [];
+        const lista = [];
+        [['arma', p.craftedWeapons, window.getWeaponById],
+         ['amuleto', p.craftedAmulets, window.getAmuletById]].forEach(([tipo, uids, fn]) => {
+            (Array.isArray(uids) ? uids : []).forEach(uid => {
+                const item = fn ? fn(uid) : null;
+                if (item && item.tier === 2) lista.push({ uid, item, tipo, dono: donoDoUid(uid) });
+            });
+        });
+        return lista;
+    }
+
+    function montarSecaoTesouraria() {
+        const p = garantir();
+        if (!p) return;
+        const conteudo = document.querySelector('.tesouraria-content');
+        if (!conteudo || document.getElementById('encantosTesourariaV333')) return;
+        // Só na aba Inventário, onde os equipamentos são listados.
+        const abaAtiva = document.querySelector('.tesouraria-tab.active');
+        if (abaAtiva && !/Invent/.test(abaAtiva.textContent || '')) return;
+
+        const posse = RAIDES.filter(e => (p.inventory[itemId(e.id)] || 0) > 0);
+        const ancestrais = ancestraisTodos();
+        if (!posse.length && !ancestrais.length) return;
+
+        injetarCSS();
+        let html = '<div id="encantosTesourariaV333" class="inv-equipment-section" style="margin-top:16px;">' +
+            '<div class="inv-equipment-title">✨ ENCANTOS — TIER ENCANTADO</div>';
+        if (!posse.length) {
+            html += '<div class="inv-equip-hint">Você ainda não tem encantos. Vença uma raid temática ' +
+                    'na semana do tema para consagrar um equipamento Ancestral.</div>';
+        } else if (!ancestrais.length) {
+            html += '<div class="inv-equip-hint">Você tem encanto, mas nenhum equipamento Ancestral. ' +
+                    'Aprimore uma arma ou amuleto até Ancestral para poder consagrar.</div>';
+        } else {
+            html += '<div class="inv-equip-hint">Escolha o encanto e aplique num equipamento Ancestral ' +
+                    'desequipado. Consome o encanto e não pode ser desfeito.</div>';
+            ancestrais.forEach((x, i) => {
+                html += '<div class="enc-linha" style="justify-content:flex-start;">' +
+                    '<span>' + (x.tipo === 'arma' ? '⚔️' : '🧿') + ' <b>' + escHtml(x.item.nome) + '</b> (Ancestral)</span>';
+                if (x.dono) {
+                    html += '<span>👤 equipado — desequipe na Oca para consagrar</span>';
+                } else {
+                    html += '<select class="enc-select" id="encTesTema' + i + '">';
+                    posse.forEach(e => {
+                        html += '<option value="' + escHtml(e.id) + '">' + iconeTema(e.id) +
+                                ' Encanto do ' + escHtml(nomeTema(e.id)) +
+                                ' ×' + (p.inventory[itemId(e.id)] || 0) + '</option>';
+                    });
+                    html += '</select>' +
+                        '<button class="enc-btn" data-enc-tes="' + i + '">✨ APLICAR ENCANTO</button>';
+                }
+                html += '</div>';
+            });
+        }
+        html += '</div>';
+        conteudo.insertAdjacentHTML('beforeend', html);
+
+        conteudo.querySelectorAll('[data-enc-tes]').forEach(btn => {
+            btn.addEventListener('click', function () {
+                const i = parseInt(btn.getAttribute('data-enc-tes'), 10);
+                const sel = document.getElementById('encTesTema' + i);
+                if (!ancestrais[i] || !sel) return;
+                btn.disabled = true;
+                Promise.resolve(window.encantosConsagrar(ancestrais[i].uid, sel.value))
+                    .then(function () { btn.disabled = false; })
+                    .catch(function () { btn.disabled = false; });
+            });
+        });
+    }
+    window.encantosMontarTesouraria = montarSecaoTesouraria;
+
+    (function instalarTesouraria() {
+        const orig = window.renderTesourariaScreen;
+        if (typeof orig !== 'function' || orig._encantosTesV333) return;
+        const wrapped = function () {
+            const r = orig.apply(this, arguments);
+            try { montarSecaoTesouraria(); } catch (e) {}
+            return r;
+        };
+        Object.assign(wrapped, orig); // preserva flags de wrappers anteriores
+        wrapped._encantosTesV333 = true;
+        window.renderTesourariaScreen = wrapped;
+    })();
 
     console.log('✅ [V207] Tier Encantado + ' + RAIDES.length + ' encantos consumíveis instalados.');
 })();

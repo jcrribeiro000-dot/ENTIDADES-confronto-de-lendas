@@ -25,7 +25,7 @@
                 position: fixed; inset: 0;
                 display: flex; align-items: center; justify-content: center;
                 background: rgba(10, 6, 2, .9);
-                z-index: 50000;
+                z-index: 90000; /* v333: acima do Calendário (60000), abaixo de intro/purificação (99999+) */
                 padding: 20px;
                 animation: uiConfirmFade .18s ease;
             }
