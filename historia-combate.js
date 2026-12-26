@@ -9681,6 +9681,7 @@ if (heroAgora.class === 'Anhanga-Mirim' && heroAgora.hp < heroAgora.maxHp) {
     }
 
     let _fase2Ativa = false;
+    let _atkAntesFase2 = null; // v341: ATK real antes da fase 2 (torre escala)
 
     // ═══════════════════════════════════════════════════════════
     // DETECÇÃO — 4 fallbacks
@@ -9768,14 +9769,22 @@ if (heroAgora.class === 'Anhanga-Mirim' && heroAgora.hp < heroAgora.maxHp) {
         if (_fase2Ativa) return;
         _fase2Ativa = true;
 
-        const atkFinal = applyAtk(ATK_FASE2_BASE);
+        // v341: na torre o ATK já vem escalado pelo andar (25:7, 50:10,
+        // 100:16); a fase 2 soma +2 sobre ele, igual ao 6->8 dos atos,
+        // em vez de derrubar para 8 fixo.
+        const atkAntes = (typeof boss !== 'undefined' && boss && boss.atk) || ATK_BASE;
+        _atkAntesFase2 = atkAntes;
+        const atkAlvo = window._torreAtivo ? atkAntes + 2 : ATK_FASE2_BASE;
+        const atkFinal = applyAtk(atkAlvo);
+        const _ai = document.getElementById('atk_BOSS_cfg');
+        if (_ai) _ai.dataset.fase2 = '1';
 
         const bimg = document.getElementById('imgBoss');
         if (bimg) bimg.style.transition = 'transform 0.5s ease-out, filter 0.5s ease-out';
         applyVisual();
 
         if (typeof addLog === 'function') {
-            addLog(`👹 ANHANGÁ DESPERTA! ATK ${ATK_BASE} → ${ATK_FASE2_BASE} (final: ${atkFinal}).`);
+            addLog(`👹 ANHANGÁ DESPERTA! ATK ${atkAntes} → ${atkAlvo} (final: ${atkFinal}).`);
         }
 
         showMessage();
@@ -9827,7 +9836,10 @@ if (heroAgora.class === 'Anhanga-Mirim' && heroAgora.hp < heroAgora.maxHp) {
     function reset() {
         if (!_fase2Ativa) return;
         _fase2Ativa = false;
-        applyAtk(ATK_BASE);
+        applyAtk(_atkAntesFase2 || ATK_BASE);
+        _atkAntesFase2 = null;
+        const _ai = document.getElementById('atk_BOSS_cfg');
+        if (_ai) delete _ai.dataset.fase2;
         clearVisual();
         if (typeof updateBossCard === 'function') updateBossCard();
         if (typeof updateVisuals === 'function') updateVisuals();
@@ -9838,7 +9850,7 @@ if (heroAgora.class === 'Anhanga-Mirim' && heroAgora.hp < heroAgora.maxHp) {
     // SETINTERVAL ÚNICO (monitora + persiste + reseta)
     // ═══════════════════════════════════════════════════════════
     setInterval(() => {
-        if (!window._storyMode && !window._eventoAtivo) { if (_fase2Ativa) reset(); return; }
+        if (!window._storyMode && !window._eventoAtivo && !window._torreAtivo) { if (_fase2Ativa) reset(); return; }
         if (window._pvpMode || window._coopMode) { if (_fase2Ativa) reset(); return; }
 
         if (!isAnhanga()) { if (_fase2Ativa) reset(); return; }
@@ -9975,7 +9987,7 @@ if (heroAgora.class === 'Anhanga-Mirim' && heroAgora.hp < heroAgora.maxHp) {
     // Detecta fase 2 ativa
     // ─────────────────────────────────────────────────────────
     function _faseAtiva() {
-        if (!window._storyMode && !window._eventoAtivo) return false;
+        if (!window._storyMode && !window._eventoAtivo && !window._torreAtivo) return false;
         if (window._pvpMode || window._coopMode) return false;
         if (typeof boss === 'undefined' || !boss || boss.dead) return false;
 
@@ -9984,7 +9996,9 @@ if (heroAgora.class === 'Anhanga-Mirim' && heroAgora.hp < heroAgora.maxHp) {
 
         const atkInput = document.getElementById('atk_BOSS_cfg');
         const atkBase = parseInt(atkInput?.dataset?.originalAtk) || 6;
-        return atkBase === 8;
+        // v341: na torre a fase 2 é atk do andar +2 (não 8 fixo);
+        // o dataset e a forma 2x2 são a prova, o 8 fica p/ atos.
+        return atkInput?.dataset?.fase2 === '1' || !!boss._forma2x2 || atkBase === 8;
     }
 
     // ─────────────────────────────────────────────────────────

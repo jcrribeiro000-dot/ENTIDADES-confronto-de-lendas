@@ -1689,6 +1689,14 @@
                 // não pode deixar o boss imune a empurrão na torre.
                 // (Anhangá transforma de novo aos 50% de HP.)
                 boss._forma2x2 = false; boss.size = 1; boss.sizeH = 1; boss.sizeV = 1;
+                // v341: limpa token/aura 2x2 residual de batalha anterior
+                var _tok = document.getElementById('tokenBoss');
+                if (_tok) {
+                    _tok.classList.remove('fx-anhanga-2x2');
+                    _tok.style.width = ''; _tok.style.height = '';
+                    var _aura = _tok.querySelector('.fx-anhanga-aura');
+                    if (_aura) _aura.remove();
+                }
             }
             aplicarStatsNoPlayer();
             aplicarTabuleiro();
@@ -1887,7 +1895,8 @@
         // Vento do Saci: empurra o inimigo 1 tile (direção sorteada).
         var bloco = blocoDoAndar(_batalha.andar);
         if (run.mods.tabuleiro === 'vento' && run.mods.tabuleiroAteBloco >= bloco &&
-            typeof boss !== 'undefined' && boss && !boss.dead) {
+            typeof boss !== 'undefined' && boss && !boss.dead &&
+            !boss._forma2x2 && !(boss.size > 1)) { // v341: 2x2 imune a empurrão
             var dirs = [[1, 0], [-1, 0], [0, 1], [0, -1]];
             var d = dirs[Math.floor(Math.random() * 4)];
             var nx = boss.x + d[0], ny = boss.y + d[1];
