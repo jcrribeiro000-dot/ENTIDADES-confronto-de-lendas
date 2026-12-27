@@ -1617,8 +1617,23 @@
     if (window._heroAldeiaWalkerV6) return;
     window._heroAldeiaWalkerV6 = true;
 
-    const SPRITE_SIZE = 52;
+    const SPRITE_SIZE = 52; // celular/retrato: encaixe aprovado, nao mexer
     const WALK_MS = 1200;
+
+    // v347 — no wide o fundo (e os indigenas dele) escala com a tela,
+    // mas o heroi ficava fixo em 52px e parecia miniatura ao lado deles.
+    // Wide (paisagem >700px, mesmo criterio do fundo wide): tamanho
+    // proporcional a tela, ~96px em 1366x768 e teto de 116px em 1920+.
+    // Celular/retrato continua exatamente 52px.
+    function tamanhoSprite() {
+        const vw = window.innerWidth, vh = window.innerHeight;
+        const mobile = vw <= 700
+            || window.matchMedia('(orientation: portrait)').matches;
+        if (mobile) return SPRITE_SIZE;
+        let size = Math.min(vw * 0.07, vh * 0.13);
+        if (vh >= 560) size = Math.max(72, size); // wide de verdade
+        return Math.round(Math.max(SPRITE_SIZE, Math.min(116, size)));
+    }
     let heroElem = null;
     let animando = false;
     let _obsDebounce = null;
@@ -1630,7 +1645,8 @@
         style.textContent = `
             .hero-walker-wrap {
                 position: fixed;
-                width: ${SPRITE_SIZE}px; height: ${SPRITE_SIZE}px;
+                width: var(--walker-size, ${SPRITE_SIZE}px);
+                height: var(--walker-size, ${SPRITE_SIZE}px);
                 pointer-events: none;
                 z-index: 99999;
                 opacity: 0;
@@ -1656,7 +1672,7 @@
             }
             @keyframes heroWalkerBob {
                 0%,100% { transform: translateY(0); }
-                50%     { transform: translateY(-5px); }
+                50%     { transform: translateY(calc(var(--walker-size, 52px) * -0.1)); }
             }
             .hero-walker-wrap.facing-left .hero-walker-img {
                 transform: scaleX(-1);
@@ -1666,12 +1682,14 @@
             }
             @keyframes heroWalkerBobLeft {
                 0%,100% { transform: scaleX(-1) translateY(0); }
-                50%     { transform: scaleX(-1) translateY(-5px); }
+                50%     { transform: scaleX(-1) translateY(calc(var(--walker-size, 52px) * -0.1)); }
             }
             .hero-walker-badge {
-                position: absolute; bottom: -14px; left: 50%;
+                position: absolute;
+                bottom: calc(var(--walker-size, 52px) * -0.27); left: 50%;
                 transform: translateX(-50%);
-                font-family: 'Cinzel', serif; font-size: 0.6rem;
+                font-family: 'Cinzel', serif;
+                font-size: clamp(0.6rem, calc(var(--walker-size, 52px) * 0.16), 1rem);
                 color: #e8b923; background: rgba(10,6,2,0.85);
                 border: 1px solid rgba(201,162,39,0.5);
                 border-radius: 8px; padding: 1px 6px;
@@ -1778,9 +1796,11 @@
         const emoji  = getHeroEmoji(heroClass);
         const name   = getHeroDisplayName(heroClass);
 
+        const size = tamanhoSprite();
         const wrap = document.createElement('div');
         wrap.id = 'aldeiaHeroWalker';
         wrap.className = 'hero-walker-wrap';
+        wrap.style.setProperty('--walker-size', size + 'px');
         wrap.setAttribute('data-hero', heroClass);
 
         if (sprite) {
@@ -1789,14 +1809,14 @@
             img.src = sprite;
             img.alt = name;
             img.onerror = function () {
-                this.outerHTML = `<div class="hero-walker-img" style="display:flex;align-items:center;justify-content:center;font-size:2.4rem;">${emoji}</div>`;
+                this.outerHTML = `<div class="hero-walker-img" style="display:flex;align-items:center;justify-content:center;font-size:calc(var(--walker-size,52px)*0.74);">${emoji}</div>`;
             };
             wrap.appendChild(img);
         } else {
             const img = document.createElement('div');
             img.className = 'hero-walker-img';
             img.textContent = emoji;
-            img.style.cssText = 'display:flex;align-items:center;justify-content:center;font-size:2.4rem;';
+            img.style.cssText = 'display:flex;align-items:center;justify-content:center;font-size:calc(var(--walker-size,52px)*0.74);';
             wrap.appendChild(img);
         }
 
@@ -1809,14 +1829,16 @@
         const isMobile = window.innerWidth < 700;
         let x, y;
         if (isMobile) {
-            x = baseRect.left + baseRect.width / 2 - SPRITE_SIZE / 2;
-            y = baseRect.top - SPRITE_SIZE - 6;
+            x = baseRect.left + baseRect.width / 2 - size / 2;
+            y = baseRect.top - size - 6;
         } else {
             x = baseRect.right + 8;
-            y = baseRect.top + baseRect.height / 2 - SPRITE_SIZE / 2;
+            // pes do heroi alinhados a base do icone (sprite maior nao
+            // flutua nem afunda em relacao ao rotulo da Oca)
+            y = baseRect.bottom - size + 10;
         }
-        x = Math.max(4, Math.min(window.innerWidth  - SPRITE_SIZE - 4, x));
-        y = Math.max(4, Math.min(window.innerHeight - SPRITE_SIZE - 4, y));
+        x = Math.max(4, Math.min(window.innerWidth  - size - 4, x));
+        y = Math.max(4, Math.min(window.innerHeight - size - 4, y));
 
         wrap.style.left = x + 'px';
         wrap.style.top  = y + 'px';
@@ -1843,8 +1865,12 @@
             const goRight = targetCenter > currentX;
             heroElem.classList.toggle('facing-left', !goRight);
 
-            const dx = goRight ? tgt.right + 8 : tgt.left - SPRITE_SIZE - 8;
-            const dy = tgt.top + tgt.height / 2 - SPRITE_SIZE / 2;
+            const size = tamanhoSprite();
+            heroElem.style.setProperty('--walker-size', size + 'px');
+            let dx = goRight ? tgt.right + 8 : tgt.left - size - 8;
+            let dy = tgt.bottom - size + 10;
+            dx = Math.max(4, Math.min(window.innerWidth  - size - 4, dx));
+            dy = Math.max(4, Math.min(window.innerHeight - size - 4, dy));
 
             target.classList.add('hero-target-pulse');
             heroElem.classList.add('walking');

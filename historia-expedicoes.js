@@ -2454,6 +2454,10 @@
         }
         return b;
     }
+    // v346: exposto p/ prévia de dano e executor da raid somarem a
+    // mesma liderança (coop/PvP seguem fora, como anunciado na tela
+    // de líder; liderança divina continua sem buffar o parceiro).
+    window.getLeaderAtkBonus = getLeaderAtkBonus;
 
     function getLeaderHealBonus(target) {
         const l = getLeader();

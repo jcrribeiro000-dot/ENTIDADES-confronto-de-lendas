@@ -3132,8 +3132,12 @@ async function raidExecutarAcao(active) {
         && raidElementoHeroi(active)
         && raidElementoHeroi(active) === raidElemNorm(getSaveElement())) ? 1 : 0;
 
+    // v346: liderança entra na raid igual ao solo (o executor próprio
+    // ignorava; ex.: Caipora líder +1 em forma válida).
+    const leaderAtkBonus = (typeof window.getLeaderAtkBonus === 'function')
+        ? (window.getLeaderAtkBonus(active, shape) || 0) : 0;
     const totalAtk = Math.floor((info.atk + elementoJogadorBonus + (active.bonusAtk || 0)
-        + (levelBonus.atk || 0)
+        + (levelBonus.atk || 0) + leaderAtkBonus
         + tileBonus + skillAtkBonus + titleAtkBonus + weaponElementBonus + stat11AtkBonus
         + (typeof window.encantoAmuletoElementoBonus === 'function' && usedPath.length > 0
             ? window.encantoAmuletoElementoBonus(active.class, grid[usedPath[0]], active.element) : 0))

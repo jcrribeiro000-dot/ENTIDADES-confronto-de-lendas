@@ -1833,11 +1833,18 @@ const STORY_ATO_ATK_SCALE = {
         }
 
         // v334: bônus elemental do amuleto encantado (antes stat morto)
-        const amuletElementBonus = (path.length > 0
+        // v346: na torre equipamento do save não vale — arma/amuleto
+        // elementais não vazam mais pra lá (o desenho sempre foi esse).
+        const amuletElementBonus = (!window._torreAtivo && path.length > 0
             && typeof window.encantoAmuletoElementoBonus === 'function')
             ? window.encantoAmuletoElementoBonus(active.class, grid[path[0]], active.element)
             : 0;
-        const elementBonusTotal = weaponElementBonus + amuletElementBonus;
+        // v346: +1 de ATK do herói do elemento do jogador (sem debuff),
+        // que raid/coop/PvP já somavam e o solo não.
+        const jogadorElemBonus = (typeof getSaveElement === 'function'
+            && active.element && active.element === getSaveElement()) ? 1 : 0;
+        const elementBonusTotal = (window._torreAtivo ? 0 : weaponElementBonus)
+            + amuletElementBonus + jogadorElemBonus;
 
         if (elementBonusTotal > 0) {
             // Salva o valor original
@@ -1845,11 +1852,14 @@ const STORY_ATO_ATK_SCALE = {
             // Soma os bônus elementais (o _exec vai usar info.atk + bonusAtk + tileBonus...)
             active.bonusAtk = origBonusAtk + elementBonusTotal;
 
-            if (weaponElementBonus > 0) {
+            if (weaponElementBonus > 0 && !window._torreAtivo) {
                 addLog(`⚔️ Bônus elemental da arma (${w.elemento === 'ANY' ? 'abissal' : w.elemento}): +${weaponElementBonus} ATK!`);
             }
             if (amuletElementBonus > 0) {
                 addLog(`🧿 Bônus elemental do amuleto encantado: +${amuletElementBonus} ATK!`);
+            }
+            if (jogadorElemBonus > 0) {
+                addLog(`✨ Herói do seu elemento: +1 ATK!`);
             }
 
             try {
@@ -6044,38 +6054,57 @@ console.log('💡 Zeradas:', STORY_PROGRESS.clearedDifficulties || []);
     };
 
     // ---- 4. MATINTA — Rajada + empurrão ----
+    // v346: mesma regra da cópia do historia-sistemas.js (que é a
+    // efetiva pela ordem de carregamento) — PA só na linha dela,
+    // dano + dano especial sempre, boss jogado nas bordas só se
+    // estiver na linha dela, deslizando com energia atrás.
     STORY_HERO_PA['matinta_rajada'] = {
-        desc: 'Boss é empurrado pra uma borda, depois pra outra. Dano PA em cada colisão.',
+        desc: 'Rajada na linha da Matinta: dano + dano especial. Se o inimigo estiver na linha dela, é jogado contra as duas bordas, com dano em cada colisão.',
         execute: async (active, target, totalAtk) => {
-            if (!target || target.dead) return;
+            if (!active || !target) return;
 
-            const linha = target.y;
-            const tiles = getTilesInLine(target.x, linha, true);
+            const linha = active.y;
+            const tiles = [];
+            for (let x = 0; x < 8; x++) tiles.push({ x, y: linha, idx: linha * 8 + x });
             convertTiles(tiles, 'AR');
 
-            // Primeiro empurrão: pra borda esquerda (x=0)
-            if (typeof spawnFxAt === 'function') {
-                spawnFxAt('vortex', 'vortex-fx', target.x, target.y, { duration: 600 });
-            }
-            target.x = 0;
-            if (typeof updateVisuals === 'function') updateVisuals();
-            await sleep(400);
+            const naLinha = target.y === linha;
+            const empurravel = naLinha && !target.dead
+                && !target._forma2x2 && !(target.size > 1);
+            const leve = typeof window.modoLeveAtivo === 'function'
+                && window.modoLeveAtivo();
 
+            const empurrarAte = async (destinoX) => {
+                while (!target.dead && target.x !== destinoX) {
+                    const passo = Math.sign(destinoX - target.x);
+                    if (typeof spawnFxAt === 'function' && !leve) {
+                        spawnFxAt('wing_gust', 'vortex-fx',
+                            target.x - passo, target.y,
+                            { duration: 420, scale: 1.35 });
+                    }
+                    target.x += passo;
+                    if (typeof updateVisuals === 'function') updateVisuals();
+                    await sleep(leve ? 60 : 90);
+                }
+                if (typeof spawnFxAt === 'function') {
+                    spawnFxAt('shockwave', 'fx-impact', target.x, target.y,
+                        { duration: 520, scale: 1.5 });
+                }
+            };
+
+            if (empurravel) await empurrarAte(0);
             if (typeof applyDmg === 'function') applyDmg(target, totalAtk);
-            addLog(`🌪️ Matinta: boss empurrado pra borda esquerda! (${totalAtk} dano)`);
+            addLog(empurravel
+                ? `🌪️ Matinta: boss jogado na borda esquerda! (${totalAtk} dano)`
+                : `🌪️ Matinta: rajada na linha dela! (${totalAtk} dano)`);
 
             if (target.dead) return;
 
-            // Segundo empurrão: pra borda direita (x=7)
-            if (typeof spawnFxAt === 'function') {
-                spawnFxAt('vortex', 'vortex-fx', target.x, target.y, { duration: 600 });
-            }
-            target.x = 7;
-            if (typeof updateVisuals === 'function') updateVisuals();
-            await sleep(400);
-
+            if (empurravel) await empurrarAte(7);
             if (typeof applyDmg === 'function') applyDmg(target, totalAtk);
-            addLog(`🌪️ Matinta: boss empurrado pra borda direita! (${totalAtk} dano)`);
+            addLog(empurravel
+                ? `🌪️ Matinta: boss jogado na borda direita! (${totalAtk} dano)`
+                : `🌪️ Matinta: dano especial da rajada! (${totalAtk} dano)`);
         }
     };
 

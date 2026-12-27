@@ -3098,15 +3098,38 @@
 
         const titleAtk = active.titleBonus?.ATK || 0;
 
+        // v346: parcelas que o executor já somava e a prévia não —
+        // liderança (ex.: Caipora +1 em forma) e +1 do herói do
+        // elemento do jogador. Na torre, equipamento do save não
+        // vale: arma/amuleto elementais fora da prévia também.
+        const leaderAtk = (typeof window.getLeaderAtkBonus === 'function')
+            ? (window.getLeaderAtkBonus(active, shape) || 0) : 0;
+        const jogadorElemAtk = (typeof getSaveElement === 'function'
+            && active.element && active.element === getSaveElement()) ? 1 : 0;
+        const weaponElemPrev = window._torreAtivo ? 0 : weaponElem;
+        const amuletElemPrev = (!window._torreAtivo
+            && typeof window.encantoAmuletoElementoBonus === 'function' && usedPath.length > 0)
+            ? window.encantoAmuletoElementoBonus(active.class, grid[usedPath[0]], active.element) : 0;
+
         const totalAtk = info.atk + (active.bonusAtk || 0) + levelAtk
                        + tileBonus + shapeAtk + formAtkBonus + elemAtkBonus
-                       + titleAtk + weaponElem + (typeof window.encantoAmuletoElementoBonus === 'function' && usedPath.length > 0 ? window.encantoAmuletoElementoBonus(active.class, grid[usedPath[0]], active.element) : 0);
+                       + titleAtk + weaponElemPrev + amuletElemPrev
+                       + leaderAtk + jogadorElemAtk;
+
+        // v346: elemental 30/30 sobre o dano final, por golpe,
+        // igual ao funil do applyDmg (selo no chip ao lado).
+        const bossElemPrev = (typeof boss !== 'undefined' && boss && !boss.dead)
+            ? (boss.elemento || boss.element || null) : null;
+        const elemMultPrev = (typeof window._elemMult === 'function')
+            ? window._elemMult(active.element, bossElemPrev) : 1;
+        const danoFinalPrev = (bruto) => bruto > 0
+            ? Math.max(1, Math.round(bruto * elemMultPrev)) : bruto;
 
         let dano = 0, nota = '', mata = false;
 
         if (heroData.role === 'Guerreiro') {
             const golpes = contarGolpesGuerreiroLocal(active, usedPath);
-            const totalBruto = totalAtk * golpes;
+            const totalBruto = danoFinalPrev(totalAtk) * golpes;
             const bHp = (typeof boss !== 'undefined' && boss) ? boss.hp : Infinity;
             mata = golpes > 0 && totalBruto >= bHp;
 
@@ -3118,7 +3141,7 @@
                 if (golpes === 1) {
                     nota = mata ? 'mata' : '1 golpe';
                 } else {
-                    nota = `${golpes}×${totalAtk}`;
+                    nota = `${golpes}×${danoFinalPrev(totalAtk)}`;
                     if (mata) nota += ' · mata';
                 }
             }
@@ -3133,7 +3156,7 @@
                 } else {
                     extraDmg = extra;
                 }
-                dano = totalAtk + extraDmg;
+                dano = danoFinalPrev(totalAtk + extraDmg);
             } else {
                 const falta = (info.min || 0) - usedPath.length;
                 nota = `precisa +${falta} tile${falta > 1 ? 's' : ''}`;
@@ -4559,7 +4582,7 @@
             },
             'Matinta Pereira': {
                 paName: 'Rajada Fantasma',
-                paDesc: 'Matinta Pereira usa sua natureza assombrada pra empurrar o inimigo de uma borda a outra do tabuleiro, causando dano PA em cada colisão.',
+                paDesc: 'Rajada assombrada na linha da Matinta: dano + dano especial. Se o inimigo estiver na linha dela, é jogado contra as duas bordas, com dano em cada colisão.',
                 paExtra: 'Empurra boss 2× (bordas opostas). Dano PA em cada colisão.',
                 tactical: 'Alcance: 3 (ataca à distância).',
                 notes: 'Passiva: enquanto viva e adjacente ao boss, boss causa -1 de dano.'
@@ -8077,22 +8100,20 @@ if (heroAgora.class === 'Anhanga-Mirim' && heroAgora.hp < heroAgora.maxHp) {
     console.log('═══════════════════════════════════════════════════');
 })();
 // =================================================================
-// historia.js — V71 — Dano Elemental (cumulativo)
+// historia.js — V71 — Dano Elemental
 // -----------------------------------------------------------------
-// Ciclo: FOGO > TERRA > AR > AGUA > FOGO
-//
-// Bônus aplicados (cumulativos):
-//   +1 arma do meu elemento
-//   -1 arma que é forte contra mim
-//   +1 inimigo fraco contra mim (eu > ele)
-//   -1 inimigo forte contra mim (ele > eu)
-//   -1 tile que é forte contra mim
-//   (+1 tile do meu elemento já existe no V8.1)
-//
-// Mínimo 1 dano. Toggle: window._toggleDanoElemental()
-// Só solo/história/evento (não PvP/Coop).
-//
-// Cole NO FINAL do historia.js.
+// v346: o sistema antigo de ±1 (arma/tile/inimigo) foi substituído
+// pelo desenho fechado em 2026-12-15, que já valia em raid/coop/PvP
+// mas nunca tinha chegado ao solo: vantagem x1,30 / desvantagem
+// x0,70 sobre o dano FINAL, nos dois lados, arredondando por golpe
+// (mínimo 1). Era essa a diferença que o Jonatan sentiu: nos atos
+// o dano saía ~350-400 e nos outros modos ~250-290, porque lá o
+// x0,70 da desvantagem já existia e aqui era só -1.
+// Ciclo: FOGO > TERRA > AR > AGUA > FOGO. Anhangá (elemento null)
+// e elemento fora do ciclo = neutro total. O bônus elemental da
+// arma/amuleto e o +1 do tile continuam no executor, sem dobrar.
+// Define window._elemMult, que raid/coop/PvP já procuravam.
+// Só solo/história/evento/torre (raid/coop/PvP têm funil próprio).
 // =================================================================
 (function danoElementalV71() {
     if (window._danoElementalV71) return;
@@ -8121,24 +8142,21 @@ if (heroAgora.class === 'Anhanga-Mirim' && heroAgora.hp < heroAgora.maxHp) {
     // ═══════════════════════════════════════════════════════════
     // CÁLCULO
     // ═══════════════════════════════════════════════════════════
-    function _calcBonus(heroi, arma, tile, alvo) {
-        const b = { arma: 0, tile: 0, inimigo: 0, total: 0 };
-        if (!CICLO[heroi]) return b;
-
-        // Arma
-        if (arma === heroi)                          b.arma = +1;
-        else if (arma && CICLO[arma]?.forte === heroi) b.arma = -1;
-
-        // Tile (o +1 do tile=meu elemento já existe no V8.1)
-        if (tile && CICLO[tile]?.forte === heroi) b.tile = -1;
-
-        // Inimigo
-        if (alvo && CICLO[heroi]?.forte === alvo)      b.inimigo = +1;
-        else if (alvo && CICLO[alvo]?.forte === heroi) b.inimigo = -1;
-
-        b.total = b.arma + b.tile + b.inimigo;
-        return b;
+    function _normElem(e) {
+        if (!e) return null;
+        const n = String(e).toUpperCase().normalize('NFD').replace(/[\u0300-\u036f]/g, '');
+        return CICLO[n] ? n : null;
     }
+
+    // Multiplicador canônico (raid/coop/PvP já chamam window._elemMult
+    // quando existe; os fallbacks locais deles são idênticos).
+    window._elemMult = function(atacante, defensor) {
+        const a = _normElem(atacante), d = _normElem(defensor);
+        if (!a || !d || a === d) return 1;
+        if (CICLO[a].forte === d) return 1.3;
+        if (CICLO[d].forte === a) return 0.7;
+        return 1;
+    };
 
     function _getContexto() {
         if (typeof players === 'undefined' || !Array.isArray(players)) return null;
@@ -8147,7 +8165,6 @@ if (heroAgora.class === 'Anhanga-Mirim' && heroAgora.hp < heroAgora.maxHp) {
 
         const heroi = active.element;
 
-        // Tile
         let tile = null;
         if (typeof path !== 'undefined' && Array.isArray(path) && path.length > 0) {
             tile = grid[path[0]];
@@ -8155,7 +8172,6 @@ if (heroAgora.class === 'Anhanga-Mirim' && heroAgora.hp < heroAgora.maxHp) {
             tile = grid[active.y * 8 + active.x];
         }
 
-        // Arma
         let arma = null;
         if (typeof getHeroEquipment === 'function' && typeof getWeaponById === 'function') {
             const eq = getHeroEquipment(active.class);
@@ -8165,7 +8181,6 @@ if (heroAgora.class === 'Anhanga-Mirim' && heroAgora.hp < heroAgora.maxHp) {
             }
         }
 
-        // Alvo (boss)
         let alvo = null;
         if (typeof boss !== 'undefined' && boss && !boss.dead) {
             alvo = boss.elemento || boss.element || null;
@@ -8188,32 +8203,35 @@ if (heroAgora.class === 'Anhanga-Mirim' && heroAgora.hp < heroAgora.maxHp) {
     if (typeof _applyDmgOrig === 'function' && !_applyDmgOrig._v71Elem) {
         window.applyDmg = function(target, amount) {
             if (!window._elementalBonusEnabled) return _applyDmgOrig.apply(this, arguments);
-            if (!window._storyMode && !window._eventoAtivo) return _applyDmgOrig.apply(this, arguments);
-            if (window._pvpMode || window._coopMode) return _applyDmgOrig.apply(this, arguments);
+            if (!window._storyMode && !window._eventoAtivo && !window._torreAtivo) return _applyDmgOrig.apply(this, arguments);
+            // Raid/coop/PvP têm funil 30/30 próprio; nunca multiplicar 2x
+            // (na raid o _storyMode liga temporariamente durante o PA).
+            if (window._pvpMode || window._coopMode || window._raidMode) return _applyDmgOrig.apply(this, arguments);
+            if (!(amount > 0) || !target || target.dead) return _applyDmgOrig.apply(this, arguments);
 
-            // Só boss recebendo dano
-            if (typeof boss !== 'undefined' && target === boss && !target.dead) {
-                const ctx = _getContexto();
-                if (ctx) {
-                    const b = _calcBonus(ctx.heroi, ctx.arma, ctx.tile, ctx.alvo);
-                    if (b.total !== 0) {
-                        const novoAmount = Math.max(1, amount + b.total);
-                        if (typeof addLog === 'function') {
-                            const partes = [];
-                            if (b.arma)    partes.push(`arma${b.arma > 0 ? '+' : ''}${b.arma}`);
-                            if (b.tile)    partes.push(`tile${b.tile > 0 ? '+' : ''}${b.tile}`);
-                            if (b.inimigo) partes.push(`fraqueza${b.inimigo > 0 ? '+' : ''}${b.inimigo}`);
-                            addLog(`⚗️ Elemental: ${amount} ${b.total > 0 ? '+' : ''}${b.total} = ${novoAmount} (${partes.join(', ')})`);
-                        }
-                        console.log(`[V71] Dano elemental: ${amount} → ${novoAmount}`, b);
-                        return _applyDmgOrig.call(this, target, novoAmount);
-                    }
-                }
+            const ctx = _getContexto();
+            if (!ctx) return _applyDmgOrig.apply(this, arguments);
+
+            let mult = 1, rotulo = '';
+            if (typeof boss !== 'undefined' && target === boss) {
+                // Herói -> boss: elemento efetivo do herói (amuleto incluso)
+                mult = window._elemMult(ctx.heroi, ctx.alvo);
+                rotulo = mult > 1 ? 'vantagem' : 'desvantagem';
+            } else if (Array.isArray(players) && players.includes(target)) {
+                // Boss -> herói: elemento do boss contra o do alvo
+                mult = window._elemMult(ctx.alvo, target.element);
+                rotulo = mult > 1 ? 'vantagem do boss' : 'desvantagem do boss';
             }
-            return _applyDmgOrig.apply(this, arguments);
+            if (mult === 1) return _applyDmgOrig.apply(this, arguments);
+
+            const novoAmount = Math.max(1, Math.round(amount * mult));
+            if (typeof addLog === 'function') {
+                addLog(`⚗️ Elemental: ${amount} → ${novoAmount} (${rotulo} ${mult > 1 ? '+30%' : '-30%'})`);
+            }
+            return _applyDmgOrig.call(this, target, novoAmount);
         };
         window.applyDmg._v71Elem = true;
-        console.log('[V71] Hook em applyDmg instalado.');
+        console.log('[V71] Hook em applyDmg instalado (30/30 v346).');
     }
 
     // ═══════════════════════════════════════════════════════════
@@ -8230,8 +8248,7 @@ if (heroAgora.class === 'Anhanga-Mirim' && heroAgora.hp < heroAgora.maxHp) {
             console.log('Arma:', ctx.arma);
             console.log('Tile:', ctx.tile);
             console.log('Alvo:', ctx.alvo);
-            const b = _calcBonus(ctx.heroi, ctx.arma, ctx.tile, ctx.alvo);
-            console.log('Bônus:', b);
+            console.log('Multiplicador herói->boss:', window._elemMult(ctx.heroi, ctx.alvo));
         } else {
             console.log('(sem contexto — herói não encontrado)');
         }
@@ -8276,14 +8293,10 @@ if (heroAgora.class === 'Anhanga-Mirim' && heroAgora.hp < heroAgora.maxHp) {
     console.log('═══════════════════════════════════════════════════');
     console.log('Ciclo: FOGO > TERRA > AR > AGUA > FOGO');
     console.log('');
-    console.log('  +1  arma do meu elemento');
-    console.log('  -1  arma que é forte contra mim');
-    console.log('  +1  inimigo fraco contra mim');
-    console.log('  -1  inimigo forte contra mim');
-    console.log('  -1  tile que é forte contra mim');
-    console.log('  (+1 tile do meu elemento já existe no V8.1)');
+    console.log('  vantagem x1,30 / desvantagem x0,70 no dano final (v346)');
+    console.log('  nos dois lados; Anhangá neutro');
     console.log('');
-    console.log('Mínimo 1 dano. Não aplica em PvP/Coop.');
+    console.log('Mínimo 1 dano. Solo/evento/torre; raid/coop/PvP têm funil próprio.');
     console.log('');
     console.log('💡 Debug:  window._debugDanoElemental()');
     console.log('💡 Toggle: window._toggleDanoElemental()');
@@ -8365,7 +8378,9 @@ if (heroAgora.class === 'Anhanga-Mirim' && heroAgora.hp < heroAgora.maxHp) {
                 return;
             }
 
-            const b = window._calcBonusV71(ctx.heroi, ctx.arma, ctx.tile, ctx.alvo);
+            const mult = (typeof window._elemMult === 'function')
+                ? window._elemMult(ctx.heroi, ctx.alvo) : 1;
+            const b = { total: mult > 1 ? 1 : (mult < 1 ? -1 : 0), arma: 0, tile: 0, inimigo: 0 };
             const chip = _garantirChip();
             if (!chip) return;
 
@@ -8393,11 +8408,11 @@ if (heroAgora.class === 'Anhanga-Mirim' && heroAgora.hp < heroAgora.maxHp) {
                 // atualizamos o chip informativo.
             }
 
-            chip.textContent = `${b.total > 0 ? '+' : ''}${b.total} elem`;
+            chip.textContent = b.total > 0 ? '⚗️ +30% vantagem' : '⚗️ -30% desvantagem';
             chip.style.color = b.total > 0 ? '#8ac070' : '#d05050';
             chip.style.borderColor = b.total > 0 ? '#6ba35c' : '#a83232';
             chip.style.display = '';
-            chip.title = `Arma ${b.arma > 0 ? '+' : ''}${b.arma} · Tile ${b.tile > 0 ? '+' : ''}${b.tile} · Fraqueza ${b.inimigo > 0 ? '+' : ''}${b.inimigo}`;
+            chip.title = 'Elemental 30/30 sobre o dano final';
         }
 
         // ─────────────────────────────────────────────────────
@@ -8486,7 +8501,9 @@ if (heroAgora.class === 'Anhanga-Mirim' && heroAgora.hp < heroAgora.maxHp) {
             }
             console.log('Contexto:', ctx);
             if (ctx) {
-                const b = window._calcBonusV71(ctx.heroi, ctx.arma, ctx.tile, ctx.alvo);
+                const mult = (typeof window._elemMult === 'function')
+                ? window._elemMult(ctx.heroi, ctx.alvo) : 1;
+            const b = { total: mult > 1 ? 1 : (mult < 1 ? -1 : 0), arma: 0, tile: 0, inimigo: 0 };
                 console.log('Bônus:', b);
             }
             console.groupEnd();
@@ -8625,17 +8642,19 @@ if (heroAgora.class === 'Anhanga-Mirim' && heroAgora.hp < heroAgora.maxHp) {
         const ctx = _getContexto();
         if (!ctx) { _chip.style.display = 'none'; return; }
 
-        const b = _calcBonus(ctx.heroi, ctx.arma, ctx.tile, ctx.alvo);
-        if (b.total === 0) {
+        // v346: selo do 30/30 (o dano da prévia já vem multiplicado)
+        const mult = (typeof window._elemMult === 'function')
+            ? window._elemMult(ctx.heroi, ctx.alvo) : 1;
+        if (mult === 1) {
             if (_chip.style.display !== 'none') _chip.style.display = 'none';
             return;
         }
 
-        _chip.textContent = `${b.total > 0 ? '+' : ''}${b.total} elem`;
-        _chip.style.color = b.total > 0 ? '#8ac070' : '#d05050';
-        _chip.style.borderColor = b.total > 0 ? '#6ba35c' : '#a83232';
+        _chip.textContent = mult > 1 ? '⚗️ +30% vantagem' : '⚗️ -30% desvantagem';
+        _chip.style.color = mult > 1 ? '#8ac070' : '#d05050';
+        _chip.style.borderColor = mult > 1 ? '#6ba35c' : '#a83232';
         _chip.style.display = 'inline-block';
-        _chip.title = `Arma ${b.arma > 0 ? '+' : ''}${b.arma} · Tile ${b.tile > 0 ? '+' : ''}${b.tile} · Fraqueza ${b.inimigo > 0 ? '+' : ''}${b.inimigo}`;
+        _chip.title = 'Elemental 30/30 sobre o dano final (FOGO > TERRA > AR > ÁGUA > FOGO)';
     }
 
     // Loop principal (200ms — mais rápido que V71, o chip fica sempre fresco)
@@ -8665,8 +8684,8 @@ if (heroAgora.class === 'Anhanga-Mirim' && heroAgora.hp < heroAgora.maxHp) {
         }
         const ctx = _getContexto();
         if (ctx) {
-            const b = _calcBonus(ctx.heroi, ctx.arma, ctx.tile, ctx.alvo);
-            console.log('Bônus calculado:', b);
+            console.log('Multiplicador:', (typeof window._elemMult === 'function')
+                ? window._elemMult(ctx.heroi, ctx.alvo) : 1);
         } else {
             console.log('(sem contexto)');
         }

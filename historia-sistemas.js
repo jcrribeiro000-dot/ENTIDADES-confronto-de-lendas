@@ -4475,12 +4475,19 @@
         };
 
         // ---- 4. Matinta — Rajada + empurrão ----
+        // v346 (desenho do Jonatan): o PA ativa SÓ na linha dela.
+        // Dano + dano especial sempre; o boss só é jogado contra as
+        // bordas se estiver na linha do PA (a linha dela). Antes o
+        // execute convertia a linha do ALVO (segunda linha acesa) e
+        // teleportava o boss de borda a borda de qualquer posição.
         STORY_HERO_PA['matinta_rajada'] = {
-            desc: 'Boss é empurrado pra uma borda, depois pra outra. Dano PA em cada colisão.',
+            desc: 'Rajada na linha da Matinta: dano + dano especial. Se o inimigo estiver na linha dela, é jogado contra as duas bordas, com dano em cada colisão.',
             execute: async (active, target, totalAtk) => {
-                if (!target) return;
+                if (!active || !target) return;
 
-                const linha = target.y;
+                // Só a linha dela converte pra AR (idempotente com o
+                // estágio principal, que converte a mesma linha).
+                const linha = active.y;
                 for (let x = 0; x < 8; x++) {
                     const idx = linha * 8 + x;
                     grid[idx] = 'AR';
@@ -4488,33 +4495,48 @@
                     if (el) el.className = 'tile bg-AR';
                 }
 
-                if (!target.dead && !target._forma2x2 && !(target.size > 1)) {
-                    // Primeiro empurrão: pra borda esquerda
-                    if (typeof spawnFxAt === 'function') {
-                        spawnFxAt('vortex', 'vortex-fx', target.x, target.y, { duration: 600 });
-                    }
-                    target.x = 0;
-                    if (typeof updateVisuals === 'function') updateVisuals();
-                    await sleep(400);
-                }
+                const naLinha = target.y === linha;
+                const empurravel = naLinha && !target.dead
+                    && !target._forma2x2 && !(target.size > 1);
+                const leve = typeof window.modoLeveAtivo === 'function'
+                    && window.modoLeveAtivo();
 
+                // Energia empurrando: o boss desliza tile a tile com
+                // rajada atrás dele, sem teleporte e sem câmera lenta
+                // (~90ms/tile; modo leve ~60ms e sem FX por tile).
+                const empurrarAte = async (destinoX) => {
+                    while (!target.dead && target.x !== destinoX) {
+                        const passo = Math.sign(destinoX - target.x);
+                        if (typeof spawnFxAt === 'function' && !leve) {
+                            spawnFxAt('wing_gust', 'vortex-fx',
+                                target.x - passo, target.y,
+                                { duration: 420, scale: 1.35 });
+                        }
+                        target.x += passo;
+                        if (typeof updateVisuals === 'function') updateVisuals();
+                        await sleep(leve ? 60 : 90);
+                    }
+                    if (typeof spawnFxAt === 'function') {
+                        spawnFxAt('shockwave', 'fx-impact', target.x, target.y,
+                            { duration: 520, scale: 1.5 });
+                    }
+                };
+
+                // Primeiro impacto: borda esquerda (se na linha)
+                if (empurravel) await empurrarAte(0);
                 if (typeof applyDmg === 'function') applyDmg(target, totalAtk);
-                addLog(`🌪️ Matinta: boss empurrado! (${totalAtk} dano)`);
+                addLog(empurravel
+                    ? `🌪️ Matinta: boss jogado na borda esquerda! (${totalAtk} dano)`
+                    : `🌪️ Matinta: rajada na linha dela! (${totalAtk} dano)`);
 
                 if (target.dead) return;
 
-                if (!target.dead && !target._forma2x2 && !(target.size > 1)) {
-                    // Segundo empurrão: pra borda direita
-                    if (typeof spawnFxAt === 'function') {
-                        spawnFxAt('vortex', 'vortex-fx', target.x, target.y, { duration: 600 });
-                    }
-                    target.x = 7;
-                    if (typeof updateVisuals === 'function') updateVisuals();
-                    await sleep(400);
-                }
-
+                // Segundo impacto: borda direita (se na linha)
+                if (empurravel) await empurrarAte(7);
                 if (typeof applyDmg === 'function') applyDmg(target, totalAtk);
-                addLog(`🌪️ Matinta: boss empurrado pra direita! (${totalAtk} dano)`);
+                addLog(empurravel
+                    ? `🌪️ Matinta: boss jogado na borda direita! (${totalAtk} dano)`
+                    : `🌪️ Matinta: dano especial da rajada! (${totalAtk} dano)`);
             }
         };
 
