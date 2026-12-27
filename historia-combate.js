@@ -4582,7 +4582,7 @@
             },
             'Matinta Pereira': {
                 paName: 'Rajada Fantasma',
-                paDesc: 'Rajada assombrada na linha da Matinta: dano + dano especial. Se o inimigo estiver na linha dela, é jogado contra as duas bordas, com dano em cada colisão.',
+                paDesc: 'Rajada assombrada na linha da Matinta: converte a linha dela pra AR. Se o inimigo estiver nessa linha, recebe dano + dano especial e é jogado contra as duas bordas, com dano em cada colisão. Fora da linha, não recebe dano do PA.',
                 paExtra: 'Empurra boss 2× (bordas opostas). Dano PA em cada colisão.',
                 tactical: 'Alcance: 3 (ataca à distância).',
                 notes: 'Passiva: enquanto viva e adjacente ao boss, boss causa -1 de dano.'
@@ -9653,7 +9653,15 @@ if (heroAgora.class === 'Anhanga-Mirim' && heroAgora.hp < heroAgora.maxHp) {
 
         if (target && !target.dead && paKey !== 'abya_chamado_sete' && !fxOnly) {
             const targetIdx = target.y * 8 + target.x;
-            if (paTiles.includes(targetIdx)) {
+            // v348 — Matinta: o alcance é a linha dela e boss 2x2
+            // conta pelo corpo inteiro (a metade de baixo na linha
+            // dela também está no alcance). Fora da linha, este
+            // estágio já não danificava; o execute agora também não.
+            const tamanhoAlvo = target._forma2x2 ? 2 : (target.size || 1);
+            const alvoNoRange = paKey === 'matinta_rajada'
+                ? (active.y >= target.y && active.y < target.y + tamanhoAlvo)
+                : paTiles.includes(targetIdx);
+            if (alvoNoRange) {
                 if (typeof applyDmg === 'function') applyDmg(target, totalAtk);
             }
         }

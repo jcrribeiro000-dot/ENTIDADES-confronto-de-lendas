@@ -6054,12 +6054,13 @@ console.log('💡 Zeradas:', STORY_PROGRESS.clearedDifficulties || []);
     };
 
     // ---- 4. MATINTA — Rajada + empurrão ----
-    // v346: mesma regra da cópia do historia-sistemas.js (que é a
-    // efetiva pela ordem de carregamento) — PA só na linha dela,
-    // dano + dano especial sempre, boss jogado nas bordas só se
-    // estiver na linha dela, deslizando com energia atrás.
+    // v346/v348: mesma regra da cópia do historia-sistemas.js (que
+    // é a efetiva pela ordem de carregamento) — PA só na linha
+    // dela; dano + dano especial e boss jogado nas bordas só se o
+    // inimigo estiver nessa linha (2x2 pelo corpo inteiro), com
+    // deslize e energia atrás. Fora da linha: sem dano do PA.
     STORY_HERO_PA['matinta_rajada'] = {
-        desc: 'Rajada na linha da Matinta: dano + dano especial. Se o inimigo estiver na linha dela, é jogado contra as duas bordas, com dano em cada colisão.',
+        desc: 'Rajada na linha da Matinta: converte a linha dela pra AR. Se o inimigo estiver nessa linha, recebe dano + dano especial e é jogado contra as duas bordas, com dano em cada colisão. Fora da linha, não recebe dano do PA.',
         execute: async (active, target, totalAtk) => {
             if (!active || !target) return;
 
@@ -6068,7 +6069,13 @@ console.log('💡 Zeradas:', STORY_PROGRESS.clearedDifficulties || []);
             for (let x = 0; x < 8; x++) tiles.push({ x, y: linha, idx: linha * 8 + x });
             convertTiles(tiles, 'AR');
 
-            const naLinha = target.y === linha;
+            const tamanhoAlvo = target._forma2x2 ? 2 : (target.size || 1);
+            const naLinha = linha >= target.y
+                && linha < target.y + tamanhoAlvo;
+            if (!naLinha) {
+                addLog('🌪️ Matinta: rajada na linha dela! Inimigo fora do alcance, sem dano do PA.');
+                return;
+            }
             const empurravel = naLinha && !target.dead
                 && !target._forma2x2 && !(target.size > 1);
             const leve = typeof window.modoLeveAtivo === 'function'
@@ -6093,7 +6100,7 @@ console.log('💡 Zeradas:', STORY_PROGRESS.clearedDifficulties || []);
             };
 
             if (empurravel) await empurrarAte(0);
-            if (typeof applyDmg === 'function') applyDmg(target, totalAtk);
+            if (naLinha && typeof applyDmg === 'function') applyDmg(target, totalAtk);
             addLog(empurravel
                 ? `🌪️ Matinta: boss jogado na borda esquerda! (${totalAtk} dano)`
                 : `🌪️ Matinta: rajada na linha dela! (${totalAtk} dano)`);
@@ -6101,7 +6108,7 @@ console.log('💡 Zeradas:', STORY_PROGRESS.clearedDifficulties || []);
             if (target.dead) return;
 
             if (empurravel) await empurrarAte(7);
-            if (typeof applyDmg === 'function') applyDmg(target, totalAtk);
+            if (naLinha && typeof applyDmg === 'function') applyDmg(target, totalAtk);
             addLog(empurravel
                 ? `🌪️ Matinta: boss jogado na borda direita! (${totalAtk} dano)`
                 : `🌪️ Matinta: dano especial da rajada! (${totalAtk} dano)`);

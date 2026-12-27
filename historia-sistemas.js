@@ -4476,12 +4476,15 @@
 
         // ---- 4. Matinta — Rajada + empurrão ----
         // v346 (desenho do Jonatan): o PA ativa SÓ na linha dela.
-        // Dano + dano especial sempre; o boss só é jogado contra as
-        // bordas se estiver na linha do PA (a linha dela). Antes o
-        // execute convertia a linha do ALVO (segunda linha acesa) e
-        // teleportava o boss de borda a borda de qualquer posição.
+        // v348: dano + dano especial SÓ se o inimigo estiver nessa
+        // linha (boss 2x2 conta pelo corpo inteiro); fora dela, a
+        // linha dela converte, mas não há dano nem empurrão do PA.
+        // Antes o execute convertia a linha do ALVO (segunda linha
+        // acesa) e teleportava o boss de borda a borda de qualquer
+        // posição; na v346 o empurrão foi corrigido, mas os dois
+        // impactos continuavam aplicando dano fora do alcance.
         STORY_HERO_PA['matinta_rajada'] = {
-            desc: 'Rajada na linha da Matinta: dano + dano especial. Se o inimigo estiver na linha dela, é jogado contra as duas bordas, com dano em cada colisão.',
+            desc: 'Rajada na linha da Matinta: converte a linha dela pra AR. Se o inimigo estiver nessa linha, recebe dano + dano especial e é jogado contra as duas bordas, com dano em cada colisão. Fora da linha, não recebe dano do PA.',
             execute: async (active, target, totalAtk) => {
                 if (!active || !target) return;
 
@@ -4495,7 +4498,13 @@
                     if (el) el.className = 'tile bg-AR';
                 }
 
-                const naLinha = target.y === linha;
+                const tamanhoAlvo = target._forma2x2 ? 2 : (target.size || 1);
+                const naLinha = linha >= target.y
+                    && linha < target.y + tamanhoAlvo;
+                if (!naLinha) {
+                    addLog('🌪️ Matinta: rajada na linha dela! Inimigo fora do alcance, sem dano do PA.');
+                    return;
+                }
                 const empurravel = naLinha && !target.dead
                     && !target._forma2x2 && !(target.size > 1);
                 const leve = typeof window.modoLeveAtivo === 'function'
@@ -4524,7 +4533,7 @@
 
                 // Primeiro impacto: borda esquerda (se na linha)
                 if (empurravel) await empurrarAte(0);
-                if (typeof applyDmg === 'function') applyDmg(target, totalAtk);
+                if (naLinha && typeof applyDmg === 'function') applyDmg(target, totalAtk);
                 addLog(empurravel
                     ? `🌪️ Matinta: boss jogado na borda esquerda! (${totalAtk} dano)`
                     : `🌪️ Matinta: rajada na linha dela! (${totalAtk} dano)`);
@@ -4533,7 +4542,7 @@
 
                 // Segundo impacto: borda direita (se na linha)
                 if (empurravel) await empurrarAte(7);
-                if (typeof applyDmg === 'function') applyDmg(target, totalAtk);
+                if (naLinha && typeof applyDmg === 'function') applyDmg(target, totalAtk);
                 addLog(empurravel
                     ? `🌪️ Matinta: boss jogado na borda direita! (${totalAtk} dano)`
                     : `🌪️ Matinta: dano especial da rajada! (${totalAtk} dano)`);
