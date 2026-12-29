@@ -909,7 +909,7 @@
     const _obs = new MutationObserver(() => {
         document.querySelectorAll('.evento-shop-card').forEach(card => {
             const nameEl = card.querySelector('.evento-shop-name');
-            if (!nameEl || !nameEl.textContent.includes('Coração do Vazio')) return;
+            if (!nameEl || !(nameEl.textContent.includes('Coração do Vazio') || nameEl.textContent.includes('Heart of the Void'))) return;
             const descEl = card.querySelector('.evento-shop-desc');
             if (descEl && !descEl.innerHTML.includes('Solo')) {
                 descEl.innerHTML = 'Sobrevive com 1 HP.<br><span style="color:#d05050; font-size:0.8rem;">⚠️ Apenas Solo e Modo História</span>';
@@ -5972,7 +5972,7 @@
         }
         for (const b of all) {
             const txt = (b.textContent || '').trim().toUpperCase();
-            if ((txt.includes('JOGAR TURNO') || txt === 'EXECUTAR' || txt.includes('EXECUTAR AÇÃO'))
+            if ((txt.includes('JOGAR TURNO') || txt.includes('PLAY TURN') || txt === 'EXECUTAR' || txt === 'EXECUTE' || txt.includes('EXECUTAR AÇÃO') || txt.includes('EXECUTE ACTION'))
                 && !b.id.startsWith('curupiraV62')) return b;
         }
         return null;
@@ -6476,7 +6476,7 @@
         }
         for (const b of all) {
             const txt = (b.textContent || '').trim().toUpperCase();
-            if ((txt.includes('JOGAR TURNO') || txt === 'EXECUTAR' || txt.includes('EXECUTAR AÇÃO'))
+            if ((txt.includes('JOGAR TURNO') || txt.includes('PLAY TURN') || txt === 'EXECUTAR' || txt === 'EXECUTE' || txt.includes('EXECUTAR AÇÃO') || txt.includes('EXECUTE ACTION'))
                 && !b.id.startsWith('curupiraV63')) return b;
         }
         return null;
@@ -7179,7 +7179,7 @@
         }
         for (const b of all) {
             const txt = (b.textContent || '').trim().toUpperCase();
-            if ((txt.includes('JOGAR TURNO') || txt === 'EXECUTAR' || txt.includes('EXECUTAR AÇÃO'))
+            if ((txt.includes('JOGAR TURNO') || txt.includes('PLAY TURN') || txt === 'EXECUTAR' || txt === 'EXECUTE' || txt.includes('EXECUTAR AÇÃO') || txt.includes('EXECUTE ACTION'))
                 && !b.id.startsWith('curupiraV68')) return b;
         }
         return null;

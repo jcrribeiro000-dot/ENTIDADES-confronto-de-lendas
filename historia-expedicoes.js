@@ -5660,7 +5660,7 @@
             if (card) {
                 const numEl = card.querySelector('.evento-fase-num');
                 if (numEl) {
-                    const mF = numEl.textContent.trim().match(/FASE\s+(\d+)/);
+                    const mF = numEl.textContent.trim().match(/(?:FASE|STAGE)\s+(\d+)/);
                     if (mF) faseId = mF[1];
                 }
             }
@@ -5689,7 +5689,7 @@
             if (card.querySelector('.exp-event-btn')) return;
             const numEl = card.querySelector('.evento-fase-num');
             if (!numEl) return;
-            const m = numEl.textContent.trim().match(/FASE\s+(\d+)/);
+            const m = numEl.textContent.trim().match(/(?:FASE|STAGE)\s+(\d+)/);
             if (!m) return;
             const faseId = m[1];
             if (!prog.fasesConcluidas.includes(faseId)) return;
@@ -5792,7 +5792,7 @@ window.EXPEDITION_AUDIO_ASSETS = {
         
         // Define qual música deve tocar
         let novoSrc = MUSIC_ASSETS.menu; // Fallback padrão para menus
-        if (titleTxt.includes('ALDEIA')) {
+        if (titleTxt.includes('ALDEIA') || titleTxt.includes('VILLAGE')) {
             novoSrc = MUSIC_ASSETS.aldeia;
         }
 
@@ -5833,7 +5833,7 @@ window.EXPEDITION_AUDIO_ASSETS = {
         const txt = (btn.textContent || '').toUpperCase();
         const onclickAttr = btn.getAttribute('onclick') || '';
         
-        const voltaPraAldeia = txt.includes('ALDEIA') 
+        const voltaPraAldeia = txt.includes('ALDEIA') || txt.includes('VILLAGE') 
                             || onclickAttr.includes('renderAldeiaScreen')
                             || onclickAttr.includes('returnFromStoryVictory')
                             || onclickAttr.includes('eventoVoltarAldeia');
@@ -5888,7 +5888,7 @@ window.EXPEDITION_AUDIO_ASSETS = {
         const titleEl = screen.querySelector('.story-title');
         if (!titleEl) return false;
         const txt = titleEl.textContent.toUpperCase();
-        return txt.includes('ALDEIA') || txt.includes('CONFIGURAÇÕES');
+        return txt.includes('ALDEIA') || txt.includes('VILLAGE') || txt.includes('CONFIGURAÇÕES') || txt.includes('SETTINGS');
     }
 
     function estaEmJogo() {
@@ -6009,11 +6009,11 @@ window.EXPEDITION_AUDIO_ASSETS = {
 
         // 2. Título específico da Aldeia
         const t1 = s.querySelector('.story-ald-title');
-        if (t1 && t1.textContent.trim().toUpperCase() === 'ALDEIA') return true;
+        if (t1 && ['ALDEIA','VILLAGE'].includes(t1.textContent.trim().toUpperCase())) return true;
 
         // 3. Fallback: story-title com conteúdo "ALDEIA"
         const t2 = s.querySelector('.story-title');
-        if (t2 && t2.textContent.trim().toUpperCase() === 'ALDEIA') return true;
+        if (t2 && ['ALDEIA','VILLAGE'].includes(t2.textContent.trim().toUpperCase())) return true;
 
         return false;
     }

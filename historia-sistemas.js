@@ -2315,7 +2315,7 @@
                 const nameEl = card.querySelector('.story-ald-loc-name');
                 if (!nameEl) return;
                 const nome = nameEl.textContent.trim().toUpperCase();
-                if (nome === 'CURANDEIRO' || nome === 'MERCADOR' || nome === 'REGATÃO') {
+                if (nome === 'CURANDEIRO' || nome === 'HEALER' || nome === 'MERCADOR' || nome === 'REGATÃO') {
                     nameEl.textContent = 'ESCAMBO';
                     const descEl = card.querySelector('.story-ald-loc-desc');
                     if (descEl) descEl.textContent = 'Venda seus materiais';
@@ -9448,7 +9448,7 @@ console.log('✅ [V22.0-P2] Lógica de falas carregada.');
         const titleTxt = titleEl ? titleEl.textContent.trim().toUpperCase() : '';
 
         // Se está em Atos, força re-render
-        if (titleTxt === 'ATOS' || titleTxt === '🗺️ ATOS') {
+        if (titleTxt === 'ATOS' || titleTxt === '🗺️ ATOS' || titleTxt === 'ACTS' || titleTxt === '🗺️ ACTS') {
             if (typeof renderAtosScreen === 'function') {
                 console.log('[V35.0] Forçando re-render de Atos...');
                 renderAtosScreen();
@@ -9456,7 +9456,7 @@ console.log('✅ [V22.0-P2] Lógica de falas carregada.');
         }
 
         // Se está no Evento, força re-render
-        if (titleTxt.includes('SEMANA DAS SOMBRAS') || titleTxt.includes('A SEMANA DAS SOMBRAS')) {
+        if (titleTxt.includes('SEMANA DAS SOMBRAS') || titleTxt.includes('A SEMANA DAS SOMBRAS') || titleTxt.includes('WEEK OF SHADOWS')) {
             const renderSemanal = window.renderSeteSeladosScreen || renderEventoSemanalScreen;
             if (typeof renderSemanal === 'function') {
                 console.log('[V35.0] Forçando re-render do Evento...');
@@ -9513,7 +9513,7 @@ console.log('✅ [V22.0-P2] Lógica de falas carregada.');
         if (!titleEl) return;
         const titleTxt = titleEl.textContent.toUpperCase();
         const isEvento = titleTxt.includes('SEMANA DAS SOMBRAS')
-                      || titleTxt.includes('A SEMANA DAS SOMBRAS');
+                      || titleTxt.includes('A SEMANA DAS SOMBRAS') || titleTxt.includes('WEEK OF SHADOWS');
 
         if (!isEvento) return;
 
@@ -15852,7 +15852,7 @@ console.log('✅ [V22.0-P2] Lógica de falas carregada.');
         if (!screen || !screen.classList.contains('active')) return;
 
         const titleEl = screen.querySelector('.story-title');
-        if (!titleEl || !titleEl.textContent.includes('SEMANA DAS SOMBRAS')) return;
+        if (!titleEl || !(titleEl.textContent.includes('SEMANA DAS SOMBRAS') || titleEl.textContent.includes('WEEK OF SHADOWS'))) return;
 
         const header = screen.querySelector('.story-header');
         if (header && !document.getElementById('btnLojaEvento')) {

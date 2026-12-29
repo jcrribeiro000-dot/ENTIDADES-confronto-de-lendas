@@ -1464,11 +1464,12 @@ function switchTitleTab(category) {
     
     const buttons = document.querySelectorAll('.title-tab-btn');
     for (let btn of buttons) {
-        if (btn.textContent.includes(category.toUpperCase()) || 
-            (category === 'basic' && btn.textContent.includes('BÁSICOS')) ||
-            (category === 'elemental' && btn.textContent.includes('ELEMENTAIS')) ||
-            (category === 'class' && btn.textContent.includes('CLASSE')) ||
-            (category === 'unique' && btn.textContent.includes('ÚNICOS'))) {
+        if (btn.dataset.tab === category ||
+            btn.textContent.includes(category.toUpperCase()) ||
+            (category === 'basic' && (btn.textContent.includes('BÁSICOS') || btn.textContent.includes('BASIC'))) ||
+            (category === 'elemental' && (btn.textContent.includes('ELEMENTAIS') || btn.textContent.includes('ELEMENTAL'))) ||
+            (category === 'class' && (btn.textContent.includes('CLASSE') || btn.textContent.includes('CLASS'))) ||
+            (category === 'unique' && (btn.textContent.includes('ÚNICOS') || btn.textContent.includes('UNIQUE')))) {
             btn.classList.add('title-tab-active');
             break;
         }
@@ -5325,7 +5326,7 @@ document.addEventListener("DOMContentLoaded", function() {
     document.addEventListener('DOMContentLoaded', () => {
         const btns = document.querySelectorAll('.title-btn');
         btns.forEach(btn => {
-            if (btn.innerHTML.includes('TÍTULOS')) {
+            if (btn.id === 'btnTitulosLegado' || btn.innerHTML.includes('TÍTULOS') || btn.innerHTML.includes('TITLES') || (btn.getAttribute('onclick') || '').includes('showTitlesPanel')) {
                 btn.style.display = 'none';
             }
         });

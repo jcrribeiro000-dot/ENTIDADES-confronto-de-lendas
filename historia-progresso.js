@@ -1559,7 +1559,7 @@ console.log('✅ historia.js V8.2 — MEGA BLOCO carregado (Ritual + Bestiário 
                 }
             }
             // ---- ATOS ----
-            else if (nome.includes('ATOS')) {
+            else if (nome.includes('ATOS') || nome.includes('ACTS')) {
                 ev.preventDefault();
                 ev.stopPropagation();
                 if (typeof window.renderAtosScreen === 'function') {
@@ -1568,7 +1568,7 @@ console.log('✅ historia.js V8.2 — MEGA BLOCO carregado (Ritual + Bestiário 
                 }
             }
             // ---- CURANDEIRO / LOJA ----
-            else if (nome.includes('CURANDEIRO') || nome.includes('LOJA')) {
+            else if (nome.includes('CURANDEIRO') || nome.includes('HEALER') || nome.includes('LOJA') || nome.includes('TRADE')) {
                 ev.preventDefault();
                 ev.stopPropagation();
                 if (typeof window.renderLojaScreen === 'function') {
@@ -2117,7 +2117,7 @@ getEnemySkillGrid = getEnemySkillGridPrecise;
     if (ss && ss.classList.contains('active')) {
         // Só re-renderiza se estamos no bestiário (heurística)
         const title = ss.querySelector('.story-title');
-        if (title && title.textContent.includes('BESTIÁRIO')) {
+        if (title && (title.textContent.includes('BESTIÁRIO') || title.textContent.includes('BESTIARY'))) {
             if (typeof renderBestiaryScreen === 'function') renderBestiaryScreen();
         }
     }
@@ -3380,7 +3380,7 @@ console.log('✅ historia.js V8.3 — TESOURARIA completa carregada.');
         const cards = ss.querySelectorAll('.story-ald-location');
         cards.forEach(card => {
             const name = card.querySelector('.story-ald-loc-name');
-            if (name && name.textContent.trim().toUpperCase().includes('TESOURARIA')) {
+            if (name && /TESOURARIA|TREASURY/.test(name.textContent.trim().toUpperCase())) {
                 card.classList.remove('locked');
                 const lockedEl = card.querySelector('.story-ald-loc-locked');
                 if (lockedEl) lockedEl.remove();

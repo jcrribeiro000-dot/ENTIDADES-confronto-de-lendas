@@ -4205,7 +4205,7 @@
                     btn.disabled = false;
                     
                     // Muda o texto se estiver "CONCLUÍDO" para permitir rejogar
-                    if (btn.textContent.includes('CONCLUÍDO')) {
+                    if (btn.textContent.includes('CONCLUÍDO') || btn.textContent.includes('COMPLETED')) {
                         btn.innerHTML = '🔄 REJOGAR';
                     } else {
                         btn.innerHTML = '▶ ENTRAR';
@@ -4324,7 +4324,7 @@
 
         // Se a tela já estiver aberta, força a re-renderização
         const screen = document.getElementById('storyScreen');
-        if (screen && screen.classList.contains('active') && screen.innerHTML.includes('SEMANA DAS SOMBRAS')) {
+        if (screen && screen.classList.contains('active') && (screen.innerHTML.includes('SEMANA DAS SOMBRAS') || screen.innerHTML.includes('WEEK OF SHADOWS'))) {
             setTimeout(() => {
                 const renderSemanal = window.renderSeteSeladosScreen || window.renderEventoSemanalScreen;
                 if (typeof renderSemanal === 'function') renderSemanal();
@@ -4347,7 +4347,7 @@
         // Só age se a tela da semana estiver aberta
         const screen = document.getElementById('storyScreen');
         if (!screen || !screen.classList.contains('active')) return;
-        if (!screen.innerHTML.includes('SEMANA DAS SOMBRAS')) return;
+        if (!(screen.innerHTML.includes('SEMANA DAS SOMBRAS') || screen.innerHTML.includes('WEEK OF SHADOWS'))) return;
 
         // Procura o card do dia atual
         const cardHoje = document.querySelector('.evento-card.hoje');
@@ -6242,7 +6242,7 @@
             // 1. Limpa o lixo do V13.1 e V13.5 que ficaram na tela
             document.querySelectorAll('.bestiary-evento-header').forEach(el => el.remove());
             document.querySelectorAll('.bestiary-card').forEach(el => {
-                if (el.innerHTML.includes('Ato ? · Boss') || el.innerHTML.includes('Ato ? Boss')) {
+                if (el.innerHTML.includes('Ato ? · Boss') || el.innerHTML.includes('Ato ? Boss') || el.innerHTML.includes('Act ? · Boss') || el.innerHTML.includes('Act ? Boss')) {
                     el.remove();
                 }
             });
@@ -6424,7 +6424,7 @@
             // Limpa sujeiras de patches antigos
             document.querySelectorAll('.bestiary-evento-header').forEach(el => el.remove());
             document.querySelectorAll('.bestiary-card').forEach(el => {
-                if (el.innerHTML.includes('Ato ? · Boss') || el.innerHTML.includes('Ato ? Boss')) {
+                if (el.innerHTML.includes('Ato ? · Boss') || el.innerHTML.includes('Ato ? Boss') || el.innerHTML.includes('Act ? · Boss') || el.innerHTML.includes('Act ? Boss')) {
                     el.remove();
                 }
             });

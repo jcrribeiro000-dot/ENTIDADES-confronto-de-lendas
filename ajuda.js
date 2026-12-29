@@ -844,6 +844,869 @@
         }
     };
 
+    const HELP_DATA_EN = {
+        basico: {
+            label: '📖 Basics',
+            icon: '📖',
+            topics: [
+                { id: 'o_que_e', titulo: 'What is Clash of Legends?',
+                  html: `It is a turn-based strategy game where you control heroes from Indigenous mythologies on a journey to restore the balance of nature. Each hero has a role (Warrior, Mage or Archer), an element (Fire, Water, Earth or Air) and unique abilities.
+                        <br><br>
+                        Your main mission is to defeat <b>Anhangá</b>, the Lord of the Abyss, who corrupted the guardian entities of the acts — from Saci to the final confrontation.` },
+
+                { id: 'modos', titulo: 'Game modes',
+                  html: `<b>🗺️ Story Mode:</b> The main journey. 13 acts, 64 stages and the boss of each act. The source of gold, XP and materials. Unlocks heroes, weapons and amulets.
+                        <br><br>
+                        <b>🌑 Weekly Event (Seven Seals):</b> 7 unique bosses, 1 for each day of the week. Final boss (Nightmare) 1× a month. Drops exclusive weapons and fragments.
+                        <br><br>
+                        <b>🌎 Seven Nations:</b> 7 ancestral pantheons (1 for each day of the week). 21 gods in total. A system of 3 progressive stages. Drops exclusive Nations equipment.
+                        <br><br>
+                        <b>⛺ Expeditions:</b> Send heroes to farm materials in the background while you play on other screens.` },
+
+                { id: 'moedas', titulo: 'Currencies and Resources',
+                  html: `<b>💰 Gold:</b> The main currency. Earned in stages, by selling materials at the Trade, and as expedition rewards. Used to forge weapons, level up and pay event entry fees.
+                        <br><br>
+                        <b>⭐ XP:</b> Experience. Earned from the same sources. Used to raise heroes' levels (1→10) and in the Ascension from level 10→11.
+                        <br><br>
+                        <b>🌑 Dark Essence:</b> Currency of the <b>Weekly Event</b>. Drops from the Seals bosses and from the Nightmare. Used in the Shadow Shop and to upgrade Seals equipment.
+                        <br><br>
+                        <b>🌎 Ancestral Essence:</b> Currency of the <b>Seven Nations</b>. Drops from the gods and from the Nations Nightmare. Used in the Nations Shop and to upgrade Nations equipment.
+                        <br><br>
+                        <b>⭐ Stars:</b> Earned per stage (3 max). Not a currency — it is permanent progress. Unlocks heroes and expedition slots.
+                        <br><br>
+                        <b>🌎 Fragments:</b> 7 Seals + 7 Nations = 14 fragments. Each set unlocks a hero (Rudá and Abya).` },
+
+                { id: 'progressao', titulo: 'How to progress in the game',
+                  html: `Suggested progression:
+                        <br><br>
+                        <b>1.</b> Complete Act 1 on Normal (stages 1-1 to 1-BOSS)
+                        <br>
+                        <b>2.</b> Use your gold to forge your first weapon (Whirlwind Tacape, ~80 gold)
+                        <br>
+                        <b>3.</b> Raise your hero to level 2-3 in the Ritual
+                        <br>
+                        <b>4.</b> Complete 5-10 stages to earn 20-30 stars → unlocks Kanarott and Juruá
+                        <br>
+                        <b>5.</b> Gather materials to forge Act 2 weapons (from chapter 2 on)
+                        <br>
+                        <b>6.</b> Start Expeditions as soon as you have enough material to send heroes
+                        <br>
+                        <b>7.</b> Master enemies (Info 3) to double drops
+                        <br>
+                        <b>8.</b> Face the weekly events once you have gold and heroes at level 5+` }
+            ]
+        },
+
+        combate: {
+            label: '⚔️ Combat',
+            icon: '⚔️',
+            topics: [
+                { id: 'movimento', titulo: 'Movement and range',
+                  html: `Your hero moves <b>orthogonally</b> (up/down/left/right) and you click tiles to trace a path. The number of tiles in the path determines the attack.
+                        <br><br>
+                        <b>Warrior:</b> Must get <b>adjacent</b> to the enemy to attack. No range.
+                        <br>
+                        <b>Mage:</b> Range of <b>3 to 4 tiles</b>. Must cross at least 3-4 tiles in the path to attack.
+                        <br>
+                        <b>Archer:</b> Range of <b>3 tiles</b>. Must cross at least 3 tiles in the path.
+                        <br><br>
+                        The <b>preview bar</b> above the board shows the estimated damage as you trace the path.` },
+
+                { id: 'formas', titulo: 'Shapes',
+                  html: `By tracing exactly <b>4 tiles</b>, the game detects a geometric shape that grants a bonus:
+                        <br><br>
+                        <b>🟦 LINE</b> (4 in a straight line): +2 ATK and heals 1 HP
+                        <br>
+                        <b>🟪 L</b> (L shape): heals 2 HP
+                        <br>
+                        <b>🟨 ZIGZAG</b> (zigzag): +3 ATK
+                        <br>
+                        <b>🟪 SQUARE</b> (2×2): recharges Sacred Ground (skill)
+                        <br><br>
+                        Shapes <b>stack with your base ATK</b> — you don't have to sacrifice damage to heal or recharge, you get both.` },
+
+                { id: 'bravely', titulo: '⚡ Ancestral Power',
+                  html: `If you cross <b>9+ tiles</b> in your path (or the configured number), the hero unleashes their <b>Ancestral Power</b>:
+                        <br><br>
+                        • An epic animation is shown
+                        <br>
+                        • Damage is multiplied and the area of effect expands (varies by hero)
+                        <br>
+                        • Every affected tile is <b>converted</b> to the hero's element
+                        <br><br>
+                        <b>Tip:</b> in Settings you can enable "Skip Ancestral Power animations" to speed up combat.
+                        <br><br>
+                        Each hero has a unique Ancestral Power — some push, others heal, others deal area damage. Check the mini-grid in the hero's "?" panel.` },
+
+                { id: 'solo_sagrado', titulo: 'Sacred Ground',
+                  html: `Each hero has a <b>Sacred Ground</b> ability that can be used <b>once per stage</b>.
+                        <br><br>
+                        <b>How it works:</b>
+                        <br>
+                        1. Click the ✨ SACRED GROUND button
+                        <br>
+                        2. Click a tile on the board
+                        <br>
+                        3. An elemental pulse cleanses the area around it
+                        <br><br>
+                        <b>Main uses:</b>
+                        <br>
+                        • <b>Purify corruption</b> (black tiles with ⛧ — left by corrupted enemies)
+                        <br>
+                        • Convert tiles to your element (damage bonus afterwards)
+                        <br><br>
+                        <b>How to recharge:</b> form a SQUARE in your path.` },
+
+                { id: 'corrupcao', titulo: 'Board Corruption',
+                  html: `When a <b>boss</b> drops to <b>50% HP</b>, it becomes enraged and <b>corrupts 12 tiles</b> at random on the board.
+                        <br><br>
+                        Corrupted tiles:
+                        <br>
+                        • Turn <b>black with ⛧</b>
+                        <br>
+                        • Cannot be crossed
+                        <br>
+                        • Can be cleansed for free with a click (purification is mandatory and pauses the turn)
+                        <br>
+                        • <b>Sacred Ground</b> also cleanses a tile, but save it for another moment
+                        <br><br>
+                        <b>No way out?</b> If the hero is surrounded (no north, south, east or west), a <b>red circle pulses around the boss</b>. Click it to <b>push the boss 1 tile</b> in the opposite direction and open a path.
+                        <br><br>
+                        <b>Tip:</b> if you are cornered, the free purification only frees the corrupted tiles beside you — the ones that actually open the way out.` },
+
+                { id: 'elementos', titulo: 'Elements and weakness',
+                  html: `Every enemy, hero and weapon has one of the 4 elements. The weakness cycle is:
+                        <br><br>
+                        <b>🔥 FIRE</b> beats ⛰️ EARTH
+                        <br>
+                        <b>⛰️ EARTH</b> beats 🌪️ AIR
+                        <br>
+                        <b>🌪️ AIR</b> beats 💧 WATER
+                        <br>
+                        <b>💧 WATER</b> beats 🔥 FIRE
+                        <br><br>
+                        <b>In combat:</b>
+                        <br>
+                        • <b>+1 damage</b> if the weapon matches your element
+                        <br>
+                        • <b>+30% final damage</b> if the enemy is weak against your element
+                        <br>
+                        • <b>-1 damage</b> if your weapon is strong against you
+                        <br>
+                        • <b>-30% final damage</b> if the enemy is strong against you (it works both ways: it also hits you for +30%)
+                        <br>
+                        • <b>-1 damage</b> if the tile you stand on is strong against you
+                        <br><br>
+                        A hero of <b>your element</b> gains <b>+1 ATK</b>. Anhangá is darkness: no advantage and no disadvantage. Bonuses <b>stack</b> with shapes and Ancestral Power.` },
+
+                { id: 'passivas', titulo: 'Hero passives',
+                  html: `Some heroes have a <b>permanent passive</b> that works whenever they are alive (no need to activate it):
+                        <br><br>
+                        <b>Mãe da Mata:</b> +1 to every heal she applies
+                        <br>
+                        <b>Mãe-do-Ouro:</b> if her Ancestral Power path has fewer than 4 tiles, it becomes a 3×3 blast on the boss
+                        <br>
+                        <b>Matinta Pereira:</b> while alive and adjacent to the boss, the boss deals -1 damage
+                        <br>
+                        <b>Tupinambá:</b> reduces all damage taken by 1
+                        <br>
+                        <b>Negrinho do Pastoreio:</b> 50% chance to revive with 1 HP (1× per battle)
+                        <br>
+                        <b>Curupira:</b> 150% damage to adjacent enemies
+                        <br>
+                        <b>Kianumanka-Manã:</b> 150% damage if the enemy is on a FIRE tile
+                        <br>
+                        <b>Rudá:</b> recovers 1 HP when ending his turn on an AIR tile
+                        <br>
+                        <b>Abya:</b> survives with 1 HP (30% chance, 1× per battle)` },
+
+                { id: 'lideranca', titulo: 'Leadership',
+                  html: `You choose <b>1 leader</b> in the OCA. The leader grants a <b>global passive buff</b> that always works (they don't need to be on the team):
+                        <br><br>
+                        <b>Examples:</b>
+                        <br>
+                        • <b>Tupã:</b> +1 max HP to everyone
+                        <br>
+                        • <b>Eru:</b> +1 ATK to everyone
+                        <br>
+                        • <b>Pajé Anhanguera:</b> +2 ATK to mages
+                        <br>
+                        • <b>Matinta Pereira:</b> +2 ATK to archers
+                        <br>
+                        • <b>Abya:</b> +5 HP and +5 ATK for Earth heroes
+                        <br>
+                        • <b>Sume:</b> +8% XP in every battle
+                        <br>
+                        • <b>Mãe-do-Ouro:</b> +10% gold in every battle
+                        <br><br>
+                        <b>Does not affect PvP or Coop.</b> The leader's bust is highlighted in the OCA.` }
+            ]
+        },
+
+        itens: {
+            label: '🎒 Items',
+            icon: '🎒',
+            topics: [
+                { id: 'armas', titulo: 'Weapons',
+                  html: `Each hero uses <b>1 type</b> of weapon according to their role:
+                        <br><br>
+                        <b>🪓 Tacape</b> (Warriors)
+                        <br>
+                        <b>🏹 Arrow</b> (Archers)
+                        <br>
+                        <b>🪄 Staff</b> (Mages)
+                        <br><br>
+                        Each weapon has:
+                        <br>
+                        • <b>Bonus ATK</b> (adds directly to damage)
+                        <br>
+                        • <b>Element</b> (grants +1 damage if the starting tile has the same element)
+                        <br>
+                        • <b>Tier</b> (Simple / Improved / Ancestral)
+                        <br><br>
+                        Weapons drop from bosses or are forged at the Treasury. A hero can equip only 1 weapon at a time, and it must be of a compatible type.` },
+
+                { id: 'amuletos', titulo: 'Amulets',
+                  html: `Amulets can be <b>equipped by any hero</b> (no class restriction). Each one grants a unique effect:
+                        <br><br>
+                        • <b>+X ATK</b> (extra damage)
+                        <br>
+                        • <b>+X HP</b> (extra health)
+                        <br>
+                        • <b>Fixed element</b> (overrides the hero's element)
+                        <br>
+                        • <b>Healing per turn</b> (regenerates X HP each turn)
+                        <br>
+                        • <b>Special effects</b> (e.g. Heart of the Void — survives with 1 HP)
+                        <br><br>
+                        Each hero can equip 1 amulet at a time. All amulets drop from bosses or are forged at the Treasury.` },
+
+                { id: 'tiers', titulo: 'Equipment tiers',
+                  html: `All equipment (weapons and amulets) has 3 possible tiers:
+                        <br><br>
+                        <b>⚪ Simple</b> — tier 0 (standard)
+                        <br>
+                        <b>🟣 Improved</b> — +1 ATK / +1 HP / +1 to all bonuses
+                        <br>
+                        <b>🟪 Ancestral</b> — +2 ATK / +2 HP / +2 to all bonuses
+                        <br><br>
+                        <b>How to get them:</b>
+                        <br>
+                        • <b>When forging:</b> 90% Simple, 9% Improved, 1% Ancestral
+                        <br>
+                        • <b>When dropped:</b> drops are always Simple (RNG only applies to crafting)
+                        <br>
+                        • <b>When upgrading:</b> 100% guaranteed, but costs a lot of materials
+                        <br><br>
+                        <b>Visuals:</b> each tier has a different aura (silver / lilac / pulsing purple).` },
+
+                { id: 'upgrade', titulo: 'Equipment upgrade',
+                  html: `At the Treasury → Inventory, click <b>⬆️ UPGRADE</b> on an unequipped item:
+                        <br><br>
+                        <b>Simple → Improved:</b>
+                        <br>
+                        • Costs <b>10× the recipe</b> + <b>10× the gold</b>
+                        <br>
+                        • For event/nation items: <b>1000 Essences</b> (in the event's currency)
+                        <br><br>
+                        <b>Improved → Ancestral:</b>
+                        <br>
+                        • Costs <b>100× the recipe</b> + <b>100× the gold</b>
+                        <br>
+                        • For event/nation items: <b>10000 Essences</b> (in the event's currency)
+                        <br><br>
+                        <b>⚠️ Rule:</b> the item must be <b>unequipped</b> to upgrade it. Unequip it in the OCA first.
+                        <br><br>
+                        <b>Tip:</b> combine this with <b>Knowledge Info 3</b> (double drops) to speed up farming.` },
+
+                { id: 'desmanchar', titulo: 'Dismantling equipment',
+                  html: `You can <b>dismantle</b> any unequipped item to recover <b>50% of the materials</b> from your whole investment (including upgrades).
+                        <br><br>
+                        <b>Where:</b>
+                        <br>
+                        • Treasury → Inventory → 🔥 button
+                        <br>
+                        • In the hero panel (if equipped)
+                        <br><br>
+                        <b>Example:</b> if you upgraded a weapon to Ancestral (investing 111× the base recipe), dismantling returns ~55× the recipe.
+                        <br><br>
+                        <b>⚠️ Warning:</b> invested gold is <b>not refunded</b>. Only the materials.` },
+
+                { id: 'materiais', titulo: 'Materials',
+                  html: `Materials are used to <b>forge</b> and <b>upgrade</b> equipment. They come in 3 categories:
+                        <br><br>
+                        <b>⚪ Common:</b> 70-80% drop chance. E.g. Thorn, Alligator Hide. Sell price: 2 gold.
+                        <br>
+                        <b>🔵 Rare:</b> 10-40% drop chance. E.g. Rare Thorn, Legendary Claw. Sell price: 8 gold.
+                        <br>
+                        <b>🟣 Boss:</b> 100% drop from bosses. E.g. Saci's Cap, Mapinguari Fur. Sell price: 30 gold.
+                        <br><br>
+                        <b>How to get them:</b> purify enemies in the stages. Each enemy has its own drop table (see it in the Bestiary with Info 3).
+                        <br><br>
+                        <b>Where to sell:</b> Trade (formerly the Healer) in the Village.` },
+
+                { id: 'itens_especiais', titulo: 'Special items',
+                  html: `<b>🌑 Abyss Core:</b> drops in 13-4 on Hard or Nightmare. Used in the level 10→11 Ascension at the Ritual. Also available in the Shadow Shop (1500 Essences).
+                        <br><br>
+                        <b>🖤 Heart of the Void:</b> legendary amulet from the Shadow Shop (10000 Essences) OR a Nightmare drop. Survive with 1 HP (1× per battle, solo/story only). Durability: 100% → 90% → 80% ... with each use. Breaks at 0%.
+                        <br><br>
+                        <b>🌪️ Wind Seed:</b> consumable from the Shadow Shop (50 Essences). Rearranges the whole board without affecting corrupted tiles. Maximum 1 at a time.
+                        <br><br>
+                        <b>🌎 Fragments:</b> 7 from the Seals + 7 from the Nations. Each complete set unlocks a hero (Rudá / Abya).` }
+            ]
+        },
+
+        herois: {
+            label: '🦸 Heroes',
+            icon: '🦸',
+            topics: [
+                { id: 'classes', titulo: 'Hero classes',
+                  html: `<b>⚔️ Warrior:</b> High HP, melee attack (adjacent). Good as a tank.
+                        <br>
+                        <b>🔮 Mage:</b> Low HP, ranged attack (3-4 tiles). Good for area control.
+                        <br>
+                        <b>🏹 Archer:</b> Medium HP, ranged attack (3 tiles). Good for consistent damage.` },
+
+                { id: 'desbloqueio', titulo: 'How to unlock heroes',
+                  html: `There are 4 ways to unlock heroes:
+                        <br><br>
+                        <b>1. Base (always available):</b> Tupã, Sumé, Caipora
+                        <br><br>
+                        <b>2. By stars:</b> complete stages to gather stars. Kanarott (20⭐), Juruá (30⭐), Eru (60⭐), Teperesik (70⭐), Anduré (85⭐), Pajé Anhanguera (100⭐), Mãe da Mata (120⭐), Bicho Folharal (130⭐), Araci (140⭐), Tapyra-Yawara (170⭐)
+                        <br><br>
+                        <b>3. By clearing a difficulty:</b> Curupira (clear Normal), Kianumanka-Manã (clear Hard), Anhanga-Mirim (clear Nightmare)
+                        <br><br>
+                        <b>4. By fragments:</b> Rudá (7 Seals Fragments), Abya (7 Nations Fragments)
+                        <br><br>
+                        <b>Total: 26 playable heroes.</b>` },
+
+                { id: 'niveis', titulo: 'Levels 1-10',
+                  html: `Each hero has an individual level (1 to 10). Leveling up requires XP and gold, and is done at the <b>Ascension Ritual</b> in the Village.
+                        <br><br>
+                        <b>Bonus per level:</b>
+                        <br>
+                        • Level 2: +1 HP
+                        • Level 4: +1 ATK
+                        • Level 6: +1 ATK from Shapes
+                        • Level 8: +1 ATK to Ancestral Power
+                        • Level 10: +2 HP
+                        <br><br>
+                        Levels <b>3, 5, 7, 9</b> are "steps" (no direct bonus) but <b>cannot be skipped</b> — you need them to reach levels 4, 6, 8, 10.
+                        <br><br>
+                        <b>Maximum level: 11</b> (see the next topic).` },
+
+                { id: 'nivel11', titulo: 'Level 11 — Random Stat',
+                  html: `Reaching level 11 is a special <b>Ascension</b> system:
+                        <br><br>
+                        <b>Requirements:</b>
+                        <br>
+                        • Level 10
+                        <br>
+                        • 3000 XP + 1800 gold
+                        <br>
+                        • <b>1 Abyss Core</b>
+                        <br><br>
+                        <b>Reward:</b> a unique, permanent random stat. It can be:
+                        <br>
+                        • <b>Common (60%):</b> +1 ATK, +2 HP, +1 Shapes, -1 Range, +1 Element
+                        <br>
+                        • <b>Uncommon (30%):</b> +2 ATK, +4 HP, +2 Shapes
+                        <br>
+                        • <b>Rare (9%):</b> +3 ATK, +6 HP, +3 Shapes, -1 Ancestral Power, +1 Healing/turn
+                        <br>
+                        • <b>Jackpot (1%):</b> 2 random Uncommon stats
+                        <br><br>
+                        <b>Reroll:</b> if you don't like it, spend another Core to roll again. The previous stat is <b>replaced</b>.
+                        <br><br>
+                        <b>Special aura:</b> level 11 heroes have rotating electric arcs on the board.` }
+            ]
+        },
+
+        historia: {
+            label: '🗺️ Story',
+            icon: '🗺️',
+            topics: [
+                { id: 'estrutura', titulo: 'Story Mode structure',
+                  html: `There are <b>13 acts</b>, each with <b>5 stages</b> = <b>65 stages per difficulty</b>:
+                        <br><br>
+                        • 4 normal stages (common enemies)
+                        • 1 boss stage (the act's main boss)
+                        <br><br>
+                        Each stage can have <b>1 to 5 enemies in sequence</b>. You face them all, but damage persists between them (no healing between each one).
+                        <br><br>
+                        Completing the <b>boss stage</b> automatically unlocks the next act.` },
+
+                { id: 'dificuldades', titulo: 'Difficulties',
+                  html: `There are 3 independent difficulties:
+                        <br><br>
+                        <b>⚔️ Normal:</b> base values. Unlocked from the start.
+                        <br><br>
+                        <b>🔥 Hard:</b> HP ×1.5, ATK ×1.3, rewards ×1.5, +1 bonus star. Unlocks when you clear Normal.
+                        <br><br>
+                        <b>💀 Nightmare:</b> HP ×2.2, ATK ×1.6, rewards ×2.5, +2 bonus stars. Unlocks when you clear Hard.
+                        <br><br>
+                        <b>⚠️ Warning:</b> each difficulty has <b>independent progress</b> — completing Act 1 on Normal does <b>not</b> unlock Act 2 on Hard. You must replay everything on each difficulty.
+                        <br><br>
+                        <b>Switching difficulty:</b> button at the top of the Acts screen or the stages screen.` },
+
+                { id: 'estrelas', titulo: 'Star system',
+                  html: `Each stage awards up to <b>3 stars</b>. The rating is calculated based on:
+                        <br>
+                        • <b>Combat score:</b> total damage dealt, turns used, shapes made, ultimates used
+                        <br>
+                        • <b>Difficulty bonus:</b> Hard +1 star, Nightmare +2 stars
+                        <br><br>
+                        <b>How they work:</b>
+                        <br>
+                        • <b>Permanent progress:</b> the record stars for each stage are saved
+                        <br>
+                        • <b>Not a currency:</b> they cannot be "spent"
+                        <br>
+                        • <b>Add up for unlocks:</b> heroes by stars + expedition slots
+                        <br><br>
+                        <b>Maximum total:</b> 64 stages × 3 stars × 3 difficulties = <b>576 stars</b>.` },
+
+                { id: 'replay', titulo: 'Replaying stages',
+                  html: `You can <b>replay any completed stage</b> to:
+                        <br>
+                        • Earn <b>materials</b> from drops again
+                        <br>
+                        • Farm <b>XP and gold</b> (half if it is a replay)
+                        <br>
+                        • Try different heroes and builds
+                        <br>
+                        • Practice Ancestral Power
+                        <br><br>
+                        <b>⚠️ Replays do not award new stars.</b> Your record rating is kept — if you earned 2 stars, you need a higher score than before to reach 3.` }
+            ]
+        },
+
+        eventos: {
+            label: '🌎 Events',
+            icon: '🌎',
+            topics: [
+                { id: 'sete_selados', titulo: 'Weekly Event — Seven Seals',
+                  html: `<b>7 unique bosses</b>, one for each day of the week:
+                        <br>
+                        • <b>Monday:</b> Teju Jagua (7-Headed Lizard)
+                        <br>
+                        • <b>Tuesday:</b> Mbói Tu'ĩ (Parrot Serpent)
+                        <br>
+                        • <b>Wednesday:</b> Moñái (Winged Serpent)
+                        <br>
+                        • <b>Thursday:</b> Jasy Jaterê (Sun Goblin)
+                        <br>
+                        • <b>Friday:</b> Kurupí (Guardian of the Forest)
+                        <br>
+                        • <b>Saturday:</b> Ao Ao (Cannibal Sheep)
+                        <br>
+                        • <b>Sunday:</b> Luison (Lord of Death)
+                        <br><br>
+                        Each boss has <b>5 cumulative stages</b> (Stage 1 = 1 animal, Stage 2 = 2 animals, ... Stage 5 = 4 animals + boss).
+                        <br><br>
+                        <b>Progress:</b> resets <b>every Monday</b>. You have the whole week to complete the boss of the day.
+                        <br><br>
+                        <b>Drops (Stage 5 / Boss):</b>
+                        <br>
+                        • Exclusive weapons (5-20% depending on difficulty)
+                        <br>
+                        • Fragments (5-20%)
+                        <br>
+                        • Dark Essences (always) + Gold + XP` },
+
+                { id: 'pesadelo_selados', titulo: 'Nightmare — Seven Seals',
+                  html: `<b>1× a month</b>, on a random day (determined by the date).
+                        <br><br>
+                        It is the <b>fusion of the 7 bosses</b> — you face them all in sequence, in a single battle. Total HP, absurd ATK.
+                        <br><br>
+                        <b>Rewards:</b>
+                        <br>
+                        • 50-80 Dark Essences
+                        <br>
+                        • 35% chance of a weapon (from any nation)
+                        <br>
+                        • 20% chance of a fragment
+                        <br>
+                        • 25% chance of an amulet
+                        <br>
+                        • <b>Heart of the Void</b> (same chance as a fragment)
+                        <br><br>
+                        <b>⚠️ Does not drop the Abyss Core.</b>` },
+
+                { id: 'sete_nacoes', titulo: 'Seven Nations',
+                  html: `<b>7 nations</b>, one per day:
+                        <br>
+                        • <b>Monday:</b> Taínos (Yúcahu, Atabey, Juracán)
+                        <br>
+                        • <b>Tuesday:</b> Astecas (Quetzalcóatl, Tezcatlipoca, Huitzilopochtli)
+                        <br>
+                        • <b>Wednesday:</b> Maias (Kukulkán, Chaac, Ixchel)
+                        <br>
+                        • <b>Thursday:</b> Incas (Illapa, Mama Quilla, Supay)
+                        <br>
+                        • <b>Friday:</b> Mapuches (Antü, Pillán, Wekufe)
+                        <br>
+                        • <b>Saturday:</b> Chibchas (Bochica, Bachué, Chibchacum)
+                        <br>
+                        • <b>Sunday:</b> Navajos (Ma'ii, Na'ashjé'íí, Hashch'é'íí)
+                        <br><br>
+                        Each nation has <b>3 gods</b> across <b>3 cumulative stages</b>:
+                        <br>
+                        • Stage 1: god 1 only
+                        <br>
+                        • Stage 2: god 1 + god 2
+                        <br>
+                        • Stage 3: god 1 + god 2 + god 3
+                        <br><br>
+                        <b>Entry cost:</b>
+                        <br>
+                        • Normal: 500 gold
+                        <br>
+                        • Hard: 1000 gold
+                        <br>
+                        • Nightmare: 1500 gold
+                        <br><br>
+                        <b>Rarity restriction by day:</b>
+                        <br>
+                        • Monday: up to 1⭐
+                        <br>
+                        • Tuesday: up to 2⭐
+                        <br>
+                        • Wednesday: up to 3⭐
+                        <br>
+                        • Thursday: up to 4⭐
+                        <br>
+                        • Friday: up to 5⭐
+                        <br>
+                        • Sat/Sun: no restriction
+                        <br><br>
+                        <b>Drops (Stage 3):</b>
+                        <br>
+                        • Ancestral Essences (always, scaled by stage)
+                        <br>
+                        • 5-20% weapon
+                        <br>
+                        • 5-20% fragment
+                        <br>
+                        • 5-20% amulet` },
+
+                { id: 'pesadelo_nacoes', titulo: 'Nightmare — Seven Nations',
+                  html: `<b>1× a month</b>, on a random day. You face <b>7 final gods</b> in sequence:
+                        <br>
+                        Juracán · Huitzilopochtli · Ixchel · Supay · Pillán · Chibchacum · Hashch'é'íí
+                        <br><br>
+                        <b>Cost:</b> 1000 / 2000 / 3000 gold (Normal / Hard / Nightmare)
+                        <br><br>
+                        <b>Rewards:</b>
+                        <br>
+                        • 50-80 Ancestral Essences
+                        <br>
+                        • 35% chance of a weapon (any nation)
+                        <br>
+                        • 20% chance of a fragment
+                        <br>
+                        • 25% chance of an amulet` },
+
+                { id: 'chaves', titulo: 'Keys (Seven Seals)',
+                  html: `The key system is used ONLY in the <b>Seven Seals Event</b>:
+                        <br>
+                        • You receive <b>10 keys per week</b> (resets on Monday)
+                        <br>
+                        • Maximum stored: <b>30 keys</b>
+                        <br>
+                        • Each boss stage costs <b>1 key</b>
+                        <br>
+                        • Animal stages <b>do not spend keys</b>
+                        <br><br>
+                        <b>How to get more:</b>
+                        <br>
+                        • Wait for next Monday (reset)
+                        <br>
+                        • Buy them in the Shadow Shop (100 Dark Essences each)
+                        <br><br>
+                        <b>⚠️ The Nations do NOT use keys.</b> There, the cost is gold.` }
+            ]
+        },
+
+        progressao: {
+            label: '🏆 Progression',
+            icon: '🏆',
+            topics: [
+                { id: 'expedicoes', titulo: 'Expeditions',
+                  html: `Send heroes to <b>farm materials in the background</b>.
+                        <br><br>
+                        <b>Slots:</b>
+                        <br>
+                        • 3 starting slots
+                        <br>
+                        • +1 slot for every 100 total stars
+                        <br>
+                        • Maximum: 5 slots
+                        <br><br>
+                        <b>How it works:</b>
+                        <br>
+                        1. Click ⛺ on the hero card (in the OCA)
+                        <br>
+                        2. Choose the stage (must be completed)
+                        <br>
+                        3. Choose the difficulty
+                        <br>
+                        4. Pay the gold cost
+                        <br>
+                        5. Wait for the timer
+                        <br>
+                        6. Come back to collect
+                        <br><br>
+                        <b>Duration:</b>
+                        <br>
+                        • Normal: 30 min
+                        <br>
+                        • Hard: 1h
+                        <br>
+                        • Nightmare: 2h
+                        <br><br>
+                        <b>Success chance:</b> calculated from the hero's power vs. the stage difficulty. Min. 15% (30% on boss 13-4).
+                        <br><br>
+                        <b>Reward (success):</b> 50% of the stage XP/gold + normal drops
+                        <br>
+                        <b>Reward (failure):</b> 15% of the XP (consolation)` },
+
+                { id: 'conhecimento', titulo: 'Enemy Knowledge',
+                  html: `Each enemy has 3 knowledge levels:
+                        <br><br>
+                        <b>📖 Info 1 (100%):</b> unlocks when you purify the enemy for the 1st time. Shows name, HP, ATK, element and lore.
+                        <br><br>
+                        <b>📖 Info 2 (15% per victory):</b> shows the enemy's skills + an 8×8 mini-grid with the tile pattern of each attack.
+                        <br><br>
+                        <b>🧠 Info 3 (5% per victory) — MASTERED:</b> shows the drops and drop chances.
+                        <br><br>
+                        <b>Mastery bonus:</b>
+                        <br>
+                        • Dropped materials ×2 (chance stays the same)
+                        <br>
+                        • Ancestral/Dark Essences ×2
+                        <br>
+                        • +10% XP and gold (if the stage BOSS is mastered)
+                        <br><br>
+                        <b>⚠️ Info 2 only rolls if you already have Info 1. Info 3 only rolls if you already have Info 2.</b>` },
+
+                { id: 'bestiario', titulo: 'Bestiary',
+                  html: `The <b>Bestiary</b> is an encyclopedia of every enemy you have already purified.
+                        <br><br>
+                        <b>Access:</b> Village → 📖 Bestiary card
+                        <br><br>
+                        <b>What it shows:</b>
+                        <br>
+                        • Silhouette until the 1st purification (Lv 0)
+                        <br>
+                        • Name, HP, ATK, element, lore (Lv 1)
+                        <br>
+                        • Skills + mini-grid (Lv 2)
+                        <br>
+                        • Drops + chances (Lv 3)
+                        <br><br>
+                        <b>Filters:</b>
+                        <br>
+                        • By Act (1 to 13)
+                        <br>
+                        • By type (animal, mini-boss, boss, specter, final boss)
+                        <br><br>
+                        <b>Visual bonus:</b> when an enemy is mastered, it gains a golden <b>🧠 MASTERED</b> badge.` },
+
+                { id: 'missoes_diarias', titulo: '📆 Daily missions and calendar',
+                  html: `Every day there is <b>one daily mission</b> with a single objective achievable from the start: purify enemies or a boss, complete stages, collect materials, make 4-tile shapes, use Ancestral Power or Sacred Ground, among others. The mission is the same for everyone that day and changes the next day.
+                        <br><br>
+                        When you complete it, <b>click the mission card itself</b> to claim the reward. Completed missions from previous days can also be claimed by clicking the corresponding day on the calendar. The calendar button shows how many rewards are waiting.
+                        <br><br>
+                        Completing the days of the month grants calendar rewards and can unlock the period's <b>themed aura</b> through the normal event flow.` },
+
+                { id: 'conquistas', titulo: '🏆 Achievements and titles',
+                  html: `There are <b>77 achievements</b> in 9 categories: Journey, Heroes, Collection, Combat, Seven Seals, Seven Nations, Social, Regional Raids and Secret.
+                        <br><br>
+                        An unlocked achievement does not credit itself: when it is pending, click <b>🎁 CLAIM</b> on its own card. After claiming, the card shows <b>✅ CLAIMED</b>.
+                        <br><br>
+                        Some legendary achievements unlock <b>cosmetic titles</b> for your profile.` },
+
+                { id: 'raids', titulo: '🐉 Raids and themed raids',
+                  html: `<b>Raids</b> are confrontations against special bosses, with their own rewards, raid weapons and amulets. There are solo raids, cooperative raids and <b>themed raids</b> tied to dates and celebrations.
+                        <br><br>
+                        Before entering, check the boss's element, the room restriction and the entry cost. Whoever creates the cooperative room pays the entry fee; guests do not pay again.` },
+
+                { id: 'auras_encantos', titulo: '✨ Auras, charms, divine heroes and themes',
+                  html: `<b>Themed auras</b> change your look and can accompany calendar events. <b>Themed charms</b> are effects/collectibles tied to special periods. <b>Divine heroes</b> are advanced forms of progression, with their own requirements on their screen.
+                        <br><br>
+                        Seasonal <b>themes</b> change the presentation, aura and rewards of the period. If a theme is active, the calendar and the Village show the period and what can be obtained during it.` },
+
+                { id: 'ritual', titulo: 'Ascension Ritual',
+                  html: `The <b>Ascension Ritual</b> is where you raise your heroes' levels.
+                        <br><br>
+                        <b>Access:</b> Village → ⚖️ Ritual card
+                        <br><br>
+                        <b>What it does:</b>
+                        <br>
+                        • Levels 2-10: pay XP + gold, gain 1 level
+                        <br>
+                        • Level 10→11: pay XP + gold + Core, roll a random stat
+                        <br>
+                        • Level 11 (already ascended): reroll the stat for 1 Core
+                        <br><br>
+                        <b>Class filter:</b> All / Warriors / Mages / Archers buttons.
+                        <br><br>
+                        <b>Hero card:</b> shows sprite, current level, accumulated bonuses and next cost.` },
+
+                { id: 'oca', titulo: 'OCA — Hero selection',
+                  html: `The <b>OCA</b> is where you manage your heroes.
+                        <br><br>
+                        <b>Access:</b> Village → 🏠 OCA card
+                        <br><br>
+                        <b>What it does:</b>
+                        <br>
+                        • Choose the hero for the next battle (1 per stage)
+                        <br>
+                        • See all unlocked heroes
+                        <br>
+                        • See locked heroes (with their unlock requirement)
+                        <br>
+                        • Choose the global leader
+                        <br>
+                        • Equip weapons and amulets (⚔️ button)
+                        <br>
+                        • Open the details panel (? button)
+                        <br>
+                        • See Expeditions (⛺ button)
+                        <br>
+                        • Filter by class
+                        <br><br>
+                        <b>Leader bonus:</b> see the "Leadership" topic under Combat.` }
+            ]
+        },
+
+        extras: {
+            label: '💡 Extras',
+            icon: '💡',
+            topics: [
+                { id: 'consumo', titulo: 'Consumable resources in combat',
+                  html: `<b>Board corruption:</b> the first cleansing of each corruption is free (and mandatory). Save Sacred Ground for later.
+                        <br><br>
+                        <b>Wind Seed:</b> rearranges the board without affecting corrupted tiles. Good for forcing the tiles you need.
+                        <br><br>
+                        <b>Heart of the Void:</b> survive with 1 HP from fatal damage. Worth equipping on low-HP heroes.
+                        <br><br>
+                        <b>⚠️ These consumables <u>do not work</u> in PvP or Coop.</b>` },
+
+                { id: 'dicas', titulo: 'Quick tips',
+                  html: `• <b>Shapes cost nothing:</b> always try to make a LINE, L, ZIGZAG or SQUARE before attacking
+                        <br><br>
+                        • <b>Set up Ancestral Power:</b> 9 tiles is the trigger. Align your path with the boss before confirming
+                        <br><br>
+                        • <b>Use the free purification:</b> corruption grants one free cleansing; save Sacred Ground for emergencies
+                        <br><br>
+                        • <b>Combine elements:</b> a weapon of your element + a weak boss = up to +2 base damage
+                        <br><br>
+                        • <b>Make a shape before Ancestral Power:</b> LINE/ZIGZAG grant +ATK, and Ancestral Power multiplies the total
+                        <br><br>
+                        • <b>Save gold:</b> the Ritual and upgrades eat a LOT of gold. Prioritize raising heroes to levels 4 and 6 (meaningful bonuses)
+                        <br><br>
+                        • <b>Master the enemies you replay:</b> Info 3 doubles drops, and you replay every stage to farm
+                        <br><br>
+                        • <b>Use expeditions:</b> even weak heroes are worth it — the reward is passive
+                        <br><br>
+                        • <b>Corruption only happens on the boss:</b> don't save Sacred Ground in animal stages` },
+
+                { id: 'idiomas', titulo: 'Symbols you will see',
+                  html: `• <b>⭐</b> = Stars (progress)
+                        <br>
+                        • <b>💰</b> = Gold
+                        <br>
+                        • <b>⭐ (with counter)</b> = XP
+                        <br>
+                        • <b>🌑</b> = Dark Essence (Seals)
+                        <br>
+                        • <b>🌎</b> = Ancestral Essence (Nations)
+                        <br>
+                        • <b>🧠</b> = Mastered knowledge (Info 3)
+                        <br>
+                        • <b>📖</b> = Partial knowledge (Info 1-2)
+                        <br>
+                        • <b>👑</b> = Leader / King / Boss
+                        <br>
+                        • <b>🧿</b> = Amulet
+                        <br>
+                        • <b>⚔️</b> = Weapon / Warrior
+                        <br>
+                        • <b>🏹</b> = Archer / Arrow
+                        <br>
+                        • <b>🔮</b> = Mage / Staff
+                        <br>
+                        • <b>✧ Ancestral Power</b> = Ancestral Power ready (9+ tiles)
+                        <br>
+                        • <b>⛧</b> = Active corruption on the tile
+                        <br>
+                        • <b>?</b> = Details button` },
+
+                { id: 'salvamento', titulo: '💾 Saving and saves',
+                  html: `The game saves automatically after every relevant action (drop, upgrade, purification, purchase).
+                        <br><br>
+                        <b>Multiple saves:</b> you can have several parallel saves. Each has its own progress, gold, heroes and stars.
+                        <br><br>
+                        <b>Switching saves:</b> Village → 🔄 SWITCH SAVE button at the top.
+                        <br><br>
+                        <b>How saving works:</b> the save name determines the element of the base heroes (Tupã, Sumé, Caipora). E.g. "Aline" might grant WATER, "Bruno" might grant FIRE, depending on the name's hash.
+                        <br><br>
+                        <b>⚠️ Do not clear your browser's localStorage.</b> You will lose everything.` }
+            ]
+        },
+
+        multiplayer: {
+            label: '👥 Multiplayer',
+            icon: '👥',
+            topics: [
+                { id: 'pvp', titulo: '⚔️ PvP (Player vs Player)',
+                  html: `In <b>PvP</b>, two players face off in turns on the same board, each controlling their heroes. Create a room or join an open one; when it is your turn, build your path, check the preview and click <b>▶ PLAY TURN</b>.
+                        <br><br>
+                        Positioning matters even more than against a boss: whoever ends their turn exposed can be punished on the next turn. Ancestral Power works normally. Check on the room screen whether there is a wager, reward or special rule before starting.` },
+
+                { id: 'coop', titulo: '👥 Coop (Cooperative)',
+                  html: `In <b>Coop</b>, two players face the same boss in alternating turns. Whoever creates the room plays the first turn and the room stays open for a friend to join; the guest does not pay the entry fee again.
+                        <br><br>
+                        After your turn, wait for your partner's turn and the boss's turn. A fallen hero stays on the board and is skipped until they can return. Coordinate who will heal, who will hold Sacred Ground and who will save Ancestral Power for the right window.` }
+            ]
+        }
+    };
+
+    // v351: espelho EN; PT intocado. Fallback por categoria/tópico.
+    function _idiomaAjuda(){ try{return (window.entidadesIdioma&&window.entidadesIdioma())||'pt';}catch(e){return 'pt';} }
+    function _dadosAjuda(){
+        if(_idiomaAjuda()!=='en') return HELP_DATA;
+        const out={};
+        Object.keys(HELP_DATA).forEach(function(catId){
+            const pt=HELP_DATA[catId], enCat=HELP_DATA_EN[catId];
+            if(!enCat){ out[catId]=pt; return; }
+            const enById={}; (enCat.topics||[]).forEach(function(t){enById[t.id]=t;});
+            out[catId]={label:enCat.label||pt.label, icon:enCat.icon||pt.icon,
+                topics:pt.topics.map(function(t){return enById[t.id]||t;})
+                    .concat((enCat.topics||[]).filter(function(t){return !pt.topics.some(function(p){return p.id===t.id;});}))};
+        });
+        Object.keys(HELP_DATA_EN).forEach(function(catId){ if(!out[catId]) out[catId]=HELP_DATA_EN[catId]; });
+        return out;
+    }
+    function _normBusca(s){ return String(s||'').toLowerCase().normalize('NFD').replace(/[\u0300-\u036f]/g,''); }
+    function _escAjuda(s){ return String(s||'').replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/>/g,'&gt;').replace(/"/g,'&quot;'); }
+    function _chromeAjuda(){
+        return _idiomaAjuda()==='en'
+          ? {titulo:'👤 PROFILE AND HELP',sub:'Everything you need to know about the game.',busca:'🔍 Search a topic or keyword (e.g. shape, AP, star, essence)',voltar:'← BACK TO THE VILLAGE',sem:'No results for',res:'result(s) for',ouro:'Gold',estrelas:'Stars',essSom:'Dark Essence',essAnc:'Ancestral Essence',herois:'Heroes',progresso:'Overall Progress',fases:'stages',cardNome:'PROFILE AND HELP',cardDesc:'Get all your questions answered'}
+          : {titulo:'👤 PERFIL E AJUDA',sub:'Tudo o que você precisa saber sobre o jogo.',busca:'🔍 Buscar tópico ou palavra-chave (ex: forma, PA, estrela, essência)',voltar:'← VOLTAR À ALDEIA',sem:'Nenhum resultado para',res:'resultado(s) para',ouro:'Ouro',estrelas:'Estrelas',essSom:'Essência Sombria',essAnc:'Essência Ancestral',herois:'Heróis',progresso:'Progresso Geral',fases:'fases',cardNome:'PERFIL E AJUDA',cardDesc:'Tire todas as suas dúvidas'};
+    }
+    window._ajudaCategoriasLabels=function(){ const d=_dadosAjuda(); return Object.keys(d).map(function(id){return {id:id,icon:d[id].icon,label:String(d[id].label||'').replace(/^\S+\s+/,'')};}); };
+    window._ajudaChrome=_chromeAjuda;
+    window.addEventListener('entidades:idioma',function(){
+        const screen=document.getElementById('storyScreen');
+        if(screen&&screen.querySelector('.ajuda-tabs')) renderAjudaScreen();
+        const sec=screen&&screen.querySelector('.profile-help-section');
+        if(sec) sec.remove();
+        if(screen&&screen.querySelector('.profile-main-card')&&window._ajudaReinjetarPerfil) setTimeout(window._ajudaReinjetarPerfil,60);
+    });
+
     // ═══════════════════════════════════════════════════════════
     // ESTADO DA UI
     // ═══════════════════════════════════════════════════════════
@@ -895,8 +1758,8 @@
         if (!p) return '';
 
         const elClass = p.element.toLowerCase();
-        const elLabel = ({ FOGO:'🔥 Fogo', AGUA:'💧 Água', TERRA:'⛰️ Terra', AR:'🌪️ Ar' })[p.element] || p.element;
-        const pct = p.totalFases > 0 ? Math.round((p.fasesConcluidas / p.totalFases) * 100) : 0;
+        const elLabel = ((_idiomaAjuda()==='en'?{FOGO:'🔥 Fire',AGUA:'💧 Water',TERRA:'⛰️ Earth',AR:'🌪️ Air'}:{ FOGO:'🔥 Fogo', AGUA:'💧 Água', TERRA:'⛰️ Terra', AR:'🌪️ Ar' }))[p.element] || p.element;
+        const pct = p.totalFases > 0 ? Math.round((p.fasesConcluidas / p.totalFases) * 100) : 0; const CH=_chromeAjuda();
 
         return `
             <div class="ajuda-perfil">
@@ -908,15 +1771,15 @@
                     </div>
                 </div>
                 <div class="ajuda-perfil-stats">
-                    <div class="ajuda-perfil-stat"><span class="label">Ouro</span><span class="value">💰 ${p.gold}</span></div>
+                    <div class="ajuda-perfil-stat"><span class="label">${CH.ouro}</span><span class="value">💰 ${p.gold}</span></div>
                     <div class="ajuda-perfil-stat"><span class="label">XP</span><span class="value">⭐ ${p.xp}</span></div>
-                    <div class="ajuda-perfil-stat"><span class="label">Estrelas</span><span class="value">⭐ ${p.stars}/${p.maxStars}</span></div>
-                    <div class="ajuda-perfil-stat"><span class="label">Essência Sombria</span><span class="value">🌑 ${p.essSom}</span></div>
-                    <div class="ajuda-perfil-stat"><span class="label">Essência Ancestral</span><span class="value">🌎 ${p.essAnc}</span></div>
-                    <div class="ajuda-perfil-stat"><span class="label">Heróis</span><span class="value">🦸 ${p.heroisDesbloqueados}/${p.heroisTotal}</span></div>
+                    <div class="ajuda-perfil-stat"><span class="label">${CH.estrelas}</span><span class="value">⭐ ${p.stars}/${p.maxStars}</span></div>
+                    <div class="ajuda-perfil-stat"><span class="label">${CH.essSom}</span><span class="value">🌑 ${p.essSom}</span></div>
+                    <div class="ajuda-perfil-stat"><span class="label">${CH.essAnc}</span><span class="value">🌎 ${p.essAnc}</span></div>
+                    <div class="ajuda-perfil-stat"><span class="label">${CH.herois}</span><span class="value">🦸 ${p.heroisDesbloqueados}/${p.heroisTotal}</span></div>
                 </div>
                 <div class="ajuda-perfil-progresso">
-                    <div class="ajuda-perfil-progresso-label">Progresso Geral: ${p.fasesConcluidas}/${p.totalFases} fases (${pct}%)</div>
+                    <div class="ajuda-perfil-progresso-label">${CH.progresso}: ${p.fasesConcluidas}/${p.totalFases} ${CH.fases} (${pct}%)</div>
                     <div class="ajuda-perfil-progresso-bar">
                         <div class="ajuda-perfil-progresso-fill" style="width:${pct}%"></div>
                     </div>
@@ -999,10 +1862,15 @@
     // ═══════════════════════════════════════════════════════════
     function _topicoMatch(topico, query) {
         if (!query) return true;
-        const q = query.toLowerCase();
-        const titulo = topico.titulo.toLowerCase();
-        const html = topico.html.toLowerCase().replace(/<[^>]*>/g, '');
-        return titulo.includes(q) || html.includes(q);
+        const q = _normBusca(query);
+        const corpus=[topico];
+        // busca nos dois idiomas, sem acento
+        Object.values(HELP_DATA).concat(Object.values(HELP_DATA_EN)).forEach(function(cat){
+            (cat.topics||[]).forEach(function(t){ if(t.id===topico.id) corpus.push(t); });
+        });
+        return corpus.some(function(t){
+            return _normBusca(t.titulo).includes(q) || _normBusca(String(t.html||'').replace(/<[^>]*>/g,'')).includes(q);
+        });
     }
 
     // ═══════════════════════════════════════════════════════════
@@ -1012,12 +1880,12 @@
         const screen = document.getElementById('storyScreen');
         if (!screen) return;
 
-        const q = _buscaTexto;
-        const categorias = Object.keys(HELP_DATA);
+        const q = _buscaTexto; const CH=_chromeAjuda();
+        const DADOS=_dadosAjuda(); const categorias = Object.keys(DADOS);
 
         // Tabs de categorias
         const tabsHTML = categorias.map(catId => {
-            const cat = HELP_DATA[catId];
+            const cat = DADOS[catId];
             const ativo = catId === _categoriaAtiva;
             return `<button class="ajuda-tab ${ativo ? 'active' : ''}" data-cat="${catId}" onclick="window._ajudaSelCategoria('${catId}')">
                 <span class="ajuda-tab-icon">${cat.icon}</span>
@@ -1031,7 +1899,7 @@
             // Busca global: mostra tópicos de todas as categorias
             const resultados = [];
             categorias.forEach(catId => {
-                const cat = HELP_DATA[catId];
+                const cat = DADOS[catId];
                 cat.topics.forEach((t, i) => {
                     if (_topicoMatch(t, q)) {
                         resultados.push({
@@ -1045,10 +1913,10 @@
                 });
             });
             if (resultados.length === 0) {
-                conteudoHTML = `<div class="ajuda-vazio">🔍 Nenhum resultado para "${q}"</div>`;
+                conteudoHTML = `<div class="ajuda-vazio">🔍 ${CH.sem} "${_escAjuda(q)}"</div>`;
             } else {
                 conteudoHTML = `
-                    <div class="ajuda-resultados-header">${resultados.length} resultado(s) para "${q}"</div>
+                    <div class="ajuda-resultados-header">${resultados.length} ${CH.res} "${_escAjuda(q)}"</div>
                     ${resultados.map(r => `
                         <div class="ajuda-resultado-categoria">${r.catIcon} ${r.catLabel}</div>
                         ${_renderTopico(r.topico, r.catId, r.idx)}
@@ -1057,7 +1925,7 @@
             }
         } else {
             // Categoria única
-            const cat = HELP_DATA[_categoriaAtiva];
+            const cat = DADOS[_categoriaAtiva];
             if (!cat) return;
             conteudoHTML = cat.topics.map((t, i) => _renderTopico(t, _categoriaAtiva, i)).join('');
         }
@@ -1065,16 +1933,16 @@
         screen.innerHTML = `
             <div class="story-container">
                 <div class="story-header">
-                    <h1 class="story-title">👤 PERFIL E AJUDA</h1>
-                    <p class="story-subtitle">Tudo o que você precisa saber sobre o jogo.</p>
+                    <h1 class="story-title">${CH.titulo}</h1>
+                    <p class="story-subtitle">${CH.sub}</p>
                 </div>
 
                 ${_renderPerfilTopo()}
 
                 <div class="ajuda-busca-wrap">
                     <input type="text" class="ajuda-busca" id="ajudaBusca"
-                        placeholder="🔍 Buscar tópico ou palavra-chave (ex: forma, PA, estrela, essência)"
-                        value="${_buscaTexto.replace(/"/g, '&quot;')}"
+                        placeholder="${CH.busca}"
+                        value="${_escAjuda(_buscaTexto)}"
                         oninput="window._ajudaBuscar(this.value)">
                 </div>
 
@@ -1083,7 +1951,7 @@
                 <div class="ajuda-conteudo">${conteudoHTML}</div>
 
                 <div class="story-footer">
-                    <button class="story-back-btn" onclick="renderAldeiaScreen()">← VOLTAR À ALDEIA</button>
+                    <button class="story-back-btn" onclick="renderAldeiaScreen()">${CH.voltar}</button>
                 </div>
             </div>
         `;
@@ -1121,13 +1989,13 @@
         const container = screen?.querySelector('.ajuda-conteudo');
         if (!container) { renderAjudaScreen(); return; }
 
-        const categorias = Object.keys(HELP_DATA);
+        const DADOS=_dadosAjuda(); const categorias = Object.keys(DADOS);
         let conteudoHTML = '';
 
         if (_buscaTexto) {
             const resultados = [];
             categorias.forEach(catId => {
-                const cat = HELP_DATA[catId];
+                const cat = DADOS[catId];
                 cat.topics.forEach((t, i) => {
                     if (_topicoMatch(t, _buscaTexto)) {
                         resultados.push({ catLabel: cat.label, catIcon: cat.icon, catId, topico: t, idx: i });
@@ -1135,10 +2003,10 @@
                 });
             });
             if (resultados.length === 0) {
-                conteudoHTML = `<div class="ajuda-vazio">🔍 Nenhum resultado para "${_buscaTexto}"</div>`;
+                conteudoHTML = `<div class="ajuda-vazio">🔍 ${CH.sem} "${_escAjuda(_buscaTexto)}"</div>`;
             } else {
                 conteudoHTML = `
-                    <div class="ajuda-resultados-header">${resultados.length} resultado(s) para "${_buscaTexto}"</div>
+                    <div class="ajuda-resultados-header">${resultados.length} ${CH.res} "${_escAjuda(_buscaTexto)}"</div>
                     ${resultados.map(r => `
                         <div class="ajuda-resultado-categoria">${r.catIcon} ${r.catLabel}</div>
                         ${_renderTopico(r.topico, r.catId, r.idx)}
@@ -1146,7 +2014,7 @@
                 `;
             }
         } else {
-            const cat = HELP_DATA[_categoriaAtiva];
+            const cat = DADOS[_categoriaAtiva];
             if (cat) conteudoHTML = cat.topics.map((t, i) => _renderTopico(t, _categoriaAtiva, i)).join('');
         }
         container.innerHTML = conteudoHTML;
@@ -1179,8 +2047,8 @@
         card.innerHTML = `
             <div class="story-ald-loc-icon">👤</div>
             <div class="story-ald-loc-info">
-                <div class="story-ald-loc-name">PERFIL E AJUDA</div>
-                <div class="story-ald-loc-desc">Tire todas as suas dúvidas</div>
+                <div class="story-ald-loc-name">${_chromeAjuda().cardNome}</div>
+                <div class="story-ald-loc-desc">${_chromeAjuda().cardDesc}</div>
             </div>
         `;
         grid.appendChild(card);
@@ -1515,7 +2383,7 @@
 // (window._abrirTelaPerfilV3, definida em aldeia.js V3.2).
 //
 // • 9 botões de categoria → abrem ajuda filtrada
-// • Botão "📖 ABRIR AJUDA COMPLETA" → visão geral
+// • Botão "${(window.entidadesIdioma&&window.entidadesIdioma()==='en')?'📖 OPEN FULL HELP':'📖 ABRIR AJUDA COMPLETA'}" → visão geral
 //
 // Deve ser carregado DEPOIS de aldeia.js. Se não for, tenta a cada 300ms.
 // Cole NO FINAL do ajuda.js.
@@ -1628,7 +2496,7 @@
         if (!grid) return false;
         if (grid.querySelector('.profile-help-section')) return true;
 
-        const catsHTML = CATEGORIAS.map(c => `
+        const catsFonte = (window._ajudaCategoriasLabels ? window._ajudaCategoriasLabels() : CATEGORIAS); const catsHTML = catsFonte.map(c => `
             <button class="profile-help-cat-btn"
                     onclick="window._ajudaSelCategoria('${c.id}')">
                 <span class="cat-icon">${c.icon}</span>
@@ -1639,12 +2507,12 @@
         const section = document.createElement('div');
         section.className = 'profile-section-card profile-help-section';
         section.innerHTML = `
-            <h3 class="profile-section-title">📖 AJUDA</h3>
-            <p class="profile-section-desc">Tire suas dúvidas sobre mecânicas, heróis, itens e eventos.</p>
+            <h3 class="profile-section-title">${(window.entidadesIdioma&&window.entidadesIdioma()==='en')?'📖 HELP':'📖 AJUDA'}</h3>
+            <p class="profile-section-desc">${(window.entidadesIdioma&&window.entidadesIdioma()==='en')?'Get answers about mechanics, heroes, items and events.':'Tire suas dúvidas sobre mecânicas, heróis, itens e eventos.'}</p>
             <div class="profile-help-categories">${catsHTML}</div>
             <button class="profile-help-full-btn"
                     onclick="window.renderAjudaScreen()">
-                📖 ABRIR AJUDA COMPLETA
+                ${(window.entidadesIdioma&&window.entidadesIdioma()==='en')?'📖 OPEN FULL HELP':'📖 ABRIR AJUDA COMPLETA'}
             </button>
         `;
         grid.appendChild(section);
@@ -1652,6 +2520,7 @@
         return true;
     }
 
+    window._ajudaReinjetarPerfil = _injetarSecao;
     // ─────────────────────────────────────────────
     // 4. Hook em _abrirTelaPerfilV3
     // ─────────────────────────────────────────────
@@ -1721,7 +2590,7 @@
     console.log('✅ [ajuda.js V2.0] Seção AJUDA no Perfil do Jogador');
     console.log('═══════════════════════════════════════════════════');
     console.log('• 9 botões de categoria (abrem ajuda filtrada)');
-    console.log('• Botão "📖 ABRIR AJUDA COMPLETA"');
+    console.log('• Botão abrir ajuda completa');
     console.log('• Aparece como 3ª seção no .profile-sections-grid');
     console.log('• Debug: window._debugAjudaPerfil()');
     console.log('═══════════════════════════════════════════════════');

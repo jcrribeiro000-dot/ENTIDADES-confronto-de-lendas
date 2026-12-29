@@ -425,7 +425,7 @@
         if (q('#storyScreen .story-heroes-grid')) return 'oca';
         if (q('#storyScreen .story-chapters-grid')) return 'atos';
         if (q('#storyScreen .story-phases-grid')) {
-            return titulo.indexOf('ATO 0') !== -1 ? 'ato0' : 'fases';
+            return (titulo.indexOf('ATO 0') !== -1 || titulo.indexOf('ACT 0') !== -1) ? 'ato0' : 'fases';
         }
         if (q('#storyScreen .ajuda-topico')) return 'ajuda';
         if (q('#storyScreen .profile-main-card')) return 'perfil';
@@ -433,7 +433,7 @@
         if (q('#storyScreen .tesouraria-tabs')) return 'tesouraria';
         if (q('#storyScreen .ritual-grid')) return 'ritual';
         if (q('#storyScreen .story-shop-grid') || q('#storyScreen .curandeiro-tab')) return 'escambo';
-        if (q('.conq-claim-btn') || titulo.indexOf('CONQUISTAS') !== -1) return 'conquistas';
+        if (q('.conq-claim-btn') || (titulo.indexOf('CONQUISTAS') !== -1 || titulo.indexOf('ACHIEVEMENTS') !== -1)) return 'conquistas';
         if (q('.cal-missao-card')) return 'calendario';
         var ss = document.getElementById('storyScreen');
         if (visivel(ss) && ss.classList.contains('active')) return 'outra';

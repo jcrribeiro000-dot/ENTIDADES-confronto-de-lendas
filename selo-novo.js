@@ -296,7 +296,8 @@
             if (!nomeEl) return;
             const nome = nomeEl.textContent.trim();
             if (!nome || nome === '???') return;
-            const ach = (window.ACHIEVEMENTS || []).find(a => (a.nome || '').trim() === nome);
+            const ach = (window.ACHIEVEMENTS || []).find(a => a.id === card.dataset.conquistaId) ||
+                (window.ACHIEVEMENTS || []).find(a => (a.nome || '').trim() === nome);
             if (!ach) return;
             if (ehNovo('conquistas', ach.id) && !card.querySelector('.selo-novo')) {
                 card.appendChild(criarSelo('NOVA'));
@@ -311,7 +312,8 @@
             const nomeEl = card.querySelector('.conq-nome');
             if (!nomeEl) return;
             const nome = nomeEl.textContent.trim();
-            const ach = (window.ACHIEVEMENTS || []).find(a => (a.nome || '').trim() === nome);
+            const ach = (window.ACHIEVEMENTS || []).find(a => a.id === card.dataset.conquistaId) ||
+                (window.ACHIEVEMENTS || []).find(a => (a.nome || '').trim() === nome);
             if (ach && (window.isAchievementUnlocked && window.isAchievementUnlocked(ach.id))) {
                 if (marcarVisto('conquistas', ach.id)) mudou = true;
             }
@@ -367,10 +369,10 @@
         if (screen.querySelector('.story-hero-card')) return 'herois';
         if (screen.querySelector('.tesouraria-item')) return 'itens';
 
-        if (t.includes('TESOURARIA')) return 'itens';
+        if (t.includes('TESOURARIA') || t.includes('TREASURY')) return 'itens';
         if (t.includes('OCA')) return 'herois';
-        if (t.includes('CONQUISTAS')) return 'conquistas';
-        if (t.replace(/[^A-ZÁÉÍÓÚÂÊÔÃÕÇ]/g, '').includes('BESTIARIO')) return 'bestiario';
+        if (t.includes('CONQUISTAS') || t.includes('ACHIEVEMENTS')) return 'conquistas';
+        if (t.replace(/[^A-ZÁÉÍÓÚÂÊÔÃÕÇ]/g, '').includes('BESTIARIO') || t.includes('BESTIARY')) return 'bestiario';
         return null;
     }
 
@@ -413,7 +415,7 @@
         const screen = document.getElementById('storyScreen');
         if (!screen) return;
         const t = (screen.querySelector('.story-title')?.textContent || '').toUpperCase();
-        if (!t.includes('PERFIL')) return;
+        if (!t.includes('PERFIL') && !t.includes('PROFILE')) return;
         if (screen.querySelector('.selo-novo-resumo')) return;
         const n = contarPendentes();
         if (!n) return;

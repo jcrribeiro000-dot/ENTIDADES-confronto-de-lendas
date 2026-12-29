@@ -969,10 +969,10 @@ function coopRenderCard(room, tipo) {
             </div>
             <div class="coop-card-meta">${coopNomeDificuldadeSala(room)}</div>
             <div class="coop-card-players">
-                <span class="coop-jogador ${isCriador ? 'me' : ''}">👤 ${criador} <b>(${heroiC})</b></span>
+                <span class="coop-jogador ${isCriador ? 'me' : ''}">👤 <span class="entidades-nao-traduzir">${criador}</span> <b>(${heroiC})</b></span>
                 <span class="coop-vs">vs</span>
                 <span class="coop-jogador ${isOponente ? 'me' : ''} ${!oponente ? 'vazio' : ''}">
-                    ${oponente ? `👤 ${oponente} <b>(${heroiO})</b>` : '❓ aguardando...'}
+                    ${oponente ? `👤 <span class="entidades-nao-traduzir">${oponente}</span> <b>(${heroiO})</b>` : '❓ aguardando...'}
                 </span>
             </div>
             <div class="coop-card-acoes">${acoes}</div>
@@ -4128,7 +4128,7 @@ function coopMostrarResumoAcao(resumo, quem) {
     el.innerHTML = `
         <span class="coop-resumo-icon">📢</span>
         <div>
-            <div class="coop-resumo-quem">${quem || 'Oponente'} jogou</div>
+            <div class="coop-resumo-quem">${quem ? `<span class="entidades-nao-traduzir">${window.escapeHtmlEntidades(quem)}</span>` : 'Oponente'} jogou</div>
             <div class="coop-resumo-texto">${resumo}</div>
         </div>
     `;
@@ -7782,7 +7782,7 @@ console.log('✅ coop.js V8.5 (boss não renasce + skills sem duplicata + IA rod
             screen.querySelectorAll('.evento-fase-card').forEach(card => {
                 if (card.querySelector('.coop-content-button')) return;
                 const label = card.querySelector('.evento-fase-num')?.textContent || '';
-                const phase = /BOSS/i.test(label) ? 'boss' : label.match(/FASE\s+(\d+)/i)?.[1];
+                const phase = /BOSS/i.test(label) ? 'boss' : label.match(/(?:FASE|STAGE)\s+(\d+)/i)?.[1];
                 if (!phase) return;
                 const button = document.createElement('button');
                 button.className = 'coop-content-button';
@@ -7801,7 +7801,7 @@ console.log('✅ coop.js V8.5 (boss não renasce + skills sem duplicata + IA rod
         screen.querySelectorAll('.nacao-fase-card').forEach(card => {
             if (card.querySelector('.coop-content-button')) return;
             const label = card.querySelector('.nacao-fase-num')?.textContent || '';
-            const phase = label.match(/FASE\s+(\d+)/i)?.[1];
+            const phase = label.match(/(?:FASE|STAGE)\s+(\d+)/i)?.[1];
             if (!phase) return;
             const button = document.createElement('button');
             button.className = 'coop-content-button';

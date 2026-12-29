@@ -121,29 +121,29 @@
         var titulo = ((tituloEl && tituloEl.textContent) || '').replace(/\s+/g, ' ').trim().toUpperCase();
         if (!titulo) return null;
         var id = null;
-        if (titulo.indexOf('LOJA DAS SOMBRAS') >= 0) id = 'seladosLoja';
-        else if (titulo.indexOf('LOJA DAS NAÇÕES') >= 0 || titulo.indexOf('LOJA DAS NACOES') >= 0) id = 'nacoesLoja';
+        if (titulo.indexOf('LOJA DAS SOMBRAS') >= 0 || titulo.indexOf('SHADOW SHOP') >= 0) id = 'seladosLoja';
+        else if (titulo.indexOf('LOJA DAS NAÇÕES') >= 0 || titulo.indexOf('LOJA DAS NACOES') >= 0 || titulo.indexOf('NATIONS SHOP') >= 0) id = 'nacoesLoja';
         else if (screen.querySelector('.evento-fases-grid')) id = 'seladosFases';
         else if (screen.querySelector('.nacao-fases-grid')) id = 'nacaoFases';
         else if (screen.querySelector('.story-phases-grid')) id = 'atoFases';
-        else if (titulo.indexOf('PROVAÇÕES') >= 0 || titulo.indexOf('PROVACOES') >= 0) id = 'raidsRegional';
-        else if (titulo.indexOf('FORJA DE RAID') >= 0) id = 'raidForja';
-        else if (titulo.indexOf('MODO RAID') >= 0) id = 'raidMenu';
-        else if (titulo.indexOf('SEMANA DAS SOMBRAS') >= 0) id = 'selados';
-        else if (titulo.indexOf('SETE NAÇÕES') >= 0 || titulo.indexOf('SETE NACOES') >= 0) id = 'nacoes';
-        else if (titulo === 'EVENTOS' || titulo.endsWith(' EVENTOS') || screen.querySelector('.event-hub-container')) id = 'eventos';
-        else if (titulo.indexOf('PERFIL E AJUDA') >= 0) id = 'ajuda';
-        else if (/^SOBRE\b/.test(titulo)) id = 'sobre';
-        else if (titulo.indexOf('CONQUISTAS') >= 0) id = 'conquistas';
-        else if (titulo.indexOf('PERFIL') >= 0) id = 'perfil';
-        else if (titulo.indexOf('TESOURARIA') >= 0) id = 'tesouraria';
+        else if (titulo.indexOf('PROVAÇÕES') >= 0 || titulo.indexOf('PROVACOES') >= 0 || titulo.indexOf('TRIALS') >= 0) id = 'raidsRegional';
+        else if (titulo.indexOf('FORJA DE RAID') >= 0 || titulo.indexOf('RAID FORGE') >= 0) id = 'raidForja';
+        else if (titulo.indexOf('MODO RAID') >= 0 || titulo.indexOf('RAID MODE') >= 0) id = 'raidMenu';
+        else if (titulo.indexOf('SEMANA DAS SOMBRAS') >= 0 || titulo.indexOf('WEEK OF SHADOWS') >= 0 || titulo.indexOf('SEVEN SEALS') >= 0) id = 'selados';
+        else if (titulo.indexOf('SETE NAÇÕES') >= 0 || titulo.indexOf('SETE NACOES') >= 0 || titulo.indexOf('SEVEN NATIONS') >= 0) id = 'nacoes';
+        else if (titulo === 'EVENTOS' || titulo.endsWith(' EVENTOS') || titulo === 'EVENTS' || titulo.endsWith(' EVENTS') || screen.querySelector('.event-hub-container')) id = 'eventos';
+        else if (titulo.indexOf('PERFIL E AJUDA') >= 0 || titulo.indexOf('PROFILE AND HELP') >= 0 || screen.querySelector('.ajuda-tabs, .ajuda-topico')) id = 'ajuda';
+        else if (/^(SOBRE|ABOUT)\b/.test(titulo)) id = 'sobre';
+        else if (titulo.indexOf('CONQUISTAS') >= 0 || titulo.indexOf('ACHIEVEMENTS') >= 0) id = 'conquistas';
+        else if (titulo.indexOf('PERFIL') >= 0 || titulo.indexOf('PROFILE') >= 0) id = 'perfil';
+        else if (titulo.indexOf('TESOURARIA') >= 0 || titulo.indexOf('TREASURY') >= 0) id = 'tesouraria';
         else if (titulo.indexOf('RITUAL') >= 0) id = 'ritual';
         else if (titulo.indexOf('BESTI') >= 0) id = 'bestiario';
-        else if (titulo.indexOf('CONFIGURA') >= 0) id = 'config';
+        else if (titulo.indexOf('CONFIGURA') >= 0 || titulo.indexOf('SETTINGS') >= 0) id = 'config';
         else if (/(^|\s)OCA(\s|$)/.test(titulo)) id = 'oca';
-        else if (/CURANDEIRO|MERCADOR|REGATÃO|REGATAO|ESCAMBO/.test(titulo)) id = 'loja';
-        else if (/(^|\s)ATOS(\s|$)/.test(titulo)) id = 'atos';
-        else if (titulo.indexOf('ALDEIA') >= 0) id = 'aldeia';
+        else if (/CURANDEIRO|MERCADOR|REGATÃO|REGATAO|ESCAMBO|HEALER|MERCHANT|TRADE/.test(titulo)) id = 'loja';
+        else if (/(^|\s)(ATOS|ACTS)(\s|$)/.test(titulo)) id = 'atos';
+        else if (titulo.indexOf('ALDEIA') >= 0 || titulo.indexOf('VILLAGE') >= 0) id = 'aldeia';
         if (!id) return null;
         return { id: id, param: titulo, overlay: false };
     }
@@ -156,9 +156,11 @@
 
     function chave(e) { return e.id + '|' + (e.param || ''); }
     function rotuloDe(id) {
-        if (TELAS[id]) return TELAS[id].rotulo;
-        for (var i = 0; i < OVERLAYS.length; i++) if (OVERLAYS[i].id === id) return OVERLAYS[i].rotulo;
-        return 'VOLTAR';
+        var r = null;
+        if (TELAS[id]) r = TELAS[id].rotulo;
+        else for (var i = 0; i < OVERLAYS.length; i++) if (OVERLAYS[i].id === id) r = OVERLAYS[i].rotulo;
+        if (!r) r = 'VOLTAR';
+        return (typeof window.traduzirEntidades === 'function') ? window.traduzirEntidades(r) : r;
     }
     function paiDe(id) { return TELAS[id] ? TELAS[id].pai : null; }
 

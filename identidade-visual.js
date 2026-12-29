@@ -209,7 +209,8 @@
         if (t.indexOf('PVP') >= 0) return 'pvp';
         if (t.indexOf('COOP') >= 0) return 'coop';
         if (t.indexOf('SAMAÚMA') >= 0 || t.indexOf('SAMAUMA') >= 0 ||
-            t.indexOf('TORRE') >= 0 || t.indexOf('ANDAR') >= 0) return 'torre';
+            t.indexOf('TORRE') >= 0 || t.indexOf('TOWER') >= 0 ||
+            t.indexOf('ANDAR') >= 0 || t.indexOf('FLOOR') >= 0) return 'torre';
         if (t.indexOf('SELADO') >= 0) return 'selados';
         if (t.indexOf('RAID') >= 0) return 'raids';
         if (t.indexOf('NAÇ') >= 0 || t.indexOf('NAC') >= 0) return 'nacoes';
@@ -218,7 +219,7 @@
     }
     function arteDoCard(titulo) {
         var t = String(titulo || '').toUpperCase();
-        if (t.indexOf('SAMA') >= 0 || t.indexOf('TORRE') >= 0) return arte.torre;
+        if (t.indexOf('SAMA') >= 0 || t.indexOf('TORRE') >= 0 || t.indexOf('TOWER') >= 0) return arte.torre;
         if (t.indexOf('SELADO') >= 0) return arte.selados;
         if (t.indexOf('RAID') >= 0) return arte.raids;
         return arte.nacoes; // Sete Nações: mapa do evento
@@ -317,13 +318,13 @@
         // Nações: overlay próprio (vitória ou derrota pelo texto)
         var nac = document.getElementById('nacaoVictoryOverlay');
         if (nac) {
-            var derrotaN = /DERROTA/i.test(nac.textContent || '');
+            var derrotaN = /DERROTA|DEFEAT/i.test(nac.textContent || '');
             aplicarFundo(nac, derrotaN ? 'derrota' : 'evento');
         }
         // Torre: fim de run / menus já têm fundo samaúma do torre.js;
         // derrota da dupla ganha véu vermelho sobre a samaúma.
         var tor = document.getElementById('torreOverlay');
-        if (tor && /DUPLA CAIU/i.test(tor.textContent || '')) {
+        if (tor && /DUPLA CAIU|DUO HAS FALLEN/i.test(tor.textContent || '')) {
             tor.style.setProperty('box-shadow', 'inset 0 0 180px rgba(160,25,10,.75)');
         } else if (tor) {
             tor.style.removeProperty('box-shadow');

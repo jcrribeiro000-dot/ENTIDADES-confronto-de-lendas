@@ -445,6 +445,8 @@
     // ═══════════════════════════════════════════════════════════
     async function runIntroSequence() {
         if (window._introRodando || window._introConcluida) return; // v270
+        // v349: seletor de idioma da 1ª abertura vem antes da intro/save
+        if (window.entidadesIdiomaPronto) { try { await window.entidadesIdiomaPronto; } catch (e) {} }
         window._introRodando = true;
         window._introPendente = true;
         injectCSS();
@@ -530,7 +532,8 @@
     if (skip) {
         console.log('[Intro] ?skipIntro=1 → pulando direto para Aldeia/Save');
         window.showIntro = function () {
-            setTimeout(routeAfterIntro, 100);
+            // v349: mesmo pulando a intro, idioma é escolhido antes do save
+            Promise.resolve(window.entidadesIdiomaPronto).then(function () { setTimeout(routeAfterIntro, 100); });
         };
     } else {
         window.showIntro = function () {

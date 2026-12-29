@@ -1057,12 +1057,12 @@ console.log('✅ Tabela de sprites dos materiais carregada.');
         const title = titleEl ? titleEl.textContent.trim().toUpperCase() : '';
 
         // Se estamos em sub-tela (Bestiário, OCA, Forja, etc) → volta pra Aldeia
-        if (title.includes('BESTIÁRIO') ||
+        if (title.includes('BESTIÁRIO') || title.includes('BESTIARY') ||
             title.includes('OCA') ||
-            title.includes('TESOURARIA') ||
+            title.includes('TESOURARIA') || title.includes('TREASURY') ||
             title.includes('RITUAL') ||
-            title.includes('CURANDEIRO') ||
-            title.includes('ATOS')) {
+            title.includes('CURANDEIRO') || title.includes('HEALER') ||
+            title.includes('ATOS') || title.includes('ACTS')) {
             if (typeof renderAldeiaScreen === 'function') {
                 renderAldeiaScreen();
             }
@@ -1070,7 +1070,7 @@ console.log('✅ Tabela de sprites dos materiais carregada.');
         }
 
         // Fases de um ato → volta pra lista de atos
-        if (title.includes('ATO ')) {
+        if (title.includes('ATO ') || title.includes('ACT ')) {
             if (typeof renderAtosScreen === 'function') {
                 renderAtosScreen();
             }
@@ -1104,7 +1104,7 @@ console.log('✅ Tabela de sprites dos materiais carregada.');
         const titleEl = ss.querySelector('.story-title');
         const title = titleEl ? titleEl.textContent.trim().toUpperCase() : '';
 
-        const naAldeia = title === 'ALDEIA';
+        const naAldeia = title === 'ALDEIA' || title === 'VILLAGE';
         const emBatalha = document.getElementById('gameScreen')?.classList.contains('active');
 
         if (naAldeia || emBatalha) {
@@ -4029,6 +4029,21 @@ function renderStorySettingsScreen() {
 
             <div class="story-settings-panel">
 
+                <!-- IDIOMA (v349: preferência do aparelho, fora do save) -->
+                <div class="story-settings-section story-settings-section-idioma">
+                    <div class="story-settings-section-title">🌐 IDIOMA / LANGUAGE</div>
+                    <div class="story-settings-row">
+                        <label class="story-settings-label">Idioma do jogo</label>
+                        <div style="display:flex;gap:8px;flex-wrap:wrap">
+                            <button type="button" class="story-settings-btn" data-idioma-btn="pt">🇧🇷 Português</button>
+                            <button type="button" class="story-settings-btn" data-idioma-btn="en">🇬🇧 English</button>
+                        </div>
+                    </div>
+                    <div class="story-settings-hint">
+                        Vale para este aparelho, fora do save. Trocar não apaga progresso.
+                    </div>
+                </div>
+
                 <!-- ATMOSFERA -->
                 <div class="story-settings-section">
                     <div class="story-settings-section-title">🎨 ATMOSFERA DO TABULEIRO</div>
@@ -4099,6 +4114,18 @@ function renderStorySettingsScreen() {
             </div>
         </div>
     `;
+
+    // ---- Idioma (v349): troca imediata, sem recarregar nem tocar no save ----
+    document.querySelectorAll('[data-idioma-btn]').forEach(function (btn) {
+        var ativo = typeof window.entidadesIdioma === 'function' && window.entidadesIdioma() === btn.getAttribute('data-idioma-btn');
+        if (ativo) btn.classList.add('primary');
+        btn.addEventListener('click', function () {
+            if (typeof window.definirIdiomaEntidades === 'function') {
+                window.definirIdiomaEntidades(btn.getAttribute('data-idioma-btn'));
+            }
+            renderStorySettingsScreen();
+        });
+    });
 
     // ---- Handlers dos sliders (tempo real) ----
     const atmSlider = document.getElementById('setAtmIntensity');
@@ -5343,18 +5370,18 @@ console.log('💡 Zeradas:', STORY_PROGRESS.clearedDifficulties || []);
                     // Detecta se está numa tela de fases
                     const titleEl = ss.querySelector('.story-title');
                     const titleTxt = titleEl ? titleEl.textContent.trim().toUpperCase() : '';
-                    if (titleTxt.includes('ATO ')) {
+                    if (titleTxt.includes('ATO ') || titleTxt.includes('ACT ')) {
                         // Re-renderiza a tela de fases do mesmo ato
-                        const match = titleTxt.match(/ATO\s+(\d+)/);
+                        const match = titleTxt.match(/(?:ATO|ACT)\s+(\d+)/);
                         if (match) {
                             const cid = parseInt(match[1]);
                             if (STORY_CHAPTERS[cid] && typeof renderChapterPhases === 'function') {
                                 renderChapterPhases(STORY_CHAPTERS[cid]);
                             }
                         }
-                    } else if (titleTxt === 'ALDEIA') {
+                    } else if (titleTxt === 'ALDEIA' || titleTxt === 'VILLAGE') {
                         if (typeof renderAldeiaScreen === 'function') renderAldeiaScreen();
-                    } else if (titleTxt.includes('ATOS')) {
+                    } else if (titleTxt.includes('ATOS') || titleTxt.includes('ACTS')) {
                         if (typeof renderAtosScreen === 'function') renderAtosScreen();
                     }
                 }

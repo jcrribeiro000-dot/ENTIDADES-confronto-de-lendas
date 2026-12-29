@@ -257,8 +257,8 @@
                 || (window.RAIDS_TEMATICAS || []).find(item => 'tema_' + item.id === enemyId);
             const nome = raid?.name || raid?.boss || enemyId;
             addLog(upgrade.nivel === 3
-                ? `🧠 ${nome}: conhecimento DOMINADO!`
-                : `📖 ${nome}: conhecimento nível ${upgrade.nivel}!`);
+                ? `🧠 ${(typeof window.traduzirEntidades==='function'?window.traduzirEntidades(nome):nome)}: conhecimento DOMINADO!`
+                : `📖 ${(typeof window.traduzirEntidades==='function'?window.traduzirEntidades(nome):nome)}: conhecimento nível ${upgrade.nivel}!`);
         }
         return upgrade;
     };
@@ -289,8 +289,8 @@
                     const nome = enemy?.name || enemyId;
                     if (typeof addLog === 'function') {
                         addLog(upgrade.nivel === 3
-                            ? `🧠 ${nome}: DOMINADO! Drops dobrados da próxima vez.`
-                            : `📖 ${nome}: Conhecimento Nível 2!`);
+                            ? `🧠 ${(typeof window.traduzirEntidades==='function'?window.traduzirEntidades(nome):nome)}: DOMINADO! Drops dobrados da próxima vez.`
+                            : `📖 ${(typeof window.traduzirEntidades==='function'?window.traduzirEntidades(nome):nome)}: Conhecimento Nível 2!`);
                     }
                     if (upgrade.nivel === 3 && typeof playSfx === 'function') {
                         try { playSfx('purificacao'); } catch(e) {}
@@ -493,7 +493,7 @@
             if (lvl < 3) {
                 card.querySelectorAll('.bestiary-card-section').forEach(sec => {
                     const t = sec.textContent || '';
-                    if (t.includes('DROPS') || t.includes('💎') || t.includes('APARECE')) {
+                    if (t.includes('DROPS') || t.includes('💎') || t.includes('APARECE') || t.includes('APPEARS')) {
                         sec.style.display = 'none';
                     }
                 });
@@ -943,7 +943,15 @@
         }
         if (f.busca && f.busca.trim()) {
             const term = normalize(f.busca.trim());
-            out = out.filter(x => normalize(x.nome).includes(term));
+            const nomeEN = x => (typeof window.traduzirEntidades === 'function')
+                ? window.traduzirEntidades(x.nome, true) : '';
+            out = out.filter(x =>
+                normalize(x.nome).includes(term) ||
+                normalize(nomeEN(x)).includes(term) ||
+                normalize(String(x.id).replace(/_/g, ' ')).includes(term) ||
+                normalize(x.tituloTema || '').includes(term) ||
+                normalize((typeof window.traduzirEntidades === 'function' && x.tituloTema)
+                    ? window.traduzirEntidades(x.tituloTema, true) : '').includes(term));
         }
 
         const peso = { historia: 0, selados: 1, nacoes: 2, raids: 3 };
@@ -1374,7 +1382,7 @@
         const screen = document.getElementById('storyScreen');
         if (!screen || !screen.classList.contains('active')) return;
         const titleEl = screen.querySelector('.story-title');
-        if (titleEl && titleEl.textContent.indexOf('BESTIÁRIO') !== -1) {
+        if (titleEl && (titleEl.textContent.indexOf('BESTIÁRIO') !== -1 || titleEl.textContent.indexOf('BESTIARY') !== -1)) {
             setTimeout(() => window.renderBestiaryScreen(), 150);
         }
     })();
@@ -1619,7 +1627,7 @@
         } else {
             console.log('Já estava descoberto');
         }
-        if (document.querySelector('#storyScreen.active .story-title')?.textContent.indexOf('BESTIÁRIO') !== -1) {
+        if (document.querySelector('#storyScreen.active .story-title')?.textContent && /BESTIÁRIO|BESTIARY/.test(document.querySelector('#storyScreen.active .story-title').textContent)) {
             window.renderBestiaryScreen();
         }
     };
@@ -1632,7 +1640,7 @@
             if (typeof saveStoryProgress === 'function') saveStoryProgress();
             console.log('🔄 Pesadelo ocultado');
         }
-        if (document.querySelector('#storyScreen.active .story-title')?.textContent.indexOf('BESTIÁRIO') !== -1) {
+        if (document.querySelector('#storyScreen.active .story-title')?.textContent && /BESTIÁRIO|BESTIARY/.test(document.querySelector('#storyScreen.active .story-title').textContent)) {
             window.renderBestiaryScreen();
         }
     };
@@ -1793,7 +1801,7 @@
     window._syncBestiarioManual = function() {
         const n = sincronizarDescobertas();
         console.log('✅ ' + n + ' sincronizações aplicadas');
-        if (document.querySelector('#storyScreen.active .story-title')?.textContent.indexOf('BESTIÁRIO') !== -1) {
+        if (document.querySelector('#storyScreen.active .story-title')?.textContent && /BESTIÁRIO|BESTIARY/.test(document.querySelector('#storyScreen.active .story-title').textContent)) {
             window.renderBestiaryScreen();
         }
     };
@@ -1903,7 +1911,7 @@
         } else {
             console.log(deusId + ' já estava marcado');
         }
-        if (document.querySelector('#storyScreen.active .story-title')?.textContent.indexOf('BESTIÁRIO') !== -1) {
+        if (document.querySelector('#storyScreen.active .story-title')?.textContent && /BESTIÁRIO|BESTIARY/.test(document.querySelector('#storyScreen.active .story-title').textContent)) {
             window.renderBestiaryScreen();
         }
     };
@@ -1926,7 +1934,7 @@
         });
         if (n > 0 && typeof saveStoryProgress === 'function') saveStoryProgress();
         console.log(n + ' deuses finais registrados');
-        if (document.querySelector('#storyScreen.active .story-title')?.textContent.indexOf('BESTIÁRIO') !== -1) {
+        if (document.querySelector('#storyScreen.active .story-title')?.textContent && /BESTIÁRIO|BESTIARY/.test(document.querySelector('#storyScreen.active .story-title').textContent)) {
             window.renderBestiaryScreen();
         }
     };

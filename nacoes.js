@@ -2163,8 +2163,8 @@
         const txt = titleEl.textContent.toUpperCase();
 
         let tabAtual = null;
-        if (txt.includes('SEMANA DAS SOMBRAS')) tabAtual = 'selados';
-        if (txt.includes('SETE NAÇÕES')) tabAtual = 'nacoes';
+        if (txt.includes('SEMANA DAS SOMBRAS') || txt.includes('WEEK OF SHADOWS')) tabAtual = 'selados';
+        if (txt.includes('SETE NAÇÕES') || txt.includes('SEVEN NATIONS')) tabAtual = 'nacoes';
         if (!tabAtual) return;
 
         // Remove abas existentes (evita duplicata)
@@ -2290,7 +2290,7 @@
         const titleEl = screen.querySelector('.story-title');
         if (!titleEl) return;
         const txt = titleEl.textContent.toUpperCase();
-        if (!txt.includes('SEMANA DAS SOMBRAS') && !txt.includes('SETE NAÇÕES')) return;
+        if (!txt.includes('SEMANA DAS SOMBRAS') && !txt.includes('WEEK OF SHADOWS') && !txt.includes('SETE NAÇÕES') && !txt.includes('SEVEN NATIONS')) return;
         if (!document.querySelector('.nacao-tabs-nav')) {
             _injectTabsV2();
         }
@@ -5500,7 +5500,7 @@
 
         // Aldeia tem título diferente (a tela principal não usa .story-title)
         const naAldeia = !!ss.querySelector('.story-ald-title') ||
-                        (ss.querySelector('.story-title')?.textContent?.trim().toUpperCase() === 'ALDEIA');
+                        (['ALDEIA','VILLAGE'].includes(ss.querySelector('.story-title')?.textContent?.trim().toUpperCase()));
 
         const shouldShow = !gsAtivoReal && !naAldeia;
 
@@ -6109,10 +6109,10 @@
         const title = raw.replace(/^[\u{1F300}-\u{1FAFF}\u{2600}-\u{27BF}\s]+/u, '').toUpperCase().trim();
 
         // Tela principal do evento
-        if (title.includes('AS SETE NAÇÕES') || title === 'SETE NAÇÕES') return 'evento';
+        if (title.includes('AS SETE NAÇÕES') || title === 'SETE NAÇÕES' || title.includes('THE SEVEN NATIONS') || title === 'SEVEN NATIONS') return 'evento';
 
         // Loja das Nações (mantém a imagem do mapa)
-        if (title.includes('LOJA DAS NAÇÕES')) return 'evento';
+        if (title.includes('LOJA DAS NAÇÕES') || title.includes('NATIONS SHOP')) return 'evento';
 
         // Fases de uma nação (título = nome da nação)
         if (typeof NACOES !== 'undefined') {

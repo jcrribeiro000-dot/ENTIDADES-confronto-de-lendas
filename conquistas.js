@@ -1673,7 +1673,7 @@
             if (when) {
                 try {
                     const d = new Date(when);
-                    dataHTML = `<div class="conq-data">${d.toLocaleDateString('pt-BR')}</div>`;
+                    dataHTML = `<div class="conq-data">${d.toLocaleDateString(window.entidadesIdioma && window.entidadesIdioma() === 'en' ? 'en-US' : 'pt-BR')}</div>`;
                 } catch(e) {}
             }
         }
@@ -1690,7 +1690,7 @@
         }
 
         return `
-            <div class="conq-card conq-card-${a.raridade} ${unlocked ? 'conq-unlocked' : 'conq-locked'} ${pendente ? 'conq-pendente' : ''}" style="--conq-cor:${cor};">
+            <div class="conq-card conq-card-${a.raridade} ${unlocked ? 'conq-unlocked' : 'conq-locked'} ${pendente ? 'conq-pendente' : ''}" data-conquista-id="${a.id}" style="--conq-cor:${cor};">
                 ${seloHTML}
                 <div class="conq-card-header">
                     <span class="conq-icon">${window._conquistasIconHTML(meta.emojiKey || 'trophy', 'large')}</span>
@@ -2165,7 +2165,7 @@
 
         sectionCards.forEach(card => {
             const title = card.querySelector('.profile-section-title');
-            if (!title || !title.textContent.includes('CONQUISTAS')) return;
+            if (!title || !(title.textContent.includes('CONQUISTAS') || title.textContent.includes('ACHIEVEMENTS'))) return;
 
             const placeholder = card.querySelector('.profile-placeholder-box');
             if (!placeholder) return;

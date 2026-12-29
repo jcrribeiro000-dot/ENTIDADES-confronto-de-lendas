@@ -6045,7 +6045,7 @@ function showStorySaveNameModal(options = {}){
             <div class="story-save-list">
                 ${saves.map(s => `
                     <div class="story-save-item${s.name===lastUsed?' atual':''}" onclick="loadStorySaveFromModal('${window.escapeHtmlEntidades(String(s.name).replace(/\\/g,'\\\\').replace(/'/g,"\\'"))}')">
-                        <div class="story-save-item-name">${window.escapeHtmlEntidades(s.name)}${s.name===lastUsed?' <span class="story-save-item-atual">● ATUAL</span>':''}</div>
+                        <div class="story-save-item-name">${window.escapeHtmlEntidades(s.name)}</div>${s.name===lastUsed?'<span class="story-save-item-atual">● ATUAL</span>':''}
                         <div class="story-save-item-stats">${uiIcon('gold')} ${s.gold} · ${uiIcon('xp')} ${s.xp} XP · ⭐ ${s.stars||0}</div>
                     </div>
                 `).join('')}

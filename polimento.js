@@ -611,8 +611,8 @@
             titulo = ((h && h.textContent) || painel.textContent || '').toUpperCase();
         } catch (e) { titulo = (painel.textContent || '').toUpperCase(); }
         if (/\bDERROTAD[OA]\b/.test(titulo)) return 'win';
-        if (/\bDERROTA\b/.test(titulo) || /A DUPLA CAIU/.test(titulo)) return 'gameover';
-        if (/MARCO 30 FECHADO|CONCLUÍDA|CONCLUIDA|NAÇÃO COMPLETA|NACAO COMPLETA/.test(titulo)) return 'win';
+        if (/\bDERROTA\b/.test(titulo) || /\bDEFEAT\b/.test(titulo) || /A DUPLA CAIU|THE DUO HAS FALLEN/.test(titulo)) return 'gameover';
+        if (/MARCO 30 FECHADO|CONCLUÍDA|CONCLUIDA|NAÇÃO COMPLETA|NACAO COMPLETA|COMPLETED|NATION COMPLETE/.test(titulo)) return 'win';
         if (/SUBIDA ENCERRADA/.test(titulo)) return null; // abandono: sem som final
         return null;
     }

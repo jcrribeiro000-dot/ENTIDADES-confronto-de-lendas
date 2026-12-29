@@ -11,6 +11,8 @@
     <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
     <meta name="apple-mobile-web-app-capable" content="yes">
     <title>ENTIDADES: Confronto de Lendas</title>
+    <!-- v353: fundação PT/EN antes de qualquer tela (seletor 1ª abertura) -->
+    <script src="idioma.js?v=354"></script>
     <link rel="icon" type="image/png" href="assets/img/LbVLpE8.png">
     <link rel="manifest" href="manifest.json">
     <meta name="theme-color" content="#c9a227">
@@ -4152,7 +4154,7 @@
             <button class="title-btn tutorial" id="tutorialTitleBtn" onclick="startTutorial()">🎓 COMO JOGAR</button>
             <button class="title-btn secondary" onclick="showConfigScreen()">CONFIGURAÇÕES</button>
             <button class="title-btn secondary" onclick="openRanking()">RANKING GLOBAL</button>
-            <button class="title-btn secondary" onclick="showTitlesPanel()">TÍTULOS</button>
+            <button class="title-btn secondary" id="btnTitulosLegado" onclick="showTitlesPanel()">TÍTULOS</button>
             <button class="title-btn secondary" onclick="showBestiaryModal()">BESTIÁRIO</button>
             <button class="title-btn" onclick="showStoryScreen()" style="background: linear-gradient(135deg, #8a3030, #4a1010); border-color: #c9a227;">📖 MODO HISTÓRIA</button>
         </div>
@@ -4605,10 +4607,10 @@
             </div>
             
             <div class="title-tabs">
-                <button class="title-tab-btn title-tab-active" onclick="switchTitleTab('basic')">BÁSICOS</button>
-                <button class="title-tab-btn" onclick="switchTitleTab('elemental')">ELEMENTAIS</button>
-                <button class="title-tab-btn" onclick="switchTitleTab('class')">DE CLASSE</button>
-                <button class="title-tab-btn" onclick="switchTitleTab('unique')">ÚNICOS</button>
+                <button class="title-tab-btn title-tab-active" data-tab="basic" onclick="switchTitleTab('basic')">BÁSICOS</button>
+                <button class="title-tab-btn" data-tab="elemental" onclick="switchTitleTab('elemental')">ELEMENTAIS</button>
+                <button class="title-tab-btn" data-tab="class" onclick="switchTitleTab('class')">DE CLASSE</button>
+                <button class="title-tab-btn" data-tab="unique" onclick="switchTitleTab('unique')">ÚNICOS</button>
             </div>
             
             <select id="activeTitleSelect" style="width: 100%; padding: 10px; margin-bottom: 15px; background: linear-gradient(135deg, #3d2d18, #2a1f10); color: #e8dcc4; border: 1px solid #6a5024; border-radius: 4px; font-family: 'EB Garamond', serif; font-size: 1rem;" onchange="updateActiveTitle()">
@@ -5231,47 +5233,47 @@
             measurementId: "G-B3J88KE02C"
         });
     </script>
-    <script src="entidades.js"></script>
-    <script src="historia.js"></script>
+    <script src="entidades.js?v=353"></script>
+    <script src="historia.js?v=353"></script>
     <script src="historia-progresso.js"></script>
-    <script src="historia-atmosfera-herois.js?v=348"></script>
-    <script src="historia-eventos.js?v=339"></script>
-    <script src="historia-sistemas.js?v=348"></script>
-    <script src="historia-combate.js?v=348"></script>
-    <script src="historia-expedicoes.js?v=346"></script>
-    <script src="nacoes.js?v=331"></script>
+    <script src="historia-atmosfera-herois.js?v=350"></script>
+    <script src="historia-eventos.js?v=352"></script>
+    <script src="historia-sistemas.js?v=351"></script>
+    <script src="historia-combate.js?v=351"></script>
+    <script src="historia-expedicoes.js?v=353"></script>
+    <script src="nacoes.js?v=351"></script>
     <script src="fx.js"></script>
-    <script src="coop.js?v=334"></script>
-    <script src="pvp.js?v=334"></script>
+    <script src="coop.js?v=354"></script>
+    <script src="pvp.js?v=354"></script>
     <script src="raid.js?v=346"></script>
     <script src="ui-confirm.js?v=333"></script>
     <script>
         // Rede de segurança: se ui-confirm.js não subir no deploy, o jogo
         // continua funcionando com os diálogos nativos do navegador.
         if (typeof window.uiAviso !== 'function') {
-            window.uiAviso = function (m) { alert(m); };
+            window.uiAviso = function (m) { alert(window.traduzirEntidades ? window.traduzirEntidades(m) : m); };
         }
         if (typeof window.uiConfirm !== 'function') {
-            window.uiConfirm = function (m) { return Promise.resolve(confirm(m)); };
+            window.uiConfirm = function (m) { return Promise.resolve(confirm(window.traduzirEntidades ? window.traduzirEntidades(m) : m)); };
         }
     </script>
     <script>/* v270: intro pendente desde o inicio, antes dos watchdogs da aldeia */
     window._introPendente = !/[?&]skipIntro=1/.test(location.search);
     window._introConcluida = false;</script>
-    <script src="aldeia.js?v=347"></script>
-    <script src="conquistas.js?v=326"></script>
-    <script src="conhecimento.js"></script>
-    <script src="ajuda.js"></script>
+    <script src="aldeia.js?v=353"></script>
+    <script src="conquistas.js?v=353"></script>
+    <script src="conhecimento.js?v=352"></script>
+    <script src="ajuda.js?v=351"></script>
     <script src="historia-pa-morte.js"></script>
     <!-- Números da interface ×10 (experimento visual). Desligar: ?visualStats10x=0 ou window.disableVisualStats10x() -->
     <script src="visual-stats-10x.js"></script>
     <script src="assets-emojis.js"></script>
-    <script src="selo-novo.js"></script>
-    <script src="navegacao-voltar.js?v=340"></script>
+    <script src="selo-novo.js?v=353"></script>
+    <script src="navegacao-voltar.js?v=351"></script>
     <script src="tutorial-fases.js"></script>
     <script src="raid-solo.js"></script>
-    <script src="intro.js"></script>
-    <script src="conta-google.js"></script>
+    <script src="intro.js?v=349"></script>
+    <script src="conta-google.js?v=353"></script>
     <!-- Identidade visual temática de PAs/skills (carregada por último) -->
     <script src="fx-identidade.js?v=344"></script>
     <!-- V222 — Modo leve opcional nas Configurações (padrão desligado) -->
@@ -5323,12 +5325,12 @@
     <!-- V293 — Nome online único: perfil + criação de save, depois de torre.js -->
     <script src="nome-online.js"></script>
     <!-- V296 — Identidade visual profunda: por último, só visual -->
-    <script src="identidade-visual.js"></script>
+    <script src="identidade-visual.js?v=352"></script>
     <script src="jackpot-lv11-fix.js"></script>
-    <script src="tutorial-guiado.js?v=327"></script>
-    <script src="excluir-save.js?v=303"></script>
+    <script src="tutorial-guiado.js?v=349"></script>
+    <script src="excluir-save.js?v=353"></script>
     <script src="aura-ancestral.js?v=309"></script>
     <script src="magia-cinematografica.js?v=307"></script>
-    <script src="polimento.js?v=324"></script>
+    <script src="polimento.js?v=349"></script>
 </body>
 </html>

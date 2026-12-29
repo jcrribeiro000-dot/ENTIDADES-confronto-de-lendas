@@ -3249,11 +3249,11 @@
                     const btns = document.querySelectorAll('.tutorial-complete-btn');
                     btns.forEach(btn => {
                         const txt = (btn.textContent || '').trim().toUpperCase();
-                        if (txt.includes('JOGAR AGORA')) {
+                        if (txt.includes('JOGAR AGORA') || txt.includes('PLAY NOW')) {
                             btn.innerHTML = '← VOLTAR AOS ATOS';
                             btn.onclick = () => window.closeTutorialComplete(false);
                         }
-                        if (txt.includes('MENU PRINCIPAL')) {
+                        if (txt.includes('MENU PRINCIPAL') || txt.includes('MAIN MENU')) {
                             btn.style.display = 'none';
                         }
                     });
@@ -3536,15 +3536,15 @@
 
     function detectarTela(titleTxt) {
         if (titleTxt.includes('OCA')) return 'oca';
-        if (titleTxt.includes('ATOS')) return 'atos';
-        if (titleTxt.includes('TESOURARIA')) return 'tesouraria';
-        if (titleTxt.includes('CURANDEIRO') || titleTxt.includes('ESCAMBO')) return 'loja';
-        if (titleTxt.includes('SEMANA DAS SOMBRAS')) return 'evento';
-        if (titleTxt.includes('EVENTOS')) return 'eventos';
+        if (titleTxt.includes('ATOS') || titleTxt.includes('ACTS')) return 'atos';
+        if (titleTxt.includes('TESOURARIA') || titleTxt.includes('TREASURY')) return 'tesouraria';
+        if (titleTxt.includes('CURANDEIRO') || titleTxt.includes('ESCAMBO') || titleTxt.includes('TRADE')) return 'loja';
+        if ((titleTxt.includes('SEMANA DAS SOMBRAS') || titleTxt.includes('WEEK OF SHADOWS'))) return 'evento';
+        if (titleTxt.includes('EVENTOS') || titleTxt.includes('EVENTS')) return 'eventos';
         if (titleTxt.includes('PVP')) return 'pvp';
         if (titleTxt.includes('COOP')) return 'coop';
         if (titleTxt.includes('RITUAL')) return 'ritual';
-        if (titleTxt.includes('BESTIÁRIO')) return 'bestiario';
+        if (titleTxt.includes('BESTIÁRIO') || titleTxt.includes('BESTIARY')) return 'bestiario';
         return null;
     }
 
@@ -3809,7 +3809,7 @@
             const perg = `Já existe um save "${name}". Carregar?`;
             const carregar = (typeof uiConfirm === 'function')
                 ? await uiConfirm(perg, { titulo: 'Save existente', ok: 'Carregar', cancelar: 'Cancelar' })
-                : confirm(perg);
+                : confirm(window.traduzirEntidades ? window.traduzirEntidades(perg) : perg);
             if (!carregar) return;
             if (typeof loadStoryProgressByName === 'function') loadStoryProgressByName(name);
         } else {
@@ -4628,7 +4628,7 @@
             const perg = `Já existe um save "${name}". Carregar?`;
             const carregar = (typeof uiConfirm === 'function')
                 ? await uiConfirm(perg, { titulo: 'Save existente', ok: 'Carregar', cancelar: 'Cancelar' })
-                : confirm(perg);
+                : confirm(window.traduzirEntidades ? window.traduzirEntidades(perg) : perg);
             if (!carregar) return;
             if (typeof loadStoryProgressByName === 'function') loadStoryProgressByName(name);
         } else {
@@ -4995,7 +4995,7 @@
                 if (!topDiv) return;
 
                 const backBtn = topDiv.querySelector('.story-back-btn');
-                if (backBtn && backBtn.textContent.includes('VOLTAR')) {
+                if (backBtn && (backBtn.textContent.includes('VOLTAR') || backBtn.textContent.includes('BACK'))) {
                     backBtn.remove();
 
                     // Como o botão era o motivo do margin-top no título,
@@ -5057,15 +5057,15 @@
     function _getTelaKey(titulo) {
         const T = (titulo || '').toUpperCase();
         if (T.includes('OCA')) return 'oca';
-        if (T.includes('ATOS')) return 'atos';
-        if (T.includes('TESOURARIA')) return 'tesouraria';
-        if (T.includes('CURANDEIRO') || T.includes('ESCAMBO')) return 'loja';
-        if (T.includes('SEMANA DAS SOMBRAS')) return 'evento';
-        if (T.includes('EVENTOS')) return 'eventos';
+        if (T.includes('ATOS') || T.includes('ACTS')) return 'atos';
+        if (T.includes('TESOURARIA') || T.includes('TREASURY')) return 'tesouraria';
+        if (T.includes('CURANDEIRO') || T.includes('ESCAMBO') || T.includes('TRADE')) return 'loja';
+        if ((T.includes('SEMANA DAS SOMBRAS') || T.includes('WEEK OF SHADOWS'))) return 'evento';
+        if (T.includes('EVENTOS') || T.includes('EVENTS')) return 'eventos';
         if (T.includes('PVP')) return 'pvp';
         if (T.includes('COOP')) return 'coop';
         if (T.includes('RITUAL')) return 'ritual';
-        if (T.includes('BESTIÁRIO')) return 'bestiario';
+        if (T.includes('BESTIÁRIO') || T.includes('BESTIARY')) return 'bestiario';
         return null;
     }
 

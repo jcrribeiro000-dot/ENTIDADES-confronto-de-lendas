@@ -57,7 +57,7 @@
     const esc = (s) => (typeof window.escapeHtmlEntidades === 'function')
         ? window.escapeHtmlEntidades(String(s == null ? '' : s))
         : String(s == null ? '' : s).replace(/[&<>"']/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
-    const aviso = (msg) => { if (typeof window.uiAviso === 'function') window.uiAviso(msg); else alert(msg); };
+    const aviso = (msg) => { if (typeof window.uiAviso === 'function') window.uiAviso(msg); else alert(window.traduzirEntidades ? window.traduzirEntidades(msg) : msg); };
     const auth = () => (typeof firebase !== 'undefined' && firebase.auth) ? firebase.auth() : null;
     const provedorGoogle = (u) => u && u.providerData
         ? u.providerData.find(p => p && p.providerId === 'google.com') : null;
@@ -254,7 +254,7 @@
     }
     function fmtData(ms) {
         if (!ms) return 'data desconhecida';
-        try { return new Date(ms).toLocaleString('pt-BR'); } catch (e) { return String(ms); }
+        try { return new Date(ms).toLocaleString(window.entidadesIdioma && window.entidadesIdioma() === 'en' ? 'en-US' : 'pt-BR'); } catch (e) { return String(ms); }
     }
     function chaveLocalDe(nome) { return 'entity_story_save_' + String(nome).toLowerCase().trim(); }
     function registrarSincronizado(uid, id, nome, hash, nuvemMs) {
@@ -457,7 +457,7 @@
             ? await window.uiConfirm('Recarregar o jogo agora para jogar com o save baixado? ' +
                 'Sem recarregar, o progresso em memória pode sobrescrever o download ao salvar.',
                 { titulo: 'Save baixado', ok: 'Recarregar agora', cancelar: 'Depois' })
-            : confirm('Recarregar o jogo agora para jogar com o save baixado?');
+            : confirm(window.traduzirEntidades ? window.traduzirEntidades('Recarregar o jogo agora para jogar com o save baixado?') : 'Recarregar o jogo agora para jogar com o save baixado?');
         if (recarregar && window.location && typeof window.location.reload === 'function') {
             window.location.reload(); return;
         }
@@ -528,7 +528,7 @@
                     ? await window.uiConfirm('Substituir o save local "' + nome + '" pela versão da nuvem de ' +
                         fmtData(doc.atualizadoEmMs) + '? O backup que você exportou guarda a versão local. Isso não apaga os outros saves.',
                         { titulo: 'Usar versão da nuvem', ok: 'Substituir local', cancelar: 'Cancelar' })
-                    : confirm('Substituir o save local pela versão da nuvem?');
+                    : confirm(window.traduzirEntidades ? window.traduzirEntidades('Substituir o save local pela versão da nuvem?') : 'Substituir o save local pela versão da nuvem?');
                 if (!ok) return;
             }
             await concluirDownload(uid, doc, null);
@@ -871,7 +871,7 @@
             'Salas coop/PvP criadas pelo jogador temporário deste aparelho não acompanham a troca.';
         const confirmou = (typeof window.uiConfirm === 'function')
             ? await window.uiConfirm(pergunta, { titulo: 'Entrar em conta existente', ok: 'Entrar nessa conta', cancelar: 'Cancelar' })
-            : confirm(pergunta);
+            : confirm(window.traduzirEntidades ? window.traduzirEntidades(pergunta) : pergunta);
         if (!confirmou || !_credencialExistente) return;
 
         const credencial = _credencialExistente.credential;
@@ -891,7 +891,7 @@
             const recarregar = (typeof window.uiConfirm === 'function')
                 ? await window.uiConfirm('Recarregar o jogo agora para coop/PvP usarem a conta antiga? Seus saves locais não serão apagados.',
                     { titulo: 'Conta trocada', ok: 'Recarregar agora', cancelar: 'Depois' })
-                : confirm('Recarregar o jogo agora para coop/PvP usarem a conta antiga?');
+                : confirm(window.traduzirEntidades ? window.traduzirEntidades('Recarregar o jogo agora para coop/PvP usarem a conta antiga?') : 'Recarregar o jogo agora para coop/PvP usarem a conta antiga?');
             if (recarregar && window.location && typeof window.location.reload === 'function') {
                 window.location.reload();
                 return;

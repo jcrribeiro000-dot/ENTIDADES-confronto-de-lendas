@@ -128,7 +128,8 @@
     }
 
     function confirmacaoValida(texto) {
-        return String(texto || '').trim().toUpperCase() === 'EXCLUIR';
+        var palavra = String(texto || '').trim().toUpperCase();
+        return palavra === 'EXCLUIR' || palavra === 'DELETE';
     }
 
     // ---------- tela ----------
@@ -139,7 +140,7 @@
                 return { '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c]; });
     };
     var aviso = function (msg) {
-        if (typeof window.uiAviso === 'function') window.uiAviso(msg); else alert(msg);
+        if (typeof window.uiAviso === 'function') window.uiAviso(msg); else alert(window.traduzirEntidades ? window.traduzirEntidades(msg) : msg);
     };
 
     function css() {
@@ -233,7 +234,7 @@
         overlay.className = 'excluir-save-overlay';
         overlay.id = 'excluirSaveOverlay';
         var criado = save.criadoEm
-            ? new Date(save.criadoEm).toLocaleDateString('pt-BR') : 'data desconhecida';
+            ? new Date(save.criadoEm).toLocaleDateString(window.entidadesIdioma && window.entidadesIdioma() === 'en' ? 'en-US' : 'pt-BR') : 'data desconhecida';
         overlay.innerHTML =
             '<div class="excluir-save-painel" role="dialog" aria-modal="true">' +
             '<h3>🗑 EXCLUIR SAVE</h3>' +

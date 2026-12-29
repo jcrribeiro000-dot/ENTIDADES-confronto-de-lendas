@@ -582,7 +582,7 @@ function pvpModalAceitar(room) {
                 </div>
                 <div style="padding: 20px;">
                     <div style="text-align:center; margin-bottom:20px;">
-                        <div style="font-family:'Cinzel',serif; color:#c39bd3; font-size:1.1rem;">${room.criador.nome}</div>
+                        <div class="entidades-nao-traduzir" style="font-family:'Cinzel',serif; color:#c39bd3; font-size:1.1rem;">${room.criador.nome}</div>
                         <div style="font-family:'EB Garamond',serif; color:#b8a577; font-size:.95rem; font-style:italic;">desafiou você valendo:</div>
                     </div>
                     ${apostaXP > 0 || apostaGold > 0 ? `
@@ -785,10 +785,10 @@ function pvpRenderCard(room, tipo) {
                 ${badge}
             </div>
             <div class="coop-card-players">
-                <span class="coop-jogador ${isC ? 'me' : ''}">👤 ${window.escapeHtmlEntidades(room.criador?.nome || '?')} <b>(${window.escapeHtmlEntidades(room.criador?.heroi || '?')})</b></span>
+                <span class="coop-jogador ${isC ? 'me' : ''}">👤 <span class="entidades-nao-traduzir">${window.escapeHtmlEntidades(room.criador?.nome || '?')}</span> <b>(${window.escapeHtmlEntidades(room.criador?.heroi || '?')})</b></span>
                 <span class="coop-vs">vs</span>
                 <span class="coop-jogador ${isO ? 'me' : ''} ${!room.oponente ? 'vazio' : ''}">
-                    ${room.oponente ? `👤 ${window.escapeHtmlEntidades(room.oponente.nome)} <b>(${window.escapeHtmlEntidades(room.oponente.heroi)})</b>` : '❓ aguardando...'}
+                    ${room.oponente ? `👤 <span class="entidades-nao-traduzir">${window.escapeHtmlEntidades(room.oponente.nome)}</span> <b>(${window.escapeHtmlEntidades(room.oponente.heroi)})</b>` : '❓ aguardando...'}
                 </span>
             </div>
             <div style="text-align:center; font-family:'EB Garamond',serif; color:#e8b923; font-size:.85rem; margin-top:6px;">
@@ -2531,7 +2531,7 @@ function pvpMostrarResumoAcao(resumo, quem) {
     el.innerHTML = `
         <span class="coop-resumo-icon">📢</span>
         <div>
-            <div class="coop-resumo-quem">${quem || 'Adversário'} jogou</div>
+            <div class="coop-resumo-quem">${quem ? `<span class="entidades-nao-traduzir">${window.escapeHtmlEntidades(quem)}</span>` : 'Adversário'} jogou</div>
             <div class="coop-resumo-texto">${resumo}</div>
         </div>
     `;
