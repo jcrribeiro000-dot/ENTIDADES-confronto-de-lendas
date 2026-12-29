@@ -396,6 +396,13 @@
         try { varrerBatalha(); } catch (e) {}
         try { varrerCards(); } catch (e) {}
         try { varrerDetalhes(); } catch (e) {}
+        // v358: aura temática sincroniza NESTA varredura (sem observer/
+        // timer próprios). Idempotente: tela igual não cria/remove nó.
+        try {
+            if (typeof window.aurasTematicasSincronizar === 'function') {
+                window.aurasTematicasSincronizar();
+            }
+        } catch (e) {}
     }
 
     function varrerBatalha() {
@@ -471,7 +478,20 @@
         new MutationObserver(function (muts) {
             for (var i = 0; i < muts.length; i++) {
                 var alvo = muts[i].target;
-                if (alvo && alvo.closest && alvo.closest('.anc')) continue;
+                if (alvo && alvo.closest &&
+                    alvo.closest('.anc,.tema-aura,.profile-aura-seal')) continue;
+                // Inserção/remoção só da camada temática não reagenda:
+                // ela é resultado desta varredura, não mudança da tela.
+                var nos = muts[i].addedNodes;
+                var soTema = nos.length > 0;
+                for (var j = 0; j < nos.length; j++) {
+                    var n = nos[j];
+                    if (!n.classList || (!n.classList.contains('tema-aura') &&
+                        !n.classList.contains('profile-aura-seal'))) {
+                        soTema = false; break;
+                    }
+                }
+                if (soTema && !muts[i].removedNodes.length) continue;
                 agendar();
                 return;
             }

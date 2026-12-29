@@ -121,10 +121,12 @@ function coopElemSaveLocal() {
 // skin reais, p/ o parceiro ver aura lv11/skin como são (antes o
 // cliente dele emprestava o nível/skin do save dele).
 function coopVisualLocal(heroClass) {
-    let nivel = 1, skinId = null;
+    let nivel = 1, skinId = null, auraId = null;
     try { if (typeof getHeroLevel === 'function') nivel = getHeroLevel(heroClass) || 1; } catch (e) {}
     try { if (typeof window.skinsEquipada === 'function') skinId = window.skinsEquipada(heroClass) || null; } catch (e) {}
-    return { heroiNivel: nivel, skinId };
+    // v358: aura temática verdadeira do dono vai no retrato da sala.
+    try { if (typeof window.getAuraAplicada === 'function') auraId = window.getAuraAplicada(heroClass) || null; } catch (e) {}
+    return { heroiNivel: nivel, skinId, auraId };
 }
 // Elemento efetivo de um player qualquer, sem confiar em p.element.
 function coopElemDoPlayer(p, idx) {
@@ -1366,6 +1368,8 @@ function coopCapturarJogador(p, i) {
             : (typeof p._nivelSync === 'number' ? p._nivelSync : null),
         skinId: i === coopMeuIdx() ? coopVisualLocal(p.class).skinId
             : (p._skinSync || null),
+        auraId: i === coopMeuIdx() ? coopVisualLocal(p.class).auraId
+            : (p._auraSync || null),
     };
 }
 
@@ -1429,6 +1433,9 @@ function coopRebuildPlayers() {
                     : ((i === 0 ? rd.criador : rd.oponente)?.heroiNivel ?? null)),
             _skinSync: placeholder ? null
                 : (estadoP?.skinId ?? ((i === 0 ? rd.criador : rd.oponente)?.skinId ?? null)),
+            _auraSync: placeholder ? null
+                : (estadoP?.auraId ?? ((i === 0 ? rd.criador : rd.oponente)?.auraId
+                    ?? (i === meuIdx ? coopVisualLocal(heroClass).auraId : null))),
             placeholder: !!placeholder,
             // Travas contra as camadas solo (nivel/equipamento do
             // initStoryBattle/evento) reaplicarem o save local nos
@@ -3410,6 +3417,9 @@ function coopAplicarEstadoDoRoom(room) {
                     players[i]._saveElemSync = coopElemNorm(pData.saveElement);
                     players[i].element = players[i]._elemSync;
                 }
+                if (typeof pData.nivel === 'number') players[i]._nivelSync = pData.nivel;
+                if ('skinId' in pData) players[i]._skinSync = pData.skinId || null;
+                if ('auraId' in pData) players[i]._auraSync = pData.auraId || null;
 
                 const tok = document.getElementById(`tokenP${i}`);
                 if (tok) {
@@ -3856,6 +3866,12 @@ async function coopProcessarSnapshotSala(doc) {
                     players[1]._saveElemSync = _elemOponente.save;
                     players[1].name = data.oponente.nome;
                     players[1].placeholder = false;
+                    players[1]._nivelSync = data.estadoJogo?.players?.[1]?.nivel
+                        ?? data.oponente.heroiNivel ?? null;
+                    players[1]._skinSync = data.estadoJogo?.players?.[1]?.skinId
+                        ?? data.oponente.skinId ?? null;
+                    players[1]._auraSync = data.estadoJogo?.players?.[1]?.auraId
+                        ?? data.oponente.auraId ?? null;
                     // Stats do convidado vem do retrato que ELE
                     // publicou ao entrar; sala legada cai na base.
                     const _estadoP2 = data.estadoJogo?.players?.[1] || null;

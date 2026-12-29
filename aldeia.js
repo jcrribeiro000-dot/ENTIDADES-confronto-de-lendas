@@ -3853,10 +3853,12 @@
             const leaderName = leaderData ? leaderData.displayName : (leaderId || 'Sem Líder');
             
             let avatarURL = '';
+            let avatarHero = leaderId;
             if (leaderId && typeof SPRITES !== 'undefined' && SPRITES[leaderId]) {
                 avatarURL = SPRITES[leaderId];
             } else {
                 const selHero = (STORY_PROGRESS.selectedHeroes && STORY_PROGRESS.selectedHeroes[0]) || 'Tupa';
+                avatarHero = selHero;
                 avatarURL = (typeof SPRITES !== 'undefined' && SPRITES[selHero]) ? SPRITES[selHero] : '';
             }
 
@@ -3864,7 +3866,7 @@
             topBar.innerHTML = `
                 <!-- Perfil do Jogador -->
                 <div class="modern-profile-btn" onclick="window._abrirTelaPerfilV3()">
-                    <div class="modern-profile-avatar-wrap">
+                    <div class="modern-profile-avatar-wrap" data-hero="${avatarHero || ''}">
                         ${avatarURL ? `<img src="${avatarURL}" class="modern-profile-avatar">` : `<div class="modern-profile-avatar-empty">👤</div>`}
                         <div class="modern-profile-element elem-${saveEl}">${typeof elemIcon === 'function' ? elemIcon(saveEl) : ''}</div>
                     </div>
@@ -3920,10 +3922,12 @@
         const leaderName = leaderData ? leaderData.displayName : (leaderId || 'Nenhum escolhido');
         
         let avatarURL = '';
+        let avatarHero = leaderId;
         if (leaderId && typeof SPRITES !== 'undefined' && SPRITES[leaderId]) {
             avatarURL = SPRITES[leaderId];
         } else {
             const selHero = (STORY_PROGRESS.selectedHeroes && STORY_PROGRESS.selectedHeroes[0]) || 'Tupa';
+            avatarHero = selHero;
             avatarURL = (typeof SPRITES !== 'undefined' && SPRITES[selHero]) ? SPRITES[selHero] : '';
         }
 
@@ -3935,7 +3939,7 @@
                 </div>
 
                 <div class="profile-main-card">
-                    <div class="profile-big-avatar-wrap">
+                    <div class="profile-big-avatar-wrap" data-hero="${avatarHero || ''}">
                         ${avatarURL ? `<img src="${avatarURL}" class="profile-big-avatar">` : `<div class="profile-big-avatar-empty">👤</div>`}
                         <div class="profile-big-element elem-${saveEl}">${elemIcon(saveEl)} ${saveEl}</div>
                     </div>

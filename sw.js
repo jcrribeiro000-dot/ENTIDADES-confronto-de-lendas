@@ -1,4 +1,4 @@
-const CACHE = 'entidades-v357';
+const CACHE = 'entidades-v358';
 // Cache de imagens/sons/vídeos: nome ESTÁVEL, não muda a cada versão.
 // É ele que impede a primeira skill depois de uma atualização de ficar
 // sem sprite e sem som (o bump apagava o cache inteiro, inclusive os
@@ -19,9 +19,9 @@ const ASSETS = [
   './nacoes.js?v=351',
   './conhecimento.js?v=352',
   './visual-stats-10x.js',
-  './coop.js?v=354',
+  './coop.js?v=358',
   './raid.js?v=346',
-  './pvp.js?v=354',
+  './pvp.js?v=358',
   './historia-pa-morte.js',
   './raid-solo.js',
   './ui-confirm.js',
@@ -34,13 +34,13 @@ const ASSETS = [
   './modo-leve.js',
   './temas-catalogo.js?v=332',
   './calendario-tematico.js?v=332',
-  './auras-tematicas.js?v=327',
+  './auras-tematicas.js?v=358',
   './raids-tematicas.js?v=338',
   './encantos-tematicos.js?v=334',
   './herois-divinos.js?v=331',
   './versao-jogo.js',
   './fx.js',
-  './aldeia.js?v=353',
+  './aldeia.js?v=358',
   './conquistas.js?v=353',
   './ajuda.js?v=351',
   './intro.js?v=349',
@@ -52,7 +52,7 @@ const ASSETS = [
   './jackpot-lv11-fix.js',
   './tutorial-guiado.js?v=356',
   './excluir-save.js?v=353',
-  './aura-ancestral.js?v=309',
+  './aura-ancestral.js?v=358',
   './magia-cinematografica.js?v=307',
   './polimento.js?v=349'
 ];

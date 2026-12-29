@@ -240,10 +240,12 @@ function pvpSnapshot(p) {
 // V306 — verdade visual do MEU herói p/ o retrato: nível e skin
 // reais, p/ o adversário ver aura lv11/skin como são.
 function pvpVisualLocal(heroClass) {
-    let nivel = 1, skinId = null;
+    let nivel = 1, skinId = null, auraId = null;
     try { if (typeof getHeroLevel === 'function') nivel = getHeroLevel(heroClass) || 1; } catch (e) {}
     try { if (typeof window.skinsEquipada === 'function') skinId = window.skinsEquipada(heroClass) || null; } catch (e) {}
-    return { heroiNivel: nivel, skinId };
+    // v358: aura temática verdadeira do dono vai no retrato da sala.
+    try { if (typeof window.getAuraAplicada === 'function') auraId = window.getAuraAplicada(heroClass) || null; } catch (e) {}
+    return { heroiNivel: nivel, skinId, auraId };
 }
 function pvpCapturarJogador(p, i) {
     return {
@@ -261,6 +263,8 @@ function pvpCapturarJogador(p, i) {
             : (typeof p._nivelSync === 'number' ? p._nivelSync : null),
         skinId: i === pvpMeuIdx() ? pvpVisualLocal(p.class).skinId
             : (p._skinSync || null),
+        auraId: i === pvpMeuIdx() ? pvpVisualLocal(p.class).auraId
+            : (p._auraSync || null),
     };
 }
 
@@ -1102,6 +1106,9 @@ function pvpRebuildPlayers() {
                     : ((i === 0 ? rd.criador : rd.oponente)?.heroiNivel ?? null)),
             _skinSync: placeholder ? null
                 : (pData.skinId ?? ((i === 0 ? rd.criador : rd.oponente)?.skinId ?? null)),
+            _auraSync: placeholder ? null
+                : (pData.auraId ?? ((i === 0 ? rd.criador : rd.oponente)?.auraId
+                    ?? (i === meuIdx ? pvpVisualLocal(heroClass).auraId : null))),
         };
         if (i === meuIdx && !jogador.placeholder) {
             if (!jogador.statsPublicados) {
@@ -2130,6 +2137,9 @@ async function pvpProcessarSnapshotSala(doc) {
                 players[1]._saveElemSync = _elemOponente.save;
                 players[1].name = data.oponente.nome;
                 players[1].placeholder = false;
+                players[1]._nivelSync = p1Data.nivel ?? data.oponente.heroiNivel ?? null;
+                players[1]._skinSync = p1Data.skinId ?? data.oponente.skinId ?? null;
+                players[1]._auraSync = p1Data.auraId ?? data.oponente.auraId ?? null;
                 players[1].element = p1Data.element || players[1].element;
                 players[1].maxHp = p1Data.maxHp
                     || STORY_HERO_CLASSES[data.oponente.heroiClass]?.hp || 16;
@@ -2243,6 +2253,9 @@ function pvpAplicarEstadoDoRoom(room) {
                 players[i]._saveElemSync = pvpElemNorm(pData.saveElement);
                 players[i].element = players[i]._elemSync;
             }
+            if (typeof pData.nivel === 'number') players[i]._nivelSync = pData.nivel;
+            if ('skinId' in pData) players[i]._skinSync = pData.skinId || null;
+            if ('auraId' in pData) players[i]._auraSync = pData.auraId || null;
             players[i].statsPublicados = !!pData.statsPublicados;
             players[i].divinoHp = pData.divinoHp || 0;
             players[i].divinoAtk = pData.divinoAtk || 0;
