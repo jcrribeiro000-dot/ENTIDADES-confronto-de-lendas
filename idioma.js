@@ -1,20 +1,23 @@
 // =================================================================
-// idioma.js — Fundação PT/EN (v354, falas de batalha + Ato 1 + resumo coop/PvP)
+// idioma.js — Fundação PT/EN (v355, performance da tradução)
 // -----------------------------------------------------------------
 // Preferência do APARELHO (localStorage), fora do save: trocar de
 // idioma nunca apaga progresso e cada jogador de coop/PvP vê a
 // própria língua. Valores internos (FOGO/AGUA/TERRA/AR, ids, chaves
 // de save, nomes do folclore) NÃO são traduzidos — só o rótulo.
 //
-// Escopo v349-v353: primeira hora, Ato 0, Atos 1 a 13, Selados,
-// Nações, Ajuda, Torre Samaúma, Calendário/diárias/auras/encantos
-// Bestiário, perfil/save/conquistas/títulos/conta/Sobre. Restante: raids, Tesouraria/Escambo/Expedições, coop/PvP e legado; o dicionário
-// cresce aqui, num arquivo único.
+// Escopo v349-v354: primeira hora, Ato 0, Atos 1 a 13, Selados,
+// Nações, Ajuda, Torre Samaúma, Calendário/diárias/auras/encantos,
+// Bestiário, perfil/save/conquistas/títulos/conta/Sobre, falas de
+// batalha e resumo coop/PvP. Restante: tutorial guiado, detalhes/
+// passivas do herói, Tesouraria/Escambo/Expedições, raids, telas
+// completas de coop/PvP e legado; o dicionário cresce aqui, num
+// arquivo único. v355: só performance do motor, mesma cobertura.
 // =================================================================
 (function () {
     'use strict';
-    if (window._entidadesIdiomaV354) return;
-    window._entidadesIdiomaV354 = true;
+    if (window._entidadesIdiomaV355) return;
+    window._entidadesIdiomaV355 = true;
 
     var CHAVE_IDIOMA = 'entidades_idioma_v1';
     var CHAVE_ESCOLHA = 'entidades_idioma_escolhido_v1';
@@ -3860,142 +3863,457 @@
         .filter(function (k) { return k.length >= 12; })
         .sort(function (a, b) { return b.length - a.length; });
 
+    // -------------------------------------------------------------
+    // Performance (v355): mesmo resultado, busca indexada.
+    // - Cache limitado por texto, incluindo "não traduziu": número,
+    //   HP, nome e chip repetido viram busca direta.
+    // - Padrões e trechos indexados pelo trigrama mais raro do
+    //   literal obrigatório/chave: só candidatos presentes no texto
+    //   são testados, sempre na ordem original de prioridade.
+    //   Quem não é candidato não pode casar (o literal obrigatório
+    //   teria de estar no texto), então a cobertura é a mesma.
+    // -------------------------------------------------------------
+    var cacheTraducao = new Map();
+    var CACHE_MAX = 3000;
+    var indicesProntos = false;
+    var indicePadroes = null;
+    var indiceTrechos = null;
+    var padroesGenericos = [];
+    var padroesSemLetra = [];
+    var carimboPadroes = null;
+    var carimboTrechos = null;
+    var consultaAtual = 0;
+    var candidatosPadroes = [];
+    var candidatosTrechos = [];
+
+    function chaveTrigrama(texto, i) {
+        return texto.charCodeAt(i) * 4294967296 + texto.charCodeAt(i + 1) * 65536 + texto.charCodeAt(i + 2);
+    }
+
+    // Maior trecho literal que qualquer casamento do padrão é
+    // obrigado a conter (fora de grupos/classes, sem quantificador
+    // opcional). É ele que permite indexar sem perder casamento.
+    // Alternância no nível de cima invalida: vira padrão genérico.
+    function literalObrigatorio(regex) {
+        var fonte = regex.source;
+        var melhor = '';
+        var atual = '';
+        var profundidade = 0;
+        var emClasse = false;
+        var temAlternancia = false;
+        function fechar() { if (atual.length > melhor.length) melhor = atual; atual = ''; }
+        for (var i = 0; i < fonte.length; i++) {
+            var ch = fonte[i];
+            if (emClasse) {
+                if (ch === '\\') i++;
+                else if (ch === ']') emClasse = false;
+                continue;
+            }
+            if (ch === '\\') {
+                var esc = fonte[i + 1];
+                if (esc === undefined) break;
+                if (profundidade > 0) { i++; continue; }
+                // Escape alfanumérico (\d, \w, \n, \u...) não é literal
+                // garantido aqui: fecha o trecho por segurança.
+                if (/[A-Za-z0-9]/.test(esc)) { fechar(); i++; continue; }
+                var qEsc = fonte[i + 2];
+                if (qEsc === '?' || qEsc === '*') { fechar(); i += 2; continue; }
+                if (qEsc === '{') {
+                    var mEsc = /^\{(\d+)(?:,(\d*))?\}/.exec(fonte.slice(i + 2));
+                    if (mEsc) {
+                        if (+mEsc[1] > 0) { atual += esc; fechar(); } else fechar();
+                        i += 1 + mEsc[0].length;
+                        continue;
+                    }
+                }
+                atual += esc;
+                i++;
+                if (qEsc === '+') { fechar(); i++; }
+                continue;
+            }
+            if (ch === '[') { if (profundidade === 0) fechar(); emClasse = true; continue; }
+            if (ch === '(') { if (profundidade === 0) fechar(); profundidade++; continue; }
+            if (ch === ')') { profundidade--; continue; }
+            if (profundidade > 0) continue;
+            if (ch === '|') { temAlternancia = true; fechar(); continue; }
+            if (ch === '.' || ch === '^' || ch === '$' ||
+                ch === '?' || ch === '*' || ch === '+') { fechar(); continue; }
+            if (ch === '{') {
+                var mSolto = /^\{(\d+)(?:,(\d*))?\}/.exec(fonte.slice(i));
+                if (mSolto) { fechar(); i += mSolto[0].length - 1; continue; }
+            }
+            var q = fonte[i + 1];
+            if (q === '?' || q === '*') { fechar(); i++; continue; }
+            if (q === '{') {
+                var m = /^\{(\d+)(?:,(\d*))?\}/.exec(fonte.slice(i + 1));
+                if (m) {
+                    if (+m[1] > 0) { atual += ch; fechar(); } else fechar();
+                    i += m[0].length;
+                    continue;
+                }
+            }
+            atual += ch;
+            if (q === '+') { fechar(); i++; }
+        }
+        fechar();
+        return temAlternancia ? '' : melhor;
+    }
+
+    function construirIndice(chaves) {
+        var frequencia = new Map();
+        var i, j, chave, tri;
+        for (i = 0; i < chaves.length; i++) {
+            chave = chaves[i];
+            for (j = 0; j + 2 < chave.length; j++) {
+                tri = chaveTrigrama(chave, j);
+                frequencia.set(tri, (frequencia.get(tri) || 0) + 1);
+            }
+        }
+        var indice = new Map();
+        for (i = 0; i < chaves.length; i++) {
+            chave = chaves[i];
+            if (chave.length < 3) continue;
+            var melhorPos = 0;
+            var melhorFreq = Infinity;
+            for (j = 0; j + 2 < chave.length; j++) {
+                var freq = frequencia.get(chaveTrigrama(chave, j));
+                if (freq < melhorFreq) {
+                    melhorFreq = freq;
+                    melhorPos = j;
+                    if (freq === 1) break;
+                }
+            }
+            tri = chaveTrigrama(chave, melhorPos);
+            var lista = indice.get(tri);
+            if (!lista) { lista = []; indice.set(tri, lista); }
+            lista.push(i);
+        }
+        return indice;
+    }
+
+    function garantirIndices() {
+        if (indicesProntos) return;
+        indicesProntos = true;
+        var literais = [];
+        for (var i = 0; i < PADROES.length; i++) {
+            var literal = literalObrigatorio(PADROES[i][0]);
+            literais.push(literal);
+            if (literal.length < 3) padroesGenericos.push(i);
+            if (!/[A-Za-zÀ-ÿ]/.test(literal)) padroesSemLetra.push(i);
+        }
+        indicePadroes = construirIndice(literais);
+        indiceTrechos = construirIndice(TRECHOS);
+        carimboPadroes = new Int32Array(PADROES.length);
+        carimboTrechos = new Int32Array(TRECHOS.length);
+    }
+
+    function coletarCandidatos(indice, carimbos, texto, destino) {
+        destino.length = 0;
+        consultaAtual++;
+        if (consultaAtual >= 2147483647) {
+            carimboPadroes.fill(0);
+            carimboTrechos.fill(0);
+            consultaAtual = 1;
+        }
+        for (var i = 0; i + 2 < texto.length; i++) {
+            var lista = indice.get(chaveTrigrama(texto, i));
+            if (!lista) continue;
+            for (var j = 0; j < lista.length; j++) {
+                var id = lista[j];
+                if (carimbos[id] !== consultaAtual) {
+                    carimbos[id] = consultaAtual;
+                    destino.push(id);
+                }
+            }
+        }
+        return destino;
+    }
+
+    function aplicarTrechos(saida) {
+        // Também traduz nomes capturados por padrão (ex.: fase superada).
+        // Só trechos candidatos (trigrama presente) são verificados, na
+        // ordem original; após cada substituição os candidatos são
+        // recalculados, porque a troca pode criar um trecho novo.
+        var inicio = 0;
+        while (saida.length >= 12) {
+            coletarCandidatos(indiceTrechos, carimboTrechos, saida, candidatosTrechos);
+            candidatosTrechos.sort(function (a, b) { return a - b; });
+            var substituiu = false;
+            for (var i = 0; i < candidatosTrechos.length; i++) {
+                var id = candidatosTrechos[i];
+                if (id < inicio) continue;
+                var trecho = TRECHOS[id];
+                if (saida.indexOf(trecho) !== -1) {
+                    saida = saida.split(trecho).join(DIC[trecho]);
+                    inicio = id + 1;
+                    substituiu = true;
+                    break;
+                }
+            }
+            if (!substituiu) break;
+        }
+        return saida;
+    }
+
     function traduzirTexto(texto, forcarEN) {
         if ((idioma !== 'en' && !forcarEN) || !texto) return texto;
         var aparado = texto.trim();
         if (!aparado) return texto;
+        var emCache = cacheTraducao.get(texto);
+        if (emCache !== undefined) return emCache;
+        var resultado;
         if (Object.prototype.hasOwnProperty.call(DIC, aparado)) {
-            return texto.replace(aparado, DIC[aparado]);
-        }
-        var saida = texto;
-        var semTrechos = false;
-        for (var i = 0; i < PADROES.length; i++) {
-            if (PADROES[i][0].test(aparado)) { saida = texto.replace(PADROES[i][0], PADROES[i][1]); semTrechos = PADROES[i][2] === 'semTrechos'; break; }
-        }
-        // Nome curto composto (ex.: conquista — resgate, boss — skill) não alcança TRECHOS.
-        var corte = saida.indexOf(' — ');
-        if (corte > 0 && !semTrechos) {
-            var prefixo = saida.slice(0, corte).trim();
-            if (Object.prototype.hasOwnProperty.call(DIC, prefixo)) {
-                saida = saida.replace(prefixo, DIC[prefixo]);
+            resultado = texto.replace(aparado, DIC[aparado]);
+        } else {
+            garantirIndices();
+            var saida = texto;
+            var semTrechos = false;
+            var candidatos;
+            if (!/[A-Za-zÀ-ÿ]/.test(aparado)) {
+                // Sem letra: chave do dicionário/trecho (todas têm letra)
+                // não casa; só padrões cujo literal obrigatório também
+                // não tem letra podem casar (número, HP, símbolo).
+                candidatos = padroesSemLetra;
+            } else {
+                candidatos = coletarCandidatos(indicePadroes, carimboPadroes, aparado, candidatosPadroes);
+                for (var g = 0; g < padroesGenericos.length; g++) {
+                    var generico = padroesGenericos[g];
+                    if (carimboPadroes[generico] !== consultaAtual) {
+                        carimboPadroes[generico] = consultaAtual;
+                        candidatos.push(generico);
+                    }
+                }
+                candidatos.sort(function (a, b) { return a - b; });
             }
-            var sufixo = saida.slice(saida.indexOf(' — ') + 3).trim();
-            if (sufixo && Object.prototype.hasOwnProperty.call(DIC, sufixo)) {
-                saida = saida.slice(0, saida.lastIndexOf(sufixo)) + DIC[sufixo];
+            for (var i = 0; i < candidatos.length; i++) {
+                var padrao = PADROES[candidatos[i]];
+                if (padrao[0].test(aparado)) {
+                    saida = texto.replace(padrao[0], padrao[1]);
+                    semTrechos = padrao[2] === 'semTrechos';
+                    break;
+                }
             }
+            // Nome curto composto (ex.: conquista — resgate, boss — skill) não alcança TRECHOS.
+            var corte = saida.indexOf(' — ');
+            if (corte > 0 && !semTrechos) {
+                var prefixo = saida.slice(0, corte).trim();
+                if (Object.prototype.hasOwnProperty.call(DIC, prefixo)) {
+                    saida = saida.replace(prefixo, DIC[prefixo]);
+                }
+                var sufixo = saida.slice(saida.indexOf(' — ') + 3).trim();
+                if (sufixo && Object.prototype.hasOwnProperty.call(DIC, sufixo)) {
+                    saida = saida.slice(0, saida.lastIndexOf(sufixo)) + DIC[sufixo];
+                }
+            }
+            // Padrão semTrechos carrega nome de jogador: nunca substitui dentro dele.
+            if (!semTrechos) saida = aplicarTrechos(saida);
+            resultado = saida;
         }
-        // Também traduz nomes capturados por padrão (ex.: fase superada).
-        // Padrão semTrechos carrega nome de jogador: nunca substitui dentro dele.
-        for (var j = 0; !semTrechos && j < TRECHOS.length; j++) {
-            if (saida.indexOf(TRECHOS[j]) !== -1) saida = saida.split(TRECHOS[j]).join(DIC[TRECHOS[j]]);
+        if (texto.length <= 512) {
+            if (cacheTraducao.size >= CACHE_MAX) {
+                // Descarta o lote mais antigo de uma vez (amortizado).
+                var descartar = 500;
+                var chaves = cacheTraducao.keys();
+                var passo;
+                while (descartar-- > 0 && !(passo = chaves.next()).done) {
+                    cacheTraducao.delete(passo.value);
+                }
+            }
+            cacheTraducao.set(texto, resultado);
         }
-        return saida;
+        return resultado;
     }
 
     // -------------------------------------------------------------
     // Tradutor de DOM: só texto visível e atributos de leitura.
     // Nunca toca valor de input, nome de save digitado, script/style.
     // Guarda o original para voltar ao PT sem recarregar.
+    // Em português o observer fica DESLIGADO: sem varredura, custo
+    // de tradução zero como no v348. Ao voltar para EN, os originais
+    // são relidos da tela (que estava em português) antes de traduzir.
     // -------------------------------------------------------------
-    var originaisTexto = new WeakMap();
+    var originaisTexto = new WeakMap(); // nó de texto -> {original, render}
     var originaisAttr = new WeakMap();
     var observador = null;
+    var observando = false;
+    var tradutorIniciado = false;
     var agendado = false;
-    var fila = [];
+    var fila = new Set();
+    var filaCorpo = false;
 
-    function noIgnorado(no) {
-        var el = no.nodeType === 1 ? no : no.parentElement;
+    function elementoIgnorado(el) {
+        var tag = el.tagName;
+        if (tag === 'SCRIPT' || tag === 'STYLE' || tag === 'TEXTAREA' || tag === 'CODE') return true;
+        if (el.id === 'entidadesIdiomaOverlay' || el.id === 'log') return true;
+        var cn = el.className;
+        if (typeof cn === 'string' && cn &&
+            (cn.indexOf('name') !== -1 || cn.indexOf('nome') !== -1 || cn.indexOf('traduzir') !== -1) &&
+            /(^|\s)(story-save-item-name|coop-history-name|profile-name|ajuda-perfil-nome|modern-profile-name|entidades-nao-traduzir)(\s|$)/.test(cn)) return true;
+        return false;
+    }
+
+    function ancestralIgnorado(no) {
+        var el = no.parentElement;
         while (el) {
-            var tag = el.tagName;
-            if (tag === 'SCRIPT' || tag === 'STYLE' || tag === 'TEXTAREA' || tag === 'CODE') return true;
-            if (el.id === 'entidadesIdiomaOverlay' || el.id === 'log') return true;
-            if (el.classList && (el.classList.contains('story-save-item-name') ||
-                el.classList.contains('coop-history-name') || el.classList.contains('profile-name') || el.classList.contains('ajuda-perfil-nome') || el.classList.contains('modern-profile-name') ||
-                el.classList.contains('entidades-nao-traduzir'))) return true;
+            if (elementoIgnorado(el)) return true;
             el = el.parentElement;
         }
         return false;
     }
 
-    function traduzirNoTexto(no) {
-        if (!no || no.nodeType !== 3 || noIgnorado(no)) return;
-        if (!originaisTexto.has(no)) originaisTexto.set(no, no.nodeValue);
-        var original = originaisTexto.get(no);
-        var novo = idioma === 'en' ? traduzirTexto(original) : original;
-        if (no.nodeValue !== novo) no.nodeValue = novo;
+    function traduzirNoTexto(no, refrescar) {
+        var valor = no.nodeValue;
+        if (!valor || !/\S/.test(valor)) return;
+        var registro = originaisTexto.get(no);
+        if (!registro || refrescar ||
+            (valor !== registro.original && valor !== registro.render)) {
+            // Nó novo, volta do PT ou o dono trocou o texto: o valor
+            // atual é o novo original.
+            registro = { original: valor, render: null };
+            originaisTexto.set(no, registro);
+        }
+        var novo = idioma === 'en' ? traduzirTexto(registro.original) : registro.original;
+        registro.render = novo;
+        if (valor !== novo) no.nodeValue = novo;
     }
 
     var ATTRS = ['title', 'placeholder', 'aria-label', 'alt'];
-    function traduzirElemento(el) {
-        if (!el || el.nodeType !== 1 || noIgnorado(el)) return;
-        if (!originaisAttr.has(el)) originaisAttr.set(el, {});
+    function traduzirElemento(el, refrescar) {
+        if (!el.hasAttributes || !el.hasAttributes()) return;
+        var temAttr = false;
+        for (var i = 0; i < ATTRS.length; i++) {
+            if (el.hasAttribute(ATTRS[i])) { temAttr = true; break; }
+        }
+        if (!temAttr) return;
         var guardados = originaisAttr.get(el);
-        ATTRS.forEach(function (attr) {
-            if (!el.hasAttribute(attr)) return;
+        if (!guardados) { guardados = {}; originaisAttr.set(el, guardados); }
+        for (var j = 0; j < ATTRS.length; j++) {
+            var attr = ATTRS[j];
+            if (!el.hasAttribute(attr)) continue;
             var atual = el.getAttribute(attr);
             var chaveRender = attr + '__render';
             // Dono trocou o atributo depois da tradução: vira o novo original.
-            if (!(attr in guardados) || (guardados[chaveRender] !== undefined && atual !== guardados[chaveRender])) {
+            if (refrescar || !(attr in guardados) ||
+                (guardados[chaveRender] !== undefined && atual !== guardados[chaveRender])) {
                 guardados[attr] = atual;
             }
             var original = guardados[attr];
             var novo = idioma === 'en' ? traduzirTexto(original) : original;
             guardados[chaveRender] = novo;
             if (atual !== novo) el.setAttribute(attr, novo);
-        });
+        }
     }
 
-    function traduzirArvore(raiz) {
+    function traduzirArvore(raiz, refrescar) {
         if (!raiz || !document.body) return;
-        if (raiz.nodeType === 3) { traduzirNoTexto(raiz); return; }
-        if (raiz.nodeType !== 1 && raiz !== document.body) return;
-        traduzirElemento(raiz);
-        var walker = document.createTreeWalker(raiz, NodeFilter.SHOW_TEXT | NodeFilter.SHOW_ELEMENT, null);
-        var no;
-        while ((no = walker.nextNode())) {
-            if (no.nodeType === 3) traduzirNoTexto(no); else traduzirElemento(no);
+        if (raiz.nodeType === 3) {
+            if (!ancestralIgnorado(raiz)) traduzirNoTexto(raiz, refrescar);
+            return;
+        }
+        if (raiz.nodeType !== 1) return;
+        if (ancestralIgnorado(raiz)) return;
+        // Travessia própria podando subárvores ignoradas (script/style/
+        // log/nome protegido): nada dentro delas é traduzido nem
+        // guardado, sem subir ancestrais para cada texto.
+        var pilha = [raiz];
+        while (pilha.length) {
+            var no = pilha.pop();
+            if (no.nodeType === 3) { traduzirNoTexto(no, refrescar); continue; }
+            if (no.nodeType !== 1 || elementoIgnorado(no)) continue;
+            traduzirElemento(no, refrescar);
+            for (var filho = no.lastChild; filho; filho = filho.previousSibling) {
+                pilha.push(filho);
+            }
         }
     }
 
     function processarFila() {
         agendado = false;
-        var itens = fila; fila = [];
-        if (observador) observador.disconnect();
-        itens.forEach(traduzirArvore);
-        if (observador && document.body) {
-            observador.observe(document.body, { childList: true, subtree: true, characterData: true, attributes: true, attributeFilter: ATTRS });
+        var itens = Array.from(fila);
+        fila.clear();
+        filaCorpo = false;
+        if (observador && observando) { observador.disconnect(); observando = false; }
+        if (itens.length) {
+            var conjunto = new Set(itens);
+            var corpoNaFila = !!(document.body && conjunto.has(document.body));
+            for (var i = 0; i < itens.length; i++) {
+                var item = itens[i];
+                if (corpoNaFila && item !== document.body) continue;
+                if (item !== document.body && item.isConnected === false) continue;
+                // Descendente de ancestral já enfileirado: a varredura
+                // do ancestral cobre; não varre duas vezes.
+                var coberto = false;
+                for (var pai = item.parentElement; pai; pai = pai.parentElement) {
+                    if (conjunto.has(pai)) { coberto = true; break; }
+                }
+                if (!coberto) traduzirArvore(item);
+            }
         }
+        if (idioma === 'en') ligarObservador();
     }
+
     function agendar(raiz) {
-        fila.push(raiz || document.body);
+        var alvo = raiz || document.body;
+        if (!alvo || filaCorpo) return;
+        if (alvo === document.body) {
+            fila.clear();
+            fila.add(alvo);
+            filaCorpo = true;
+        } else {
+            if (fila.has(alvo)) return;
+            fila.add(alvo);
+        }
         if (!agendado) { agendado = true; requestAnimationFrame(processarFila); }
     }
 
-    function iniciarTradutor() {
+    function aoMutar(mutacoes) {
+        for (var i = 0; i < mutacoes.length; i++) {
+            var m = mutacoes[i];
+            if (m.type === 'characterData') {
+                // Sem traduzir no callback: só registra o novo original
+                // (o nosso render é reconhecido e não vira original) e
+                // agenda; a tradução acontece uma vez, na fila.
+                var registro = originaisTexto.get(m.target);
+                var valor = m.target.nodeValue;
+                if (registro && valor !== registro.original && valor !== registro.render) {
+                    registro.original = valor;
+                    registro.render = null;
+                }
+                agendar(m.target);
+            } else if (m.type === 'attributes') {
+                agendar(m.target);
+            } else {
+                for (var j = 0; j < m.addedNodes.length; j++) agendar(m.addedNodes[j]);
+            }
+        }
+    }
+
+    function ligarObservador() {
         if (!document.body) return;
+        if (!observador) observador = new MutationObserver(aoMutar);
+        if (!observando) {
+            observador.observe(document.body, { childList: true, subtree: true, characterData: true, attributes: true, attributeFilter: ATTRS });
+            observando = true;
+        }
+    }
+
+    function desligarObservador() {
+        if (observador && observando) { observador.disconnect(); observando = false; }
+        fila.clear();
+        filaCorpo = false;
+    }
+
+    function iniciarTradutor() {
+        if (!document.body || tradutorIniciado) return;
+        tradutorIniciado = true;
         document.documentElement.lang = idioma === 'en' ? 'en' : 'pt-BR';
         document.title = idioma === 'en' ? 'ENTIDADES: Clash of Legends' : 'ENTIDADES: Confronto de Lendas';
-        traduzirArvore(document.body);
-        if (observador) return;
-        observador = new MutationObserver(function (mutacoes) {
-            for (var i = 0; i < mutacoes.length; i++) {
-                var m = mutacoes[i];
-                if (m.type === 'characterData') {
-                    // Texto novo do jogo vira o novo original; o nosso já traduzido, não.
-                    if (!originaisTexto.has(m.target) || originaisTexto.get(m.target) !== m.target.nodeValue) {
-                        if (idioma === 'pt' || traduzirTexto(m.target.nodeValue) !== m.target.nodeValue) {
-                            originaisTexto.set(m.target, m.target.nodeValue);
-                        }
-                    }
-                    agendar(m.target);
-                } else if (m.type === 'attributes') {
-                    agendar(m.target);
-                } else {
-                    m.addedNodes.forEach(function (n) { agendar(n); });
-                }
-            }
-        });
-        observador.observe(document.body, { childList: true, subtree: true, characterData: true, attributes: true, attributeFilter: ATTRS });
+        // Em português não há o que traduzir: sem varredura e sem
+        // observer, o custo da tradução volta ao do v348.
+        if (idioma === 'en') {
+            traduzirArvore(document.body);
+            ligarObservador();
+        }
     }
 
     // -------------------------------------------------------------
@@ -4039,12 +4357,21 @@
 
     function definirIdioma(novo, registrarEscolha) {
         if (novo !== 'pt' && novo !== 'en') return idioma;
+        var anterior = idioma;
         idioma = novo;
         gravar(CHAVE_IDIOMA, idioma);
         if (registrarEscolha !== false) { escolhido = true; gravar(CHAVE_ESCOLHA, '1'); }
         document.documentElement.lang = idioma === 'en' ? 'en' : 'pt-BR';
         document.title = idioma === 'en' ? 'ENTIDADES: Clash of Legends' : 'ENTIDADES: Confronto de Lendas';
-        if (document.body) agendar(document.body);
+        if (tradutorIniciado && document.body && anterior !== novo) {
+            // Troca síncrona com o observer desligado: restaura o PT
+            // ou, voltando do PT, relê os originais da tela (que estava
+            // em português sem observer) antes de traduzir. Em PT o
+            // observer continua desligado depois da troca.
+            desligarObservador();
+            traduzirArvore(document.body, anterior === 'pt');
+            if (idioma === 'en') ligarObservador();
+        }
         try { window.dispatchEvent(new CustomEvent('entidades:idioma', { detail: { idioma: idioma } })); } catch (e) {}
         return idioma;
     }
