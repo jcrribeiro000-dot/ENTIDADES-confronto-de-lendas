@@ -418,7 +418,7 @@
         var titulo = tituloTela();
         if (q('.aldeia-visual-wrap')) return 'aldeia';
         if (q('#storyScreen .event-hub-grid')) return 'eventos';
-        if (titulo.indexOf('LOJA DAS NAÇÕES') !== -1) return 'lojaNacoes';
+        if (titulo.indexOf('LOJA DAS NAÇÕES') !== -1 || titulo.indexOf('NATIONS SHOP') !== -1) return 'lojaNacoes';
         if (q('#storyScreen .nacao-grid')) return 'nacoes';
         if (q('#storyScreen .evento-grid')) return 'selados';
         if (q('#storyScreen .raid-grid-selecao')) return 'raids';
@@ -465,16 +465,30 @@
         return null;
     }
     function cardHub(titulo) {
+        // v356: em inglês o título do card já vem traduzido; o alvo
+        // precisa casar nos dois idiomas (como ATO 0/ACT 0).
+        var alias = { 'NAÇÕES': 'NATIONS', 'SELADOS': 'SEALS' }[titulo] || titulo;
         var cards = qa('#storyScreen .event-hub-card');
         for (var i = 0; i < cards.length; i++) {
             var h = cards[i].querySelector('h2');
-            if (h && h.textContent.trim().toUpperCase().indexOf(titulo) !== -1) return cards[i];
+            if (!h) continue;
+            var texto = h.textContent.trim().toUpperCase();
+            if (texto.indexOf(titulo) !== -1 || texto.indexOf(alias) !== -1) return cards[i];
         }
         return null;
     }
     function abaTesouraria(texto) {
+        // v356: aba traduzida em inglês casa pelo alias.
+        var alias = {
+            'Inventário': 'Inventory',
+            'Forja de Armas': 'Weapon Forge',
+            'Forja de Amuletos': 'Amulet Forge'
+        }[texto] || texto;
         var tabs = qa('#storyScreen .tesouraria-tab');
-        for (var i = 0; i < tabs.length; i++) if (tabs[i].textContent.indexOf(texto) !== -1) return tabs[i];
+        for (var i = 0; i < tabs.length; i++) {
+            if (tabs[i].textContent.indexOf(texto) !== -1 ||
+                tabs[i].textContent.indexOf(alias) !== -1) return tabs[i];
+        }
         return null;
     }
     function primeiro(sels) {
