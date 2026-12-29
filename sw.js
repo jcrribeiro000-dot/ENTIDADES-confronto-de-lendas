@@ -1,4 +1,4 @@
-const CACHE = 'entidades-v356';
+const CACHE = 'entidades-v357';
 // Cache de imagens/sons/vídeos: nome ESTÁVEL, não muda a cada versão.
 // É ele que impede a primeira skill depois de uma atualização de ficar
 // sem sprite e sem som (o bump apagava o cache inteiro, inclusive os
@@ -7,7 +7,7 @@ const CACHE_RUNTIME = 'entidades-runtime-v1';
 const ASSETS = [
   './',
   './index.html',
-  './idioma.js?v=356',
+  './idioma.js?v=357',
   './entidades.js?v=353',
   './historia.js?v=353',
   './historia-progresso.js',

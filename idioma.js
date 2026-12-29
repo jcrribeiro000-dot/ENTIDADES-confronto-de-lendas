@@ -1,5 +1,5 @@
 // =================================================================
-// idioma.js — Fundação PT/EN (v356, correções da auditoria Gemini)
+// idioma.js — Fundação PT/EN (v357, status ×10 + Ritual Ascensão)
 // -----------------------------------------------------------------
 // Preferência do APARELHO (localStorage), fora do save: trocar de
 // idioma nunca apaga progresso e cada jogador de coop/PvP vê a
@@ -18,11 +18,17 @@
 // progressão/equipar, Expedições, erros coop/PvP, raids,
 // Tesouraria/Escambo e fragmentos de conta/excluir. Restante:
 // legado arcade e resíduos pontuais.
+// v357: cooperação com a camada visual de status ×10 — o original
+// guardado é o texto SEM escala e o render escalado nunca vira
+// original (antes, traduzir um status já ×10 fazia a camada
+// escalar de novo: +100 ATK virava +1000/+10000 em inglês, e a
+// volta ao PT ficava presa no texto escalado). Mais as frases do
+// Ritual de Ascensão (núcleos, nível, ascender, bônus Formas).
 // =================================================================
 (function () {
     'use strict';
-    if (window._entidadesIdiomaV356) return;
-    window._entidadesIdiomaV356 = true;
+    if (window._entidadesIdiomaV357) return;
+    window._entidadesIdiomaV357 = true;
 
     var CHAVE_IDIOMA = 'entidades_idioma_v1';
     var CHAVE_ESCOLHA = 'entidades_idioma_escolhido_v1';
@@ -58,6 +64,29 @@
     // Dicionário PT -> EN (primeira hora). Chaves exatas de tela.
     // -------------------------------------------------------------
     var DIC = {
+        // ===== v357 Ritual de Ascensão (print do Jonatan) =====
+        "✦ ASCENSÃO DISPONÍVEL": "✦ ASCENSION AVAILABLE",
+        "ASCENSÃO DISPONÍVEL": "ASCENSION AVAILABLE",
+        "Você tem:": "You have:",
+        "Núcleo(s)": "Core(s)",
+        "⚡ ASCENDER": "⚡ ASCEND",
+        "ASCENDER": "ASCEND",
+        "(sem Núcleo)": "(no Core)",
+        "sem Núcleo": "no Core",
+        "Nível 11": "Level 11",
+        "Nível 11 · Ascendido": "Level 11 · Ascended",
+        "Stat não registrado": "Stat not recorded",
+        "Use o reroll para gerar": "Use reroll to generate one",
+        "Incomum": "Uncommon",
+        "Formas": "Shapes",
+        "🌑 NÚCLEO DO ABISMO!": "🌑 ABYSS CORE!",
+        "Você ganhou 1 Núcleo. Use no Ritual.": "You got 1 Core. Use it in the Ritual.",
+        "Ascender ao nível 11": "Ascend to level 11",
+        "Ascender": "Ascend",
+        "Rerrolar stat": "Reroll stat",
+        "Rerrolar": "Reroll",
+        "Nível 11 — Stat Aleatório": "Level 11 — Random Stat",
+        " no elemento": " on element",
         // ===== v356 correções auditoria Gemini (híbridas, tutorial, sistemas) =====
         "dos Sete Selados": "of the Seven Seals",
         "das Sete Nações": "of the Seven Nations",
@@ -3942,6 +3971,34 @@
 
     // Frases compostas / dinâmicas da primeira hora.
     var PADROES = [
+        // ===== v357 Ritual de Ascensão + bônus composto (números variáveis) =====
+        [/^Use 1 Núcleo do Abismo \+ ([\d.,]+) XP \+ ([\d.,]+) ouro$/, "Use 1 Abyss Core + $1 XP + $2 gold"],
+        [/^Núcleo do Abismo \+ ([\d.,]+) XP \+ ([\d.,]+) ouro$/, "Abyss Core + $1 XP + $2 gold"],
+        [/^Você tem: ([\d.,]+) Núcleo\(s\)$/, "You have: $1 Core(s)"],
+        [/^Nível (\d+) → (\d+)$/, "Level $1 → $2"],
+        [/^⚡ ASCENDER \(Nível (\d+)\)$/, "⚡ ASCEND (Level $1)"],
+        [/^⚡ ASCENDER \(sem Núcleo\)$/, "⚡ ASCEND (no Core)"],
+        [/^⚡ ASCENDER \(faltam ([\d.,]+) XP\)$/, "⚡ ASCEND (missing $1 XP)"],
+        [/^⚡ ASCENDER \(faltam ([\d.,]+) ouro\)$/, "⚡ ASCEND (missing $1 gold)"],
+        [/^🎲 REROLL \(sem Núcleo\)$/, "🎲 REROLL (no Core)"],
+        [/^Bônus: (.+) · \+(\d+) ATK Formas · \+(\d+) ATK PA$/, "Bonus: $1 · +$2 ATK Shapes · +$3 ATK AP"],
+        [/^Bônus: (.+) · \+(\d+) ATK Formas$/, "Bonus: $1 · +$2 ATK Shapes"],
+        [/^Bônus: \+(\d+) ATK Formas$/, "Bonus: +$1 ATK Shapes"],
+        [/^\+(\d+) ATK em Formas$/, "+$1 ATK in Shapes"],
+        [/^\+(\d+) ATK no Poder Ancestral$/, "+$1 ATK to Ancestral Power"],
+        [/^\+(\d+) ATK · ✨ Abissal$/, "+$1 ATK · ✨ Abyssal"],
+        [/^(.+) · FOGO$/, "$1 · FIRE"],
+        [/^(.+) · AGUA$/, "$1 · WATER"],
+        [/^(.+) · TERRA$/, "$1 · EARTH"],
+        [/^(.+) · AR$/, "$1 · AIR"],
+        [/^([★👑]+) Comum \(Nível 11\)$/, "$1 Common (Level 11)"],
+        [/^([★👑]+) Incomum \(Nível 11\)$/, "$1 Uncommon (Level 11)"],
+        [/^([★👑]+) Raro \(Nível 11\)$/, "$1 Rare (Level 11)"],
+        [/^([★👑]+) Jackpot \(Nível 11\)$/, "$1 Jackpot (Level 11)"],
+        [/^(.+) \(Nível (\d+)\)$/, "$1 (Level $2)"],
+        [/^⚡ Ascender (.+) ao nível 11\?\n\nCusta 1 Núcleo \+ ([\d.,]+) XP \+ ([\d.,]+) ouro\.\n\nO stat será ALEATÓRIO\.$/, "⚡ Ascend $1 to level 11?\n\nCosts 1 Core + $2 XP + $3 gold.\n\nThe stat will be RANDOM.", 'semTrechos'],
+        [/^🎲 Rerollar o stat de (.+)\?\n\nCusta 1 Núcleo do Abismo\.\nO stat atual será substituído\.$/, "🎲 Reroll $1's stat?\n\nCosts 1 Abyss Core.\nThe current stat will be replaced.", 'semTrechos'],
+        [/^🎲 Rerollar o stat de (.+)\?\n\nCusta 1 Núcleo\.\nO stat atual será substituído\.$/, "🎲 Reroll $1's stat?\n\nCosts 1 Core.\nThe current stat will be replaced.", 'semTrechos'],
         // ===== v356 padrões novos (antes dos genéricos antigos) =====
         [/^Tutorial · Passo (\d+) de (\d+)$/, "Tutorial · Step $1 of $2"],
         [/^Conhecendo · (\d+) de (\d+)$/, "Getting to know it · $1 of $2"],
@@ -5382,11 +5439,50 @@
         return false;
     }
 
+    // Cooperação com a camada visual de status ×10
+    // (visual-stats-10x.js): ela reescreve o nó com os números de
+    // HP/ATK/dano/cura multiplicados e guarda a fonte sem escala.
+    // Se o tradutor adotar o texto escalado como original e
+    // reescrever o nó, a camada escala DE NOVO por cima
+    // (+100 ATK -> +1000/+10000 em inglês) e a volta ao PT fica
+    // presa no render escalado. Regra: o original guardado é
+    // sempre a fonte SEM escala; escreve-se a tradução sem escala
+    // e a camada aplica o ×10 uma única vez sobre ela.
+    // Devolve a fonte sem escala quando o valor atual é o render
+    // escalado da camada; null nos demais casos.
+    function fonteSemEscala(no, valor) {
+        if (!/\d/.test(valor)) return null;
+        if (typeof window.getVisualStats10xSourceText !== 'function') return null;
+        var fonte;
+        try { fonte = window.getVisualStats10xSourceText(no); } catch (e) { return null; }
+        return (fonte && fonte !== valor) ? fonte : null;
+    }
+
     function traduzirNoTexto(no, refrescar) {
         var valor = no.nodeValue;
         if (!valor || !/\S/.test(valor)) return;
         var registro = originaisTexto.get(no);
-        if (!registro || refrescar ||
+        var fonte = fonteSemEscala(no, valor);
+        if (fonte !== null) {
+            // Valor atual já está ×10. Se a fonte sem escala é a
+            // tradução do original guardado, este é o render da
+            // nossa tradução: em EN já está final (não reescreve,
+            // senão escala de novo); em PT mantém o registro e a
+            // escrita abaixo restaura o original sem escala, que a
+            // camada volta a escalar uma vez. Nunca adota o texto
+            // escalado nem a fonte traduzida como original.
+            if (registro && fonte === traduzirTexto(registro.original, true)) {
+                if (idioma === 'en') {
+                    registro.render = valor;
+                    return;
+                }
+            } else {
+                // Fonte nova em PT (dono trocou o item/status, nó
+                // novo já escalado ou volta do PT): ela é o original.
+                registro = { original: fonte, render: null };
+                originaisTexto.set(no, registro);
+            }
+        } else if (!registro || refrescar ||
             (valor !== registro.original && valor !== registro.render)) {
             // Nó novo, volta do PT ou o dono trocou o texto: o valor
             // atual é o novo original.
@@ -5496,7 +5592,21 @@
                 // agenda; a tradução acontece uma vez, na fila.
                 var registro = originaisTexto.get(m.target);
                 var valor = m.target.nodeValue;
-                if (registro && valor !== registro.original && valor !== registro.render) {
+                var fonte = valor ? fonteSemEscala(m.target, valor) : null;
+                if (fonte !== null) {
+                    // Render ×10 da camada visual: o escalado nunca
+                    // vira original. Se a fonte é a nossa tradução,
+                    // já está final e nem agenda; se é fonte nova
+                    // em PT, ela é o novo original.
+                    if (registro && fonte === traduzirTexto(registro.original, true)) {
+                        registro.render = valor;
+                        continue;
+                    }
+                    if (registro) {
+                        registro.original = fonte;
+                        registro.render = null;
+                    }
+                } else if (registro && valor !== registro.original && valor !== registro.render) {
                     registro.original = valor;
                     registro.render = null;
                 }
