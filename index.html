@@ -12,7 +12,7 @@
     <meta name="apple-mobile-web-app-capable" content="yes">
     <title>ENTIDADES: Confronto de Lendas</title>
     <!-- v353: fundação PT/EN antes de qualquer tela (seletor 1ª abertura) -->
-    <script src="idioma.js?v=359"></script>
+    <script src="idioma.js?v=361"></script>
     <link rel="icon" type="image/png" href="assets/img/LbVLpE8.png">
     <link rel="manifest" href="manifest.json">
     <meta name="theme-color" content="#c9a227">
@@ -3624,6 +3624,46 @@
                 width: 44px; height: 44px; padding: 0;
                 justify-content: center; font-size: 1.05rem;
             }
+
+            /* v361: cabeçalho de batalha no celular sem sobreposição.
+               Badges de modo (andar/evento/raid/coop/PvP) ficam numa
+               linha só e encolhem com reticências antes de empurrar
+               PAUSAR/?/bandeira; nenhum badge cobre o tabuleiro. */
+            .game-header { gap: 6px; }
+            .game-title {
+                gap: 5px; font-size: 0.72rem; letter-spacing: 0.5px;
+                overflow: hidden;
+            }
+            .game-title .evento-badge-jogo,
+            .game-title .raid-badge,
+            .game-title .coop-badge {
+                flex: 0 1 auto; min-width: 0; max-width: 34vw;
+                margin-left: 0; padding: 3px 7px;
+                font-size: 0.6rem; letter-spacing: 0.5px;
+                white-space: nowrap; overflow: hidden;
+                text-overflow: ellipsis;
+            }
+            /* Na torre, FLOOR é o contexto do cabeçalho e o nome do
+               inimigo já está no card abaixo do tabuleiro: esconder o
+               nome aqui libera a linha inteira no celular. */
+            .game-header:has(#torreBadge) .boss-name-header {
+                display: none;
+            }
+            .game-title .torre-andar-badge {
+                flex: 0 0 auto; max-width: none;
+            }
+            /* PAUSAR da torre vira só ícone no celular, mesmo alvo
+               de 44px de ? e da bandeira; o texto completo volta no
+               wide e o title/aria-label explicam a ação. */
+            .game-header-actions > .torre-sair-btn {
+                width: 44px; height: 44px; padding: 0;
+                display: inline-flex; align-items: center;
+                justify-content: center;
+                font-size: 0; letter-spacing: 0;
+            }
+            .game-header-actions > .torre-sair-btn::before {
+                content: '⏸️'; font-size: 1.05rem; line-height: 1;
+            }
             
             .title-logo { font-size: 2rem; }
             .players-title, .mode-title, .challenge-title { font-size: 1.8rem; }
@@ -5328,7 +5368,7 @@
     <script src="assets.js?v=337"></script>
     <!-- V280 — Skins dos heróis (Samaúma): depois de assets.js p/ ler A_SKINS -->
     <script src="skins.js"></script>
-    <script src="torre.js?v=360"></script>
+    <script src="torre.js?v=361"></script>
     <!-- V293 — Nome online único: perfil + criação de save, depois de torre.js -->
     <script src="nome-online.js"></script>
     <!-- V296 — Identidade visual profunda: por último, só visual -->

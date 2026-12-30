@@ -1784,26 +1784,24 @@
         if (header && !header.querySelector('#torreBadge')) {
             var badge = document.createElement('span');
             badge.id = 'torreBadge';
-            badge.className = 'evento-badge-jogo';
+            badge.className = 'evento-badge-jogo torre-andar-badge';
             badge.textContent = '🌳 ANDAR ' + _batalha.andar;
             header.appendChild(badge);
         }
-        // Sinergia ativa no tabuleiro, como badge de carta: nome + bônus.
-        if (header && !header.querySelector('#torreSinergiaBadge') && _batalha.run.sinergiaNome) {
-            var sinBadge = document.createElement('span');
-            sinBadge.id = 'torreSinergiaBadge';
-            sinBadge.className = 'evento-badge-jogo torre-sinergia-badge';
-            var bonusSin = descricaoEfeitoSinergia(_batalha.run.sinergiaEfeito);
-            sinBadge.textContent = '👥 Sinergia: ' + _batalha.run.sinergiaNome + (bonusSin ? ' · ' + bonusSin : '');
-            sinBadge.title = 'Sinergia da dupla: ' + _batalha.run.sinergiaNome + (bonusSin ? ' — ' + bonusSin : '');
-            header.appendChild(sinBadge);
-        }
+        // v361: a sinergia NÃO entra na tela de batalha. Nome, lore e
+        // bônus completos ficam na preparação do andar (badgeSinergiaRun),
+        // na run/cartas/fim e nos cards descobertos; o bônus e a
+        // descoberta continuam valendo normalmente. Remove resíduo de
+        // uma batalha anterior sem recarregar a página.
+        var sinBadgeAntigo = document.getElementById('torreSinergiaBadge');
+        if (sinBadgeAntigo) sinBadgeAntigo.remove();
         var acoes = document.querySelector('.game-header-actions');
         if (acoes && !acoes.querySelector('.torre-sair-btn')) {
             var btn = document.createElement('button');
             btn.className = 'coop-sair-btn torre-sair-btn';
             btn.textContent = '🚪 PAUSAR';
             btn.title = 'Sair da batalha mantendo a run salva neste andar';
+            btn.setAttribute('aria-label', 'Pausar e sair da batalha mantendo a run salva neste andar');
             btn.onclick = function () { encerrarBatalhaTorre('pausa'); };
             acoes.insertBefore(btn, acoes.firstChild);
         }
