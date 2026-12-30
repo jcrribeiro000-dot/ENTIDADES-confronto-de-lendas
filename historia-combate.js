@@ -1417,7 +1417,7 @@
                 let extraDmg;
                 if (isBaseHero) {
                     if (active.class === 'Sume') extraDmg = extra;
-                    else if (active.class === 'Caipora') extraDmg = Math.floor(extra / 2);
+                    else if (active.class === 'Caipora') extraDmg = window._raidMode ? extra : Math.floor(extra / 2);
                     else extraDmg = extra;
                 } else {
                     extraDmg = extra;
@@ -1766,7 +1766,7 @@
                 let extraDmg;
                 if (isBaseHero) {
                     if (active.class === 'Sume') extraDmg = extra;
-                    else if (active.class === 'Caipora') extraDmg = Math.floor(extra / 2);
+                    else if (active.class === 'Caipora') extraDmg = window._raidMode ? extra : Math.floor(extra / 2);
                     else extraDmg = extra;
                 } else {
                     extraDmg = extra;
@@ -2444,7 +2444,7 @@
                 let extraDmg;
                 if (isBaseHero) {
                     if (active.class === 'Sume') extraDmg = extra;
-                    else if (active.class === 'Caipora') extraDmg = Math.floor(extra / 2);
+                    else if (active.class === 'Caipora') extraDmg = window._raidMode ? extra : Math.floor(extra / 2);
                     else extraDmg = extra;
                 } else {
                     extraDmg = extra;
@@ -3049,24 +3049,37 @@
         const isBaseHero = !heroData.paKey || heroData.paKey.startsWith('base_');
 
         const usedPath = [...path];
-        const threshold = parseInt(document.getElementById('bravely_tiles')?.value) || 9;
-        const isBravely = usedPath.length >= threshold;
         const shape = (typeof detectShape === 'function') ? detectShape(usedPath) : null;
 
         // Bônus de nível (todos de uma vez)
         let levelAtk = 0;
         let levelFormAtk = 0;
         let levelElemBonus = 0;
+        let levelRange = 0;
+        let levelPaThreshold = 0;
         if (typeof getHeroBonusFromLevel === 'function') {
             const b = getHeroBonusFromLevel(active.class) || {};
             levelAtk = b.atk || 0;
             levelFormAtk = b.formAtk || 0;
             levelElemBonus = b.bonusElemento || 0;
+            levelRange = b.range || 0;
+            levelPaThreshold = b.paThreshold || 0;
         }
+        const minTiles = Math.max(0, (info.min || 0) + levelRange);
+        const leaderClassPrev = (typeof STORY_PROGRESS !== 'undefined')
+            ? STORY_PROGRESS.leader : null;
+        const sacredBonusPrev = (window._raidMode && window.raidAtual === 'lampiao')
+            ? (window._lampiaoSoloSagradoBonus || 0) : 0;
+        const threshold = Math.max(3,
+            (parseInt(document.getElementById('bravely_tiles')?.value) || 9)
+            - (leaderClassPrev === 'Curupira' ? 1 : 0)
+            - sacredBonusPrev + levelPaThreshold);
+        const isBravely = usedPath.length >= threshold;
 
-        // Bônus de arma (elemento apenas — atk já está em bonusAtk)
+        // Bônus de arma (elemento apenas — atk já está em bonusAtk).
+        // Na raid o executor próprio concede também ao trio base.
         let weaponElem = 0;
-        if (!isBaseHero && typeof getHeroEquipment === 'function' && typeof getWeaponById === 'function') {
+        if ((!isBaseHero || window._raidMode) && typeof getHeroEquipment === 'function' && typeof getWeaponById === 'function') {
             const eq = getHeroEquipment(active.class);
             if (eq?.arma && usedPath.length > 0) {
                 const w = getWeaponById(eq.arma);
@@ -3116,21 +3129,96 @@
                        + titleAtk + weaponElemPrev + amuletElemPrev
                        + leaderAtk + jogadorElemAtk;
 
-        // v346: elemental 30/30 sobre o dano final, por golpe,
-        // igual ao funil do applyDmg (selo no chip ao lado).
-        const bossElemPrev = (typeof boss !== 'undefined' && boss && !boss.dead)
-            ? (boss.elemento || boss.element || null) : null;
+        // v360: a prévia segue a mesma ordem do executor real —
+        // elemental 30/30 por golpe, passiva de 150% (Curupira
+        // adjacente / Kianumanka com boss em FOGO, avaliada na
+        // posição inicial como o wrapper de executeAction), +1 da
+        // liderança Tapyra contra animais e percentual da torre.
+        // Era a passiva que faltava: 18 previsto -> 27 real.
+        const bossPrev = (window._raidMode && typeof raidGetBossPrimario === 'function')
+            ? (raidGetBossPrimario() || null)
+            : ((typeof boss !== 'undefined' && boss && !boss.dead) ? boss : null);
+        let bossElemPrev = bossPrev ? (bossPrev.elemento || bossPrev.element || null) : null;
+        let enemyPrev = null;
+        if (typeof STORY_ENEMIES !== 'undefined'
+            && Array.isArray(window.storyEnemiesRemaining)
+            && window.storyEnemiesRemaining[0]) {
+            enemyPrev = STORY_ENEMIES[window.storyEnemiesRemaining[0]] || null;
+            if (!bossElemPrev && enemyPrev) {
+                bossElemPrev = enemyPrev.elemento || enemyPrev.element || null;
+            }
+        }
+        const bossTilesPrev = [];
+        if (bossPrev && window._raidMode && typeof raidGetOccupiedTiles === 'function') {
+            raidGetOccupiedTiles(bossPrev).forEach(t => bossTilesPrev.push(t));
+        } else if (bossPrev) {
+            const tamPrev = bossPrev._forma2x2 ? 2 : (bossPrev.size || 1);
+            for (let dx = 0; dx < tamPrev; dx++) {
+                for (let dy = 0; dy < tamPrev; dy++) {
+                    bossTilesPrev.push({ x: bossPrev.x + dx, y: bossPrev.y + dy });
+                }
+            }
+        }
+        let passiveMultPrev = 1;
+        const passiveTilesPrev = window._raidMode ? bossTilesPrev
+            : (bossPrev ? [{ x: bossPrev.x, y: bossPrev.y }] : []);
+        if (bossPrev && (active.class === 'Curupira' || heroData.passive === 'curupira_adjacente')
+            && passiveTilesPrev.some(t => Math.abs(active.x - t.x) + Math.abs(active.y - t.y) <= 1)) {
+            passiveMultPrev = 1.5;
+        }
+        if (bossPrev && (active.class === 'Kianumanka-Manã' || heroData.passive === 'kianumanka_fogo')
+            && passiveTilesPrev.some(t => grid[t.y * 8 + t.x] === 'FOGO')) {
+            passiveMultPrev = 1.5;
+        }
+        const tapyraPrev = (leaderClassPrev === 'Tapyra-Yawara' && enemyPrev
+            && !enemyPrev.isBoss && !enemyPrev.isMiniBoss) ? 1 : 0;
         const elemMultPrev = (typeof window._elemMult === 'function')
             ? window._elemMult(active.element, bossElemPrev) : 1;
-        const danoFinalPrev = (bruto) => bruto > 0
-            ? Math.max(1, Math.round(bruto * elemMultPrev)) : bruto;
+        const torrePctPrev = (window._torreAtivo
+            && typeof window._torrePreviewDanoPct === 'function')
+            ? (window._torrePreviewDanoPct(active.element, bossElemPrev) || 0) : 0;
+        const danoFinalPrev = (bruto, extraPrev) => {
+            if (!(bruto > 0)) return bruto;
+            let v;
+            if (window._raidMode) {
+                // Executor da raid: passiva entra no totalAtk
+                // (floor) antes do extra de tiles e do elemental.
+                v = Math.floor(bruto * passiveMultPrev) + (extraPrev || 0);
+                v = Math.max(1, Math.round(v * elemMultPrev));
+            } else {
+                v = bruto + (extraPrev || 0) + tapyraPrev;
+                if (torrePctPrev > 0) v = Math.max(1, Math.round(v * (1 + torrePctPrev)));
+                v = Math.max(1, Math.round(v * elemMultPrev));
+                if (passiveMultPrev > 1) v = Math.floor(v * passiveMultPrev);
+            }
+            return v;
+        };
+        // Muiraquitã no caminho: +1 ATK permanente ao pisar, antes
+        // do golpe daquele passo (checkAmulet do executor).
+        const amuletosPrev = (typeof amulets !== 'undefined' && Array.isArray(amulets))
+            ? amulets : [];
 
         let dano = 0, nota = '', mata = false;
 
         if (heroData.role === 'Guerreiro') {
-            const golpes = contarGolpesGuerreiroLocal(active, usedPath);
-            const totalBruto = danoFinalPrev(totalAtk) * golpes;
-            const bHp = (typeof boss !== 'undefined' && boss) ? boss.hp : Infinity;
+            const golpesDano = [];
+            const adjPrev = (px, py) => bossTilesPrev.some(t =>
+                Math.abs(px - t.x) + Math.abs(py - t.y) <= 1);
+            let pickups = 0;
+            if (bossPrev && adjPrev(active.x, active.y)) {
+                golpesDano.push(danoFinalPrev(totalAtk));
+            }
+            for (const idx of usedPath) {
+                const px = idx % 8, py = Math.floor(idx / 8);
+                if (!window._raidMode && amuletosPrev[idx]) pickups++;
+                if (typeof isOccupied === 'function' && isOccupied(px, py, active.id)) break;
+                if (bossPrev && adjPrev(px, py)) {
+                    golpesDano.push(danoFinalPrev(totalAtk + pickups));
+                }
+            }
+            const golpes = golpesDano.length;
+            const totalBruto = golpesDano.reduce((s, v) => s + v, 0);
+            const bHp = bossPrev ? bossPrev.hp : Infinity;
             mata = golpes > 0 && totalBruto >= bHp;
 
             if (golpes === 0) {
@@ -3140,25 +3228,37 @@
                 dano = mata ? bHp : totalBruto;
                 if (golpes === 1) {
                     nota = mata ? 'mata' : '1 golpe';
+                } else if (golpesDano.every(v => v === golpesDano[0])) {
+                    nota = `${golpes}×${golpesDano[0]}`;
+                    if (mata) nota += ' · mata';
                 } else {
-                    nota = `${golpes}×${danoFinalPrev(totalAtk)}`;
+                    nota = `${golpes} golpes`;
                     if (mata) nota += ' · mata';
                 }
             }
         } else {
-            if (usedPath.length >= (info.min || 0)) {
-                const extra = usedPath.length - (info.min || 0);
+            if (usedPath.length >= minTiles) {
+                const extra = usedPath.length - minTiles;
                 let extraDmg;
                 if (isBaseHero) {
                     if (active.class === 'Sume') extraDmg = extra;
-                    else if (active.class === 'Caipora') extraDmg = Math.floor(extra / 2);
+                    else if (active.class === 'Caipora') extraDmg = window._raidMode ? extra : Math.floor(extra / 2);
                     else extraDmg = extra;
                 } else {
                     extraDmg = extra;
                 }
-                dano = danoFinalPrev(totalAtk + extraDmg);
+                let pickups = 0;
+                if (!window._raidMode) {
+                    for (const idx of usedPath) {
+                        if (!window._raidMode && amuletosPrev[idx]) pickups++;
+                        const px = idx % 8, py = Math.floor(idx / 8);
+                        if (typeof isOccupied === 'function' && isOccupied(px, py, active.id)) break;
+                    }
+                }
+                dano = danoFinalPrev(totalAtk + pickups, extraDmg);
+                if (bossPrev && dano >= bossPrev.hp) { dano = bossPrev.hp; mata = true; nota = 'mata'; }
             } else {
-                const falta = (info.min || 0) - usedPath.length;
+                const falta = minTiles - usedPath.length;
                 nota = `precisa +${falta} tile${falta > 1 ? 's' : ''}`;
             }
         }

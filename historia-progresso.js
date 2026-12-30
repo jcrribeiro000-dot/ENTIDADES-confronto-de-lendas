@@ -444,8 +444,12 @@ function handleRitualAscend(heroClass) {
         await _origInitBattle.apply(this, arguments);
         if (Array.isArray(players)) {
             players.forEach(p => {
+                // v360: applyHeroLevelBonus ja aplica o equipamento
+                // (hookApplyEquipment, neste arquivo). Chamar
+                // applyHeroEquipment de novo aqui dobrava arma/amuleto
+                // (ATK, HP e cura/turno) so nos atos solo - evento,
+                // raid, coop e PvP sempre aplicaram 1x.
                 applyHeroLevelBonus(p);
-                applyHeroEquipment(p);
             });
             if (typeof updateHeroCard === 'function') updateHeroCard();
             if (typeof updateVisuals === 'function') updateVisuals();

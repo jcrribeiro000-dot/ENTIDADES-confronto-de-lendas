@@ -34,16 +34,19 @@
     }
 
     function scaleLabeledNumbers(text) {
-        const pattern = /(\b(?:HP|ATK)(?:\s+(?:em\s+formas|no\s+poder\s+ancestral))?\s*(?:[:=]\s*)?)([+-]?\d+(?:[.,]\d+)?)(?:\s*(\/)\s*([+-]?\d+(?:[.,]\d+)?))?|([+-]?\d+(?:[.,]\d+)?)(\s*)(\b(?:HP|ATK)\b)|(\b(?:dano|cura)\b(?:\s+(?:de|em|por))?\s*[:=]?\s*)([+-]?\d+(?:[.,]\d+)?)|([+-]?\d+(?:[.,]\d+)?)(\s*(?:de\s+)?)(\b(?:dano|cura)\b)/gi;
+        // v360: rótulos EN também (damage/healing). Sem eles, o
+        // tradutor escrevia "~18 damage" sem escala e ninguém
+        // aplicava o ×10 — a previsão em inglês perdia um dígito.
+        const pattern = /(\b(?:HP|ATK)(?:\s+(?:em\s+formas|in\s+shapes|no\s+poder\s+ancestral|in\s+ancestral\s+power))?\s*(?:[:=]\s*)?)([+-]?\d+(?:[.,]\d+)?)(?:\s*(\/)\s*([+-]?\d+(?:[.,]\d+)?))?|([+-]?\d+(?:[.,]\d+)?)(\s+(?:max|extra|melee|ranged)\s+|\s*)(\b(?:HP|ATK)\b)|(\b(?:dano|damage|cura|healing|heals|heal(?=\s+of\b))\b(?:\s+(?:de|em|por|of|on|per))?\s*[:=]?\s*)([+-]?\d+(?:[.,]\d+)?)(?![0-9.,]|\s*%)|(^|[^×x])([+-]?\d+(?:[.,]\d+)?)(\s*(?:(?:de|of)\s+)?(?:(?:melee|ranged|arrow|base|FIRE|WATER|EARTH|AIR)\s+)?)(\b(?:dano|damage|cura|healing)\b)/gi;
 
-        return text.replace(pattern, (match, prefixStat, statValue, ratioSeparator, ratioValue, numberBeforeStat, statSpace, statLabel, prefixEffect, effectValue, numberBeforeEffect, effectSpace, effectLabel) => {
+        return text.replace(pattern, (match, prefixStat, statValue, ratioSeparator, ratioValue, numberBeforeStat, statSpace, statLabel, prefixEffect, effectValue, effectPrefixChar, numberBeforeEffect, effectSpace, effectLabel) => {
             if (prefixStat) {
                 return prefixStat + scaleNumber(statValue)
                     + (ratioValue ? `${ratioSeparator}${scaleNumber(ratioValue)}` : '');
             }
             if (numberBeforeStat) return scaleNumber(numberBeforeStat) + statSpace + statLabel;
             if (prefixEffect) return prefixEffect + scaleNumber(effectValue);
-            return scaleNumber(numberBeforeEffect) + effectSpace + effectLabel;
+            return effectPrefixChar + scaleNumber(numberBeforeEffect) + effectSpace + effectLabel;
         });
     }
 

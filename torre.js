@@ -2309,6 +2309,20 @@
      * ============================================================ */
     window.renderTorreScreen = renderTorreScreen;
     window.torreFechar = fecharOverlay;
+    // v360: percentual de dano das cartas/sinergia para a prévia
+    // de dano ler o mesmo número que envolverApplyDmg aplica.
+    window._torrePreviewDanoPct = function (elementoHeroi, elementoBoss) {
+        if (!_batalha || !_batalha.run) return 0;
+        var run = _batalha.run;
+        var pct = (run.mods.danoPct || 0) + (run.sinergiaEfeito.danoPct || 0);
+        if (_batalha.prox && _batalha.prox.tipo !== 'comum') {
+            pct += (run.mods.danoBossPct || 0) + (run.sinergiaEfeito.danoBossPct || 0);
+        }
+        if (elementoBoss && VENCE[elementoHeroi] === elementoBoss) {
+            pct += (run.mods.vantagemExtra || 0) + (run.sinergiaEfeito.vantagemExtra || 0);
+        }
+        return pct;
+    };
     // Coop futuro: estado sincronizável da run (JSON puro). Cada herói
     // tem ownerId; escolhaPendente.quemEscolhe diz quem decide a carta.
     window.torreSerializarRun = function () {

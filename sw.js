@@ -1,4 +1,4 @@
-const CACHE = 'entidades-v359';
+const CACHE = 'entidades-v360';
 // Cache de imagens/sons/vídeos: nome ESTÁVEL, não muda a cada versão.
 // É ele que impede a primeira skill depois de uma atualização de ficar
 // sem sprite e sem som (o bump apagava o cache inteiro, inclusive os
@@ -14,11 +14,11 @@ const ASSETS = [
   './historia-atmosfera-herois.js?v=350',
   './historia-eventos.js?v=352',
   './historia-sistemas.js?v=351',
-  './historia-combate.js?v=359',
+  './historia-combate.js?v=360',
   './historia-expedicoes.js?v=353',
   './nacoes.js?v=351',
   './conhecimento.js?v=352',
-  './visual-stats-10x.js',
+  './visual-stats-10x.js?v=360',
   './coop.js?v=358',
   './raid.js?v=346',
   './pvp.js?v=358',
@@ -46,7 +46,7 @@ const ASSETS = [
   './intro.js?v=349',
   './conta-google.js?v=353',
   './skins.js',
-  './torre.js?v=341',
+  './torre.js?v=360',
   './nome-online.js',
   './identidade-visual.js?v=352',
   './jackpot-lv11-fix.js',
