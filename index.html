@@ -12,7 +12,7 @@
     <meta name="apple-mobile-web-app-capable" content="yes">
     <title>ENTIDADES: Confronto de Lendas</title>
     <!-- v353: fundação PT/EN antes de qualquer tela (seletor 1ª abertura) -->
-    <script src="idioma.js?v=357"></script>
+    <script src="idioma.js?v=359"></script>
     <link rel="icon" type="image/png" href="assets/img/LbVLpE8.png">
     <link rel="manifest" href="manifest.json">
     <meta name="theme-color" content="#c9a227">
@@ -3608,14 +3608,21 @@
                 min-width: auto;
             }
             
-            /* Esconde texto dos botões em telas muito pequenas */
-            .game-abandon-trigger .btn-text-full,
+            /* v359: no celular abandonar é só a bandeira, com alvo de
+               toque confortável; o nome do boss encolhe antes de
+               empurrar ajuda/abandonar para fora da tela. */
+            .game-title { min-width: 0; }
+            .game-title .boss-name-header {
+                min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap;
+            }
+            .game-header-actions { flex: 0 0 auto; }
+            .game-abandon-trigger .btn-text,
             .game-help-trigger .btn-text {
                 display: none;
             }
-            
             .game-abandon-trigger, .game-help-trigger {
-                padding: 8px 10px;
+                width: 44px; height: 44px; padding: 0;
+                justify-content: center; font-size: 1.05rem;
             }
             
             .title-logo { font-size: 2rem; }
@@ -4473,7 +4480,7 @@
                 
                 <div class="mechanic-card card-elementos">
                     <div class="mechanic-name">🔥 💧 ⛰️ 🌪️</div>
-                    <div class="mechanic-desc">Cada herói tem um elemento. Ao pisar em tiles do <b>mesmo elemento</b>, ganha +1 ATK naquele turno.</div>
+                    <div class="mechanic-desc">FOGO &gt; TERRA &gt; AR &gt; ÁGUA &gt; FOGO. Vantagem: <b>+30% no dano final</b>; desvantagem: <b>-30%</b>, nos dois lados. Começar o caminho em tile do <b>seu elemento</b> dá +1 ATK naquele turno.</div>
                 </div>
             </div>
             
@@ -5239,7 +5246,7 @@
     <script src="historia-atmosfera-herois.js?v=350"></script>
     <script src="historia-eventos.js?v=352"></script>
     <script src="historia-sistemas.js?v=351"></script>
-    <script src="historia-combate.js?v=351"></script>
+    <script src="historia-combate.js?v=359"></script>
     <script src="historia-expedicoes.js?v=353"></script>
     <script src="nacoes.js?v=351"></script>
     <script src="fx.js"></script>
@@ -5263,7 +5270,7 @@
     <script src="aldeia.js?v=358"></script>
     <script src="conquistas.js?v=353"></script>
     <script src="conhecimento.js?v=352"></script>
-    <script src="ajuda.js?v=351"></script>
+    <script src="ajuda.js?v=359"></script>
     <script src="historia-pa-morte.js"></script>
     <!-- Números da interface ×10 (experimento visual). Desligar: ?visualStats10x=0 ou window.disableVisualStats10x() -->
     <script src="visual-stats-10x.js"></script>
@@ -5327,10 +5334,11 @@
     <!-- V296 — Identidade visual profunda: por último, só visual -->
     <script src="identidade-visual.js?v=352"></script>
     <script src="jackpot-lv11-fix.js"></script>
-    <script src="tutorial-guiado.js?v=356"></script>
+    <script src="tutorial-guiado.js?v=359"></script>
     <script src="excluir-save.js?v=353"></script>
     <script src="aura-ancestral.js?v=358"></script>
     <script src="magia-cinematografica.js?v=307"></script>
     <script src="polimento.js?v=349"></script>
+    <script src="final-anhanga.js?v=359"></script>
 </body>
 </html>

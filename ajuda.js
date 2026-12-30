@@ -157,15 +157,13 @@
                         <br><br>
                         <b>No combate:</b>
                         <br>
-                        • <b>+1 dano</b> se a arma for do seu elemento
-                        <br>
                         • <b>+30% de dano final</b> se o inimigo é fraco contra o seu elemento
-                        <br>
-                        • <b>-1 dano</b> se sua arma é forte contra você
                         <br>
                         • <b>-30% de dano final</b> se o inimigo é forte contra você (vale nos dois lados: ele também bate +30% em você)
                         <br>
-                        • <b>-1 dano</b> se o tile que você pisa for forte contra você
+                        • Começar o caminho em tile do <b>seu elemento</b> dá <b>+1 ATK</b> naquele turno
+                        <br>
+                        • A <b>arma</b> dá o bônus elemental dela quando o primeiro tile é do elemento da arma; não há -1 de contra-elemento
                         <br><br>
                         Herói do <b>seu elemento</b> ganha <b>+1 ATK</b>. O Anhangá é sombrio: sem vantagem nem desvantagem. Os bônus <b>se acumulam</b> com formas e PA.` },
 
@@ -230,7 +228,7 @@
                         <br>
                         • <b>ATK bônus</b> (soma direto no dano)
                         <br>
-                        • <b>Elemento</b> (dá +1 dano se o tile inicial for do mesmo elemento)
+                        • <b>Elemento</b> (começar em tile do elemento da arma soma o bônus elemental dela em ATK)
                         <br>
                         • <b>Tier</b> (Simples / Aprimorado / Ancestral)
                         <br><br>
@@ -771,7 +769,7 @@
                         <br><br>
                         • <b>Use a purificação grátis:</b> a corrupção libera uma limpeza gratuita; guarde o Solo Sagrado para emergências
                         <br><br>
-                        • <b>Combine elementos:</b> arma do seu elemento + boss fraco = até +2 dano base
+                        • <b>Combine elementos:</b> comece no tile do elemento da arma e ataque um boss fraco ao seu elemento — o bônus de ATK empilha e o dano final ganha +30%
                         <br><br>
                         • <b>Faça forma antes de PA:</b> LINHA/ZIGZAG dão +ATK, e o PA multiplica o total
                         <br><br>
@@ -987,15 +985,13 @@
                         <br><br>
                         <b>In combat:</b>
                         <br>
-                        • <b>+1 damage</b> if the weapon matches your element
-                        <br>
                         • <b>+30% final damage</b> if the enemy is weak against your element
-                        <br>
-                        • <b>-1 damage</b> if your weapon is strong against you
                         <br>
                         • <b>-30% final damage</b> if the enemy is strong against you (it works both ways: it also hits you for +30%)
                         <br>
-                        • <b>-1 damage</b> if the tile you stand on is strong against you
+                        • Starting your path on a tile of <b>your element</b> gives <b>+1 ATK</b> that turn
+                        <br>
+                        • A <b>weapon</b> grants its elemental bonus when the first tile matches the weapon's element; there is no counter-element -1
                         <br><br>
                         A hero of <b>your element</b> gains <b>+1 ATK</b>. Anhangá is darkness: no advantage and no disadvantage. Bonuses <b>stack</b> with shapes and Ancestral Power.` },
 
@@ -1060,7 +1056,7 @@
                         <br>
                         • <b>Bonus ATK</b> (adds directly to damage)
                         <br>
-                        • <b>Element</b> (grants +1 damage if the starting tile has the same element)
+                        • <b>Element</b> (starting on a tile of the weapon’s element adds its elemental bonus as ATK)
                         <br>
                         • <b>Tier</b> (Simple / Improved / Ancestral)
                         <br><br>
@@ -1601,7 +1597,7 @@
                         <br><br>
                         • <b>Use the free purification:</b> corruption grants one free cleansing; save Sacred Ground for emergencies
                         <br><br>
-                        • <b>Combine elements:</b> a weapon of your element + a weak boss = up to +2 base damage
+                        • <b>Combine elements:</b> start on a tile of your weapon’s element and hit a boss weak to your element — the ATK bonus stacks and final damage gains +30%
                         <br><br>
                         • <b>Make a shape before Ancestral Power:</b> LINE/ZIGZAG grant +ATK, and Ancestral Power multiplies the total
                         <br><br>

@@ -554,7 +554,7 @@
                 if (t === 'aldeia') return { titulo: 'Entre no treinamento', alvos: [iconeAldeia('atos')], clicar: true,
                     texto: 'Toque em <b>ATOS</b>.' };
                 return { titulo: 'Entre no treinamento', alvos: [porOnclick('abrirFaseTutorial(0)')], clicar: true,
-                    texto: 'Toque na fase <b>0-1</b> para entrar no treinamento. <b>Não precisa completar agora</b>: entre, veja como funciona e saia quando quiser pelo botão SAIR.' };
+                    texto: 'Toque na fase <b>0-1</b> para entrar no treinamento. <b>Não precisa completar agora</b>: entre, veja como funciona e saia quando quiser pelo botão ABANDONAR.' };
             case 'tutorialDentro':
                 if (t === 'batalha-tutorial') return 'aguardar'; // o treino ensina; guia some
                 if (t === 'atos' || t === 'ato0' || t === 'aldeia') return 'concluir';

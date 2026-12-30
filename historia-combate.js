@@ -10212,7 +10212,7 @@ if (heroAgora.class === 'Anhanga-Mirim' && heroAgora.hp < heroAgora.maxHp) {
 // (funciona na OCA e no modal de batalha).
 //
 // • Destaca o elemento do herói atual
-// • Mostra o que ele vence (+1) e o que perde (-1)
+// • Mostra vantagem (+30%) e desvantagem (-30%) no dano final
 // • Tabela completa dos 4 elementos embaixo
 // • Usa os sprites de elemento já existentes (elem_fogo, etc)
 //
@@ -10276,12 +10276,12 @@ if (heroAgora.class === 'Anhanga-Mirim' && heroAgora.hp < heroAgora.maxHp) {
                         <div style="color:#8ac070;">
                             ⚔️ <b>Forte contra:</b>
                             ${_icone(c.forte)} ${_elemNome(c.forte)}
-                            <span style="color:#6ba35c; font-size:0.78rem; margin-left:4px;">(+1 dano)</span>
+                            <span style="color:#6ba35c; font-size:0.78rem; margin-left:4px;">(+30% no dano final)</span>
                         </div>
                         <div style="color:#d05050;">
                             🛡️ <b>Fraco contra:</b>
                             ${_icone(c.fraco)} ${_elemNome(c.fraco)}
-                            <span style="color:#a83232; font-size:0.78rem; margin-left:4px;">(-1 dano)</span>
+                            <span style="color:#a83232; font-size:0.78rem; margin-left:4px;">(-30% no dano final)</span>
                         </div>
                     </div>
                 </div>
@@ -10332,8 +10332,8 @@ if (heroAgora.class === 'Anhanga-Mirim' && heroAgora.hp < heroAgora.maxHp) {
                 ${linhas}
             </div>
             <div class="hero-details-note" style="margin-top:10px; font-size:0.8rem;">
-                💡 <b>Arma</b> do seu elemento: +1. Arma do seu contra-elemento: -1.<br>
-                💡 <b>Tile</b> onde você pisa for do seu contra-elemento: -1.
+                💡 Começar o caminho em tile do <b>seu elemento</b>: +1 ATK.<br>
+                💡 <b>Arma</b> dá o bônus elemental dela quando o primeiro tile é do elemento da arma. Não há -1 de contra-elemento.
             </div>
         `;
     }

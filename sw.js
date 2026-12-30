@@ -1,4 +1,4 @@
-const CACHE = 'entidades-v358';
+const CACHE = 'entidades-v359';
 // Cache de imagens/sons/vídeos: nome ESTÁVEL, não muda a cada versão.
 // É ele que impede a primeira skill depois de uma atualização de ficar
 // sem sprite e sem som (o bump apagava o cache inteiro, inclusive os
@@ -7,14 +7,14 @@ const CACHE_RUNTIME = 'entidades-runtime-v1';
 const ASSETS = [
   './',
   './index.html',
-  './idioma.js?v=357',
+  './idioma.js?v=359',
   './entidades.js?v=353',
   './historia.js?v=353',
   './historia-progresso.js',
   './historia-atmosfera-herois.js?v=350',
   './historia-eventos.js?v=352',
   './historia-sistemas.js?v=351',
-  './historia-combate.js?v=351',
+  './historia-combate.js?v=359',
   './historia-expedicoes.js?v=353',
   './nacoes.js?v=351',
   './conhecimento.js?v=352',
@@ -42,7 +42,7 @@ const ASSETS = [
   './fx.js',
   './aldeia.js?v=358',
   './conquistas.js?v=353',
-  './ajuda.js?v=351',
+  './ajuda.js?v=359',
   './intro.js?v=349',
   './conta-google.js?v=353',
   './skins.js',
@@ -50,11 +50,12 @@ const ASSETS = [
   './nome-online.js',
   './identidade-visual.js?v=352',
   './jackpot-lv11-fix.js',
-  './tutorial-guiado.js?v=356',
+  './tutorial-guiado.js?v=359',
   './excluir-save.js?v=353',
   './aura-ancestral.js?v=358',
   './magia-cinematografica.js?v=307',
-  './polimento.js?v=349'
+  './polimento.js?v=349',
+  './final-anhanga.js?v=359'
 ];
 
 const EXT_RUNTIME = /\.(?:png|jpe?g|gif|webp|svg|ico|mp3|wav|ogg|m4a|mp4|webm|woff2?|ttf)$/i;

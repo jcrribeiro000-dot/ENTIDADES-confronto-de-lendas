@@ -5260,7 +5260,7 @@ function finishStoryPhase(victory){
     else handleStoryPhaseDefeat(phase, drops);
 }
 
-function handleStoryPhaseVictory(phase, drops, finalScore, rankSnapshot){
+async function handleStoryPhaseVictory(phase, drops, finalScore, rankSnapshot){
     const cid = parseInt(String(phase.id).split('-')[0]) || 1;
     const nextId = getNextPhaseId(phase.id, cid);
 
@@ -5274,6 +5274,12 @@ function handleStoryPhaseVictory(phase, drops, finalScore, rankSnapshot){
     const isReplay = !!(_dp && Array.isArray(_dp.completedPhases)
         && _dp.completedPhases.includes(phase.id));
     const rewardMult = isReplay ? 0.5 : 1;
+    // v359: só a 13-4 solo é o final (Pesadelo dos Selados também usa
+    // isFinalBoss em fase falsa). Captura antes de registrar; o vídeo
+    // só abre depois de recompensas/progresso salvos, antes da tela.
+    const _primeiraExibicaoFinal = !!(phase && phase.id === '13-4'
+        && !window._coopMode && !window._eventoAtivo
+        && !STORY_PROGRESS.finalAnhangaVistoV359);
 
     players.forEach(p => { if (!p.dead) p.hp = p.maxHp; });
     completePhase(cid, phase.id, nextId);
@@ -5317,6 +5323,10 @@ function handleStoryPhaseVictory(phase, drops, finalScore, rankSnapshot){
         if (!STORY_PROGRESS.bossesDefeated.includes(last)) STORY_PROGRESS.bossesDefeated.push(last);
     }
     saveStoryProgress();
+
+    if (_primeiraExibicaoFinal && typeof window.mostrarFinalAnhanga === 'function') {
+        try { await window.mostrarFinalAnhanga({ primeiraVez: true }); } catch (e) {}
+    }
 
     showStoryVictoryScreen(phase, drops, { xp: finalXP, gold: finalGold }, {
         stars: effectiveStars,
