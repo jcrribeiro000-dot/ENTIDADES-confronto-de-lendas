@@ -566,6 +566,14 @@ const sfx = {
     kurupitema: new Audio("kurupitema.mp3"), aoaotema: new Audio("aoaotema.mp3"),
     luisontema: new Audio("luisontema.mp3"), pesadelotema: new Audio("pesadelotema.mp3"),
     lampiaotema: new Audio("lampiaotema.mp3"),
+    tainostema: new Audio("tainostema.mp3"), astecastema: new Audio("astecastema.mp3"),
+    maiastema: new Audio("maiastema.mp3"), incastema: new Audio("incastema.mp3"),
+    mapuchestema: new Audio("mapuchestema.mp3"), chibchastema: new Audio("chibchastema.mp3"),
+    navajostema: new Audio("navajostema.mp3"),
+    cobranoratotema: new Audio("cobranoratotema.mp3"), cabecadecuiatema: new Audio("cabecadecuiatema.mp3"),
+    bestaferatema: new Audio("bestaferatema.mp3"), pomberotema: new Audio("pomberotema.mp3"),
+    minhocaotema: new Audio("minhocaotema.mp3"), minuanotema: new Audio("minuanotema.mp3"),
+    guajaratema: new Audio("guajaratema.mp3"),
     horse: new Audio("horse.mp3"),
     coice: new Audio("coice.mp3"),
     aguia: new Audio("aguia.mp3"),
@@ -589,45 +597,91 @@ sfx.guaraci_skill1 = sfx.skill1;
 sfx.anhanga_skill1 = sfx.skill1;
 sfx.anhanga_skill2 = sfx.cucask2;
 
-[sfx.bgm, sfx.sacitema, sfx.mapinguaritema, sfx.boitatatema, sfx.iaratema, 
- sfx.corposecotema, sfx.lobisomemtema, sfx.cucatema, sfx.mulatema, 
- sfx.bototema, sfx.boitema, sfx.jacitema, sfx.guaracitema,
- sfx.anhangatema, sfx.tejutema, sfx.mboitema, sfx.monaitema, sfx.jasytema,
- sfx.kurupitema, sfx.aoaotema, sfx.luisontema, sfx.pesadelotema, sfx.lampiaotema].forEach(track => { 
-    track.loop = true; 
-    track.volume = 0.3; 
+// v366: lista unica dos temas de boss. Todo play/stop/volume de tema
+// passa por ela; lista fixa antiga em outro arquivo foi a causa de
+// tema novo ignorar o slider e de tema continuar apos a batalha.
+const BGM_TEMAS_CHAVES = ['bgm', 'sacitema', 'mapinguaritema', 'boitatatema',
+ 'iaratema', 'corposecotema', 'lobisomemtema', 'cucatema', 'mulatema',
+ 'bototema', 'boitema', 'jacitema', 'guaracitema', 'anhangatema',
+ 'tejutema', 'mboitema', 'monaitema', 'jasytema', 'kurupitema',
+ 'aoaotema', 'luisontema', 'pesadelotema', 'lampiaotema',
+ 'tainostema', 'astecastema', 'maiastema', 'incastema',
+ 'mapuchestema', 'chibchastema', 'navajostema',
+ 'cobranoratotema', 'cabecadecuiatema', 'bestaferatema', 'pomberotema',
+ 'minhocaotema', 'minuanotema', 'guajaratema'];
+const BGM_TEMAS = BGM_TEMAS_CHAVES.map(chave => sfx[chave]);
+// Fator por faixa medido em 2027-01-01 (loudnorm, LUFS integrado):
+// leva cada tema ao patamar de -15 LUFS dos temas novos/aldeia.
+// Teto 2.5 nas faixas muito quietas com silencio (Saci, Jaci, Iara),
+// para nao estourar pico nem o volume maximo do elemento.
+const BGM_FATOR_VOLUME = {
+    bgm: 1.002, sacitema: 2.5, mapinguaritema: 1.466, boitatatema: 0.757,
+    iaratema: 2.5, corposecotema: 0.490, lobisomemtema: 2.051,
+    cucatema: 0.925, mulatema: 1.622, bototema: 1.959, boitema: 1.641,
+    jacitema: 2.5, guaracitema: 1.816, anhangatema: 0.629,
+    tejutema: 0.994, mboitema: 0.986, monaitema: 0.873, jasytema: 0.783,
+    kurupitema: 1.108, aoaotema: 0.892, luisontema: 1.012,
+    pesadelotema: 0.926, lampiaotema: 0.973,
+    tainostema: 0.991, astecastema: 1.232, maiastema: 0.948,
+    incastema: 0.985, mapuchestema: 0.971, chibchastema: 0.998,
+    navajostema: 1.006,
+    cobranoratotema: 1.143, cabecadecuiatema: 1.098, bestaferatema: 0.997,
+    pomberotema: 1.047, minhocaotema: 1.009, minuanotema: 0.991,
+    guajaratema: 1.039
+};
+BGM_TEMAS_CHAVES.forEach(chave => {
+    const track = sfx[chave];
+    track.loop = true;
+    track._fatorVolume = BGM_FATOR_VOLUME[chave] || 1;
 });
+// Volume de tema = 0.3 (base historica) x slider x fator da faixa.
+// Slider padrao 70 ate as configuracoes carregarem e reaplicarem.
+let _bgmVolumePct = 70;
+function aplicarVolumeTemasBoss(pct) {
+    const v = Number(pct);
+    if (Number.isFinite(v)) _bgmVolumePct = Math.max(0, Math.min(100, v));
+    BGM_TEMAS.forEach(track => {
+        track.volume = Math.min(1, 0.3 * (_bgmVolumePct / 100)
+            * (track._fatorVolume || 1));
+    });
+}
+aplicarVolumeTemasBoss(_bgmVolumePct);
+window.BGM_TEMAS = BGM_TEMAS;
+window.aplicarVolumeTemasBoss = aplicarVolumeTemasBoss;
 
 let currentBGM = null;
 
-function unlockAudio() { 
-    if (!audioUnlocked) { 
-        Object.values(sfx).forEach(a => { 
+// Para qualquer tema de boss e esquece a faixa atual. Toda saida de
+// batalha (vitoria, derrota, abandonar, menu, aldeia) passa por aqui
+// ou por stopAllAudio, que tambem limpa currentBGM.
+function stopBossTheme() {
+    BGM_TEMAS.forEach(track => { try { track.pause(); } catch (e) {} });
+    currentBGM = null;
+}
+window.stopBossTheme = stopBossTheme;
+
+function unlockAudio() {
+    if (!audioUnlocked) {
+        Object.values(sfx).forEach(a => {
             if (!a) return;
-            a.play().then(() => { 
-                a.pause(); 
-                if([sfx.bgm, sfx.sacitema, sfx.mapinguaritema, sfx.boitatatema, sfx.iaratema,
-                   sfx.corposecotema, sfx.lobisomemtema, sfx.cucatema, sfx.mulatema,
-                   sfx.bototema, sfx.boitema, sfx.jacitema, sfx.guaracitema,
-                   sfx.anhangatema, sfx.tejutema, sfx.mboitema, sfx.monaitema, sfx.jasytema,
-                   sfx.kurupitema, sfx.aoaotema, sfx.luisontema, sfx.pesadelotema,
-                   sfx.lampiaotema].includes(a)) a.currentTime = 0; 
-            }).catch(()=>{}); 
-        }); 
-        audioUnlocked = true; 
-    } 
+            a.play().then(() => {
+                // v366: se a faixa virou o tema atual enquanto a
+                // promessa resolvia (entrar rapido na batalha), o
+                // pause atrasado nao pode calar a musica.
+                if (a === currentBGM) return;
+                a.pause();
+                if (BGM_TEMAS.includes(a)) a.currentTime = 0;
+            }).catch(()=>{});
+        });
+        audioUnlocked = true;
+    }
 }
 
 function playBossTheme() {
     if (!audioUnlocked) return;
     if (tutorialMode) return;
-    
-    [sfx.bgm, sfx.sacitema, sfx.mapinguaritema, sfx.boitatatema, sfx.iaratema,
-     sfx.corposecotema, sfx.lobisomemtema, sfx.cucatema, sfx.mulatema,
-     sfx.bototema, sfx.boitema, sfx.jacitema, sfx.guaracitema,
-     sfx.anhangatema, sfx.tejutema, sfx.mboitema, sfx.monaitema, sfx.jasytema,
-     sfx.kurupitema, sfx.aoaotema, sfx.luisontema, sfx.pesadelotema,
-     sfx.lampiaotema].forEach(track => track.pause());
+
+    const anteriorBGM = currentBGM;
     if (mode === "BOSS" || mode === "ARCADE") {
         // v362: raid temática exibe entidade dos atos sobre motor de raid;
         // toca o tema da entidade exibida, não o genérico nem o do boss base.
@@ -658,10 +712,54 @@ function playBossTheme() {
             case "LUISON": currentBGM = sfx.luisontema; break;
             case "PESADELO": currentBGM = sfx.pesadelotema; break;
             case "LAMPIAO": currentBGM = sfx.lampiaotema; break;
+            // v364: Sete Nações — um tema por nação, nos 3 deuses dela.
+            // boss.type chega como NACAO_<deus> no solo e no coop
+            // (advanceStoryEnemy / coopProcessarMorteBoss chamam aqui ao
+            // trocar de deus na fila, inclusive no Pesadelo das Nações).
+            case "NACAO_YUCAHU": case "NACAO_ATABEY": case "NACAO_JURACAN":
+                currentBGM = sfx.tainostema; break;
+            case "NACAO_QUETZALCOATL": case "NACAO_TEZCATLIPOCA": case "NACAO_HUITZILOPOCHTLI":
+                currentBGM = sfx.astecastema; break;
+            case "NACAO_KUKULKAN": case "NACAO_CHAAC": case "NACAO_IXCHEL":
+                currentBGM = sfx.maiastema; break;
+            case "NACAO_ILLAPA": case "NACAO_MAMAQUILLA": case "NACAO_SUPAY":
+                currentBGM = sfx.incastema; break;
+            case "NACAO_ANTU": case "NACAO_PILLAN": case "NACAO_WEKUFE":
+                currentBGM = sfx.mapuchestema; break;
+            case "NACAO_BOCHICA": case "NACAO_BACHUE": case "NACAO_CHIBCHACUM":
+                currentBGM = sfx.chibchastema; break;
+            case "NACAO_MAII": case "NACAO_SPIDERWOMAN": case "NACAO_HASHCHELTI":
+                currentBGM = sfx.navajostema; break;
+            // v365: raids normais/regionais — tema único por boss.
+            // boss.type chega como o id da raid em maiúsculas
+            // (raidConfigurarBossGlobal), no solo e no coop; a troca
+            // de inimigo na fila já chama playBossTheme. Raid temática
+            // segue tocando o tema da entidade exibida (mapa acima).
+            case "COBRA_NORATO": currentBGM = sfx.cobranoratotema; break;
+            case "CABECA_CUIA": currentBGM = sfx.cabecadecuiatema; break;
+            case "BESTA_FERA": currentBGM = sfx.bestaferatema; break;
+            case "POMBERO": currentBGM = sfx.pomberotema; break;
+            case "MINHOCAO_PANTANAL": currentBGM = sfx.minhocaotema; break;
+            case "MINUANO": currentBGM = sfx.minuanotema; break;
+            case "GUAJARA": currentBGM = sfx.guajaratema; break;
             default: currentBGM = sfx.bgm;
         }
     } else currentBGM = sfx.bgm;
-    if (currentBGM) { currentBGM.currentTime = 0; currentBGM.play().catch(()=>{}); }
+    BGM_TEMAS.forEach(track => { if (track !== currentBGM) track.pause(); });
+    try {
+        if (typeof STORY_SETTINGS !== 'undefined'
+            && Number.isFinite(STORY_SETTINGS.musicVolume)) {
+            aplicarVolumeTemasBoss(STORY_SETTINGS.musicVolume);
+        }
+    } catch (e) {}
+    if (currentBGM) {
+        // Troca de deus dentro da mesma nação mantém o loop tocando,
+        // sem reiniciar a faixa a cada inimigo da fila.
+        if (currentBGM !== anteriorBGM || currentBGM.paused) {
+            currentBGM.currentTime = 0;
+            currentBGM.play().catch(()=>{});
+        }
+    }
 }
 
 function playSfx(name) { 
@@ -672,6 +770,7 @@ function playSfx(name) {
 }
 
 function stopAllAudio() {
+    currentBGM = null;
     Object.values(sfx).forEach(audio => {
         if (audio && typeof audio.pause === 'function') {
             audio.pause();
@@ -1131,6 +1230,7 @@ async function backToTitle() {
             stopAllAudio();
         }
     } else {
+        stopBossTheme();
         hideScreen(currentScreen + 'Screen');
         if (currentScreen === 'players') hideScreen('challengeScreen');
         showScreen('titleScreen');
@@ -5242,7 +5342,7 @@ function showEndGame(msg, isWin) {
         sendScoreToDreamlo(); 
     }
     
-    if(currentBGM) currentBGM.pause(); 
+    stopBossTheme(); 
     playSfx(isWin ? 'win' : 'gameover'); 
     
     const overlay = document.getElementById('gameOverlay');

@@ -4049,6 +4049,8 @@
             .sobre-btn:hover{border-color:#c9a227;color:#fff;transform:translateY(-2px)}
             .sobre-btn-apoio{background:linear-gradient(135deg,#8a6a14,#5c4408);border-color:#e8b923;color:#fff3d6}
             .sobre-pix-chave{font-family:monospace;font-size:.82rem;color:#ffe9a8;background:rgba(0,0,0,.45);border:1px dashed rgba(201,162,39,.45);border-radius:6px;padding:10px;word-break:break-all;text-align:center;margin-top:12px}
+            .sobre-card-larga{grid-column:1/-1}
+            .sobre-musica{font-size:.88rem !important;line-height:1.45 !important}
             .sobre-creditos{text-align:center;font-family:'EB Garamond',serif;color:#8a7a52;font-style:italic;margin:22px 0 6px 0;line-height:1.5}
             @media (max-width:700px){.sobre-grid{grid-template-columns:1fr}.sobre-banner img{max-height:420px}}
             `;
@@ -4097,6 +4099,16 @@
                             <p>Apoio é voluntário e <b>nunca dá vantagem no jogo</b>.</p>
                             <div class="sobre-pix-chave">${_PIX_DARKWIND}</div>
                             <button class="sobre-btn sobre-btn-apoio" onclick="window._copiarChavePixDarkwind(this)">💚 COPIAR CHAVE PIX</button>
+                        </div>
+                        <div class="sobre-card sobre-card-larga">
+                            <h3>🎵 CRÉDITOS DE MÚSICA</h3>
+                            <p class="sobre-musica">Temas das Sete Nações, em trechos editados em loop:</p>
+                            <p class="sobre-musica">Taínos: "Firesong" Kevin MacLeod (incompetech.com), Licensed under Creative Commons: By Attribution 4.0 (https://creativecommons.org/licenses/by/4.0/), trecho editado em loop.</p>
+                            <p class="sobre-musica">Astecas: "dark_rituals" de Alexandr Zhelanov (https://www.youtube.com/c/AlexandrZhelanovsMusic), CC-BY 4.0, trecho editado em loop.</p>
+                            <p class="sobre-musica">Maias: "3_life_in_forest" de Alexandr Zhelanov (https://www.youtube.com/c/AlexandrZhelanovsMusic), CC-BY 4.0, trecho editado em loop.</p>
+                            <p class="sobre-musica">Mapuches: "Shrine to the Smoldering Volcano" de Mega Pixel Music Lab, CC-BY 3.0, trecho editado em loop.</p>
+                            <p class="sobre-musica">Incas e Chibchas: flautas de pã de Tozan (CC0). Navajos: "Desert theme" de yd (CC0).</p>
+                            <p class="sobre-musica">Temas das raids regionais, de Kevin MacLeod (incompetech.com), Licensed under Creative Commons: By Attribution 4.0 (http://creativecommons.org/licenses/by/4.0/), trechos editados em loop: Cobra Norato "Drums of the Deep"; Cabeça de Cuia "Bump in the Night"; Besta-Fera "Invariance"; Pombero "Black Bird"; Minhocão do Pantanal "Giant Wyrm"; Minuano "Stormfront"; Guajará "Night of the Owl".</p>
                         </div>
                     </div>
 

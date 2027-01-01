@@ -3190,6 +3190,9 @@
     // 4. VOLTAR À ALDEIA / SEMANA
     // ==============================================================
     function eventoVoltarAldeia() {
+        if (typeof stopBossTheme === 'function') {
+            try { stopBossTheme(); } catch (e) {}
+        }
         const overlay = document.getElementById('gameOverlay');
         if (overlay) {
             overlay.classList.remove('active');
@@ -3221,6 +3224,9 @@
     }
 
     function eventoVoltarSemana() {
+        if (typeof stopBossTheme === 'function') {
+            try { stopBossTheme(); } catch (e) {}
+        }
         const overlay = document.getElementById('gameOverlay');
         if (overlay) {
             overlay.classList.remove('active');

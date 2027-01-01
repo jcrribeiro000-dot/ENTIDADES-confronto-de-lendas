@@ -6151,6 +6151,11 @@ function closeStorySaveNameModal(){
 // =================================================================
 function showStoryScreen(){
     if (window._introPendente) return; // v270: intro primeiro
+    // v366: aldeia/menus nao tocam tema de boss; para qualquer
+    // residuo de batalha ao trocar de tela sem recarregar.
+    if (typeof stopBossTheme === 'function') {
+        try { stopBossTheme(); } catch (e) {}
+    }
     ['titleScreen','modeScreen','challengeScreen','playersScreen','gameScreen','configScreen','tutorialScreen']
         .forEach(id => { const el = document.getElementById(id); if (el) el.style.display = 'none'; });
 

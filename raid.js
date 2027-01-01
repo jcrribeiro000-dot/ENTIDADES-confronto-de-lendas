@@ -785,6 +785,11 @@ function raidRenderRaizes() {
 // Limpeza de estado
 // -----------------------------------------------------------------
 function raidLimparEstado() {
+    // v366: sair/voltar/limpar raid para o tema do boss. Antes o
+    // tema da raid solo continuava tocando na aldeia/eventos.
+    if (typeof stopBossTheme === 'function') {
+        try { stopBossTheme(); } catch (e) {}
+    }
     if (window._raidRegionalConfigSnapshot) {
         Object.assign(
             window._raidRegionalConfigSnapshot.config,
@@ -3436,6 +3441,11 @@ function raidHandleDefeat() {
 }
 
 function raidMostrarTelaFinal(vitoria, cfg, drops) {
+    // v366: fim da raid (solo ou coop) para o tema antes do som de
+    // vitoria/derrota; a tela final nao tem musica de boss.
+    if (typeof stopBossTheme === 'function') {
+        try { stopBossTheme(); } catch (e) {}
+    }
     const overlay = document.getElementById('gameOverlay');
     if (!overlay) {
         uiAviso(vitoria ? '🏆 VITÓRIA!' : '💀 DERROTA');

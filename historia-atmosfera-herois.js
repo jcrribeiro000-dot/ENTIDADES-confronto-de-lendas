@@ -3923,16 +3923,16 @@ function applyAtmosphereIntensity(pct) {
 }
 
 function applyMusicVolume(pct) {
-    const vol = Math.max(0, Math.min(100, pct)) / 100;
-    // Aplica em TODAS as faixas de música do sfx
-    if (typeof sfx !== 'undefined') {
-        const musicTracks = [
-            'bgm', 'sacitema', 'mapinguaritema', 'boitatatema', 'iaratema',
-            'corposecotema', 'lobisomemtema', 'cucatema', 'mulatema',
-            'bototema', 'boitema', 'jacitema', 'guaracitema', 'anhangatema'
-        ];
-        musicTracks.forEach(k => {
-            if (sfx[k]) sfx[k].volume = 0.3 * vol; // 0.3 era o volume original
+    // v366: lista unica BGM_TEMAS (entidades.js) com fator de
+    // loudness por faixa. A lista fixa antiga nao conhecia Selados,
+    // Nacoes nem regionais: esses temas ficavam em 0.3 fixo,
+    // ignorando o slider e soando mais altos que os demais.
+    if (typeof aplicarVolumeTemasBoss === 'function') {
+        aplicarVolumeTemasBoss(pct);
+    } else if (typeof BGM_TEMAS !== 'undefined') {
+        const vol = Math.max(0, Math.min(100, pct)) / 100;
+        BGM_TEMAS.forEach(track => {
+            track.volume = Math.min(1, 0.3 * vol * (track._fatorVolume || 1));
         });
     }
     console.log(`[settings] Música: ${pct}%`);

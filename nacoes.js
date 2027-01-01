@@ -4236,6 +4236,12 @@
                 if (element) element.remove();
             });
 
+            // v366: a cadeia de wrappers das nacoes pode pular o
+            // stopAllAudio do evento; para o tema aqui, na raiz.
+            if (typeof stopBossTheme === 'function') {
+                try { stopBossTheme(); } catch (e) {}
+            }
+
             // ─── Fecha tela de jogo ───
             const gs = document.getElementById('gameScreen');
             if (gs) { gs.classList.remove('active'); gs.style.display = 'none'; }
