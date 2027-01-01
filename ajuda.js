@@ -415,6 +415,9 @@
                         <br><br>
                         <b>⚠️ Atenção:</b> cada dificuldade tem <b>progresso independente</b> — complete o Ato 1 no Normal <b>não</b> desbloqueia o Ato 2 no Difícil. Você precisa rejogar tudo em cada dificuldade.
                         <br><br>
+                        <b>Skills de boss:</b> valores fixos de dano em área e de cura sobem 10 por dificuldade (ex.: 30 no Normal, 40 no Difícil, 50 no Pesadelo).<br><br>
+                        <b>Invocações:</b> a do Kurupí (e de quem usa a skill dele) é uma armadilha de tile, até 4 ao mesmo tempo: passar pelo tile causa 30/40/50 de dano conforme a dificuldade, ela some e libera vaga. O Caburé do Pombero é no máximo 2, causa 30/40/50 e some depois de atacar.
+                        <br><br>
                         <b>Trocar dificuldade:</b> botão no topo da tela de Atos ou das fases.` },
 
                 { id: 'estrelas', titulo: 'Sistema de estrelas',
@@ -1242,6 +1245,9 @@
                         <b>💀 Nightmare:</b> HP ×2.2, ATK ×1.6, rewards ×2.5, +2 bonus stars. Unlocks when you clear Hard.
                         <br><br>
                         <b>⚠️ Warning:</b> each difficulty has <b>independent progress</b> — completing Act 1 on Normal does <b>not</b> unlock Act 2 on Hard. You must replay everything on each difficulty.
+                        <br><br>
+                        <b>Boss skills:</b> fixed area damage and healing values rise by 10 per difficulty (e.g. 30 on Normal, 40 on Hard, 50 on Nightmare).<br><br>
+                        <b>Summons:</b> Kurupí's summon (and any boss borrowing his skill) is a tile trap, up to 4 at once: stepping on its tile deals 30/40/50 damage by difficulty, it disappears and frees a slot. Pombero's Caburé owl is capped at 2, deals 30/40/50 and disappears after attacking.
                         <br><br>
                         <b>Switching difficulty:</b> button at the top of the Acts screen or the stages screen.` },
 

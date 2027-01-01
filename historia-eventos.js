@@ -265,7 +265,7 @@
             fragmento: 'fragmento_kurupi',
             skills: [
                 { id: 'raizes_estranguladoras', nome: 'Raízes Estranguladoras', handler: 'evento_kurupi_raizes' },
-                { id: 'chamado_mata',           nome: 'Chamado da Mata',         handler: 'evento_kurupi_chamado' },
+                { id: 'chamado_mata',           nome: 'Chamado da Mata',         handler: 'evento_kurupi_chamado', descricao: 'Invoca uma armadilha viva (até 4): passar pelo tile dela causa 30/40/50 de dano conforme a dificuldade, ela some e libera vaga.' },
             ],
         },
         'ao_ao': {
@@ -1820,7 +1820,7 @@
         await _sleep(200);
 
         afetados.forEach(p => {
-            if (typeof applyDmg === 'function') applyDmg(p, skill.danoAosAfetados || 1);
+            if (typeof applyDmg === 'function') applyDmg(p, window.valorSkillBossPorDificuldade(skill.danoAosAfetados || 1));
         });
     }
 
@@ -1987,14 +1987,14 @@
             if (p.dead) return;
             p.preso = true;
             _spawnFx('coil_wrap', 'fx-coil-wrap', p.x, p.y, { duration: 800, scale: 1.3 });
-            if (typeof applyDmg === 'function') applyDmg(p, skill.danoPorTurno || 1);
+            if (typeof applyDmg === 'function') applyDmg(p, window.valorSkillBossPorDificuldade(skill.danoPorTurno || 1));
         });
 
         if (typeof addLog === 'function') addLog(`🌱 Heróis presos! Clique no próprio tile pra se libertar.`);
         await _sleep(500);
     }
 
-    // Chamado da Mata: invoca animal aliado (max 2)
+    // Chamado da Mata: invocação-armadilha (max 4); pisar no tile causa dano e ela some
     async function evento_kurupi_chamado(enemy, skill) {
         if (typeof addLog === 'function') addLog(`🌱 Kurupí: ${skill.nome}!`);
         if (typeof playSfx === 'function') { try { playSfx('cucask1'); } catch(e) {} }
@@ -2002,8 +2002,8 @@
         // Conta animais invocados
         if (!window._eventoAnimais) window._eventoAnimais = [];
         const vivos = window._eventoAnimais.filter(a => !a.dead);
-        if (vivos.length >= 2) {
-            if (typeof addLog === 'function') addLog(`🌱 Kurupí: já há 2 animais. Skill falhou.`);
+        if (vivos.length >= (window.INVOCACAO_LIMITE || 4)) {
+            if (typeof addLog === 'function') addLog(`🌱 Kurupí: já há 4 invocações. Skill falhou.`);
             return;
         }
 
@@ -2011,7 +2011,9 @@
         const cands = [
             { x: c.x - 1, y: c.y }, { x: c.x + 1, y: c.y },
             { x: c.x, y: c.y - 1 }, { x: c.x, y: c.y + 1 },
-        ].filter(p => p.x >= 0 && p.x < 8 && p.y >= 0 && p.y < 8);
+        ].filter(p => p.x >= 0 && p.x < 8 && p.y >= 0 && p.y < 8
+            && !players.some(pl => !pl.dead && pl.x === p.x && pl.y === p.y)
+            && !window._eventoAnimais.some(a => !a.dead && a.x === p.x && a.y === p.y));
 
         if (cands.length === 0) return;
         const pos = cands[Math.floor(Math.random() * cands.length)];
@@ -2026,6 +2028,7 @@
         _spawnFx('heal_orb', 'fx-heal-orb', pos.x, pos.y, { duration: 700 });
         _spawnFx('impact', 'fx-impact', pos.x, pos.y, { duration: 600, scale: 1.2 });
         _renderEventoAnimais();
+        if (typeof addLog === 'function') addLog(`🌿 Uma invocação surgiu! Passar pelo tile dela causa dano e ela desaparece.`);
         await _sleep(300);
     }
 
@@ -2541,7 +2544,7 @@
     function isOccupiedEvento(nx, ny) {
         if (boss && boss.x === nx && boss.y === ny && !boss.dead) return true;
         if (players.some(p => !p.dead && p.x === nx && p.y === ny)) return true;
-        if (window._eventoAnimais && window._eventoAnimais.some(a => !a.dead && a.x === nx && a.y === ny)) return true;
+        // v362: invocação não bloqueia passagem — pisar no tile dispara o dano.
         return false;
     }
 
@@ -2853,6 +2856,7 @@
     window.eventoBossAI = eventoBossAI;
     window.eventoAplicarSkill = eventoAplicarSkill;
     window.getDificuldadeEvento = getDificuldadeEvento;
+    window._renderEventoAnimais = _renderEventoAnimais;
     window.setDificuldadeEvento = setDificuldadeEvento;
     window.EVENTO_DIFICULDADES = EVENTO_DIFICULDADES;
 
@@ -5041,9 +5045,9 @@
     
     // Adiciona os textos que faltavam
     if (typeof STORY_HERO_DETAILS !== 'undefined') {
-        STORY_HERO_DETAILS["Tapyra'yawara"] = {
+        STORY_HERO_DETAILS["Tapyra-Yawara"] = {
             paName: 'Coluna do Caçador',
-            paDesc: "Tapyra'yawara mira o alvo e dispara uma flecha de pedra que invoca uma coluna vertical de terra, prendendo e esmagando tudo na coluna do alvo.",
+            paDesc: "Tapyra-Yawara mira o alvo e dispara uma flecha de pedra que invoca uma coluna vertical de terra, prendendo e esmagando tudo na coluna do alvo.",
             paExtra: 'Coluna vertical inteira no alvo (8 tiles).',
             tactical: 'Alcance: 3 (ataca à distância). 12 HP.',
             notes: 'Um dos mais resistentes dos arqueiros.'
@@ -5292,9 +5296,9 @@
     
     // Corrige os textos do Rudá e Tapyra
     if (typeof STORY_HERO_DETAILS !== 'undefined') {
-        STORY_HERO_DETAILS["Tapyra'yawara"] = {
+        STORY_HERO_DETAILS["Tapyra-Yawara"] = {
             paName: 'Coluna do Caçador',
-            paDesc: "Tapyra'yawara dispara uma flecha de pedra que invoca uma coluna vertical de terra, prendendo e esmagando tudo na coluna do alvo.",
+            paDesc: "Tapyra-Yawara dispara uma flecha de pedra que invoca uma coluna vertical de terra, prendendo e esmagando tudo na coluna do alvo.",
             paExtra: 'Coluna vertical inteira no alvo (8 tiles).',
             tactical: 'Alcance: 3 (ataca à distância). 12 HP.',
             notes: 'Um dos mais resistentes dos arqueiros.'

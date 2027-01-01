@@ -1159,7 +1159,7 @@
                 if (d < dist) { dist = d; melhor = { x, y }; }
             }
             if (melhor) { p.x = melhor.x; p.y = melhor.y; }
-            if (comDano && typeof applyDmg === 'function') applyDmg(p, 1);
+            if (comDano && typeof applyDmg === 'function') applyDmg(p, window.valorSkillBossPorDificuldade(1));
         });
     }
     function aplicarTamanho() {

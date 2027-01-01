@@ -55,7 +55,7 @@
             adaptation: 'Pombero pertence a tradições guarani de diversos territórios sul-americanos; sua presença aqui é uma adaptação narrativa.',
             skills: [
                 ['raizes_estranguladoras', 'Raízes que Encontram', 'Marca o tile do herói; mover-se evita ser preso pelas raízes.', 'telegraph'],
-                ['chamado_mata', 'Chamado da Mata', 'O assobio corta imediatamente duas colunas; o guardião também invoca um animal.', 'instant'],
+                ['chamado_mata', 'Chamado da Mata', 'O assobio corta imediatamente duas colunas; o guardião também invoca um Caburé (até 2), que causa 30/40/50 de dano conforme a dificuldade e some depois de atacar.', 'instant'],
             ],
             assetSkills: ['pombero_raizes', 'pombero_assobio'],
         },
@@ -121,7 +121,8 @@
     }
 
     // Dano base das skills que antes causavam 1 fixo.
-    // A dificuldade multiplica (x1 / x1,35 / x1,75) => 2/3/4 e 4/5/7.
+    // v362: a dificuldade soma +0/+1/+2 internos (+10/+20 exibidos)
+    // => 2/3/4 e 4/5/6 internos (20/30/40 e 40/50/60 exibidos).
     const DANO_BASE_RAID = {
         sete_cabecas: 2, ima_almas: 2, inundacao: 2,
         raizes_estranguladoras: 2, la_energizada: 2,

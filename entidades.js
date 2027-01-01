@@ -561,6 +561,11 @@ const sfx = {
     anhanga_skill1: null,
     anhanga_skill2: null,
     anhangatema: new Audio("anhanga.mp3"),
+    tejutema: new Audio("tejutema.mp3"), mboitema: new Audio("mboitema.mp3"),
+    monaitema: new Audio("monaitema.mp3"), jasytema: new Audio("jasytema.mp3"),
+    kurupitema: new Audio("kurupitema.mp3"), aoaotema: new Audio("aoaotema.mp3"),
+    luisontema: new Audio("luisontema.mp3"), pesadelotema: new Audio("pesadelotema.mp3"),
+    lampiaotema: new Audio("lampiaotema.mp3"),
     horse: new Audio("horse.mp3"),
     coice: new Audio("coice.mp3"),
     aguia: new Audio("aguia.mp3"),
@@ -587,7 +592,8 @@ sfx.anhanga_skill2 = sfx.cucask2;
 [sfx.bgm, sfx.sacitema, sfx.mapinguaritema, sfx.boitatatema, sfx.iaratema, 
  sfx.corposecotema, sfx.lobisomemtema, sfx.cucatema, sfx.mulatema, 
  sfx.bototema, sfx.boitema, sfx.jacitema, sfx.guaracitema,
- sfx.anhangatema].forEach(track => { 
+ sfx.anhangatema, sfx.tejutema, sfx.mboitema, sfx.monaitema, sfx.jasytema,
+ sfx.kurupitema, sfx.aoaotema, sfx.luisontema, sfx.pesadelotema, sfx.lampiaotema].forEach(track => { 
     track.loop = true; 
     track.volume = 0.3; 
 });
@@ -603,7 +609,9 @@ function unlockAudio() {
                 if([sfx.bgm, sfx.sacitema, sfx.mapinguaritema, sfx.boitatatema, sfx.iaratema,
                    sfx.corposecotema, sfx.lobisomemtema, sfx.cucatema, sfx.mulatema,
                    sfx.bototema, sfx.boitema, sfx.jacitema, sfx.guaracitema,
-                   sfx.anhangatema].includes(a)) a.currentTime = 0; 
+                   sfx.anhangatema, sfx.tejutema, sfx.mboitema, sfx.monaitema, sfx.jasytema,
+                   sfx.kurupitema, sfx.aoaotema, sfx.luisontema, sfx.pesadelotema,
+                   sfx.lampiaotema].includes(a)) a.currentTime = 0; 
             }).catch(()=>{}); 
         }); 
         audioUnlocked = true; 
@@ -617,9 +625,17 @@ function playBossTheme() {
     [sfx.bgm, sfx.sacitema, sfx.mapinguaritema, sfx.boitatatema, sfx.iaratema,
      sfx.corposecotema, sfx.lobisomemtema, sfx.cucatema, sfx.mulatema,
      sfx.bototema, sfx.boitema, sfx.jacitema, sfx.guaracitema,
-     sfx.anhangatema].forEach(track => track.pause());
+     sfx.anhangatema, sfx.tejutema, sfx.mboitema, sfx.monaitema, sfx.jasytema,
+     sfx.kurupitema, sfx.aoaotema, sfx.luisontema, sfx.pesadelotema,
+     sfx.lampiaotema].forEach(track => track.pause());
     if (mode === "BOSS" || mode === "ARCADE") {
-        switch(boss.type) {
+        // v362: raid temática exibe entidade dos atos sobre motor de raid;
+        // toca o tema da entidade exibida, não o genérico nem o do boss base.
+        const TEMA_RAID_TIPO = { TEMA_CARNAVAL:'MULA', TEMA_MULHER:'IARA', TEMA_PASCOA:'BOTO',
+            TEMA_CURUPIRA:'MAPINGUARI', TEMA_NAMORADOS:'CUCA', TEMA_SAO_JOAO:'BOITATA',
+            TEMA_FOLCLORE:'CORPOSECO', TEMA_INDEPENDENCIA:'GUARACI', TEMA_CRIANCAS:'BOI',
+            TEMA_SACI:'SACI', TEMA_CONSCIENCIA:'JACI', TEMA_NATAL:'LOBISOMEM' };
+        switch(TEMA_RAID_TIPO[boss.type] || boss.type) {
             case "SACI": currentBGM = sfx.sacitema; break;
             case "MAPINGUARI": currentBGM = sfx.mapinguaritema; break;
             case "BOITATA": currentBGM = sfx.boitatatema; break;
@@ -633,6 +649,15 @@ function playBossTheme() {
             case "JACI": currentBGM = sfx.jacitema; break;
             case "GUARACI": currentBGM = sfx.guaracitema; break;
             case "ANHANGA": currentBGM = sfx.anhangatema; break;
+            case "TEJU_JAGUA": currentBGM = sfx.tejutema; break;
+            case "MBOI_TUI": currentBGM = sfx.mboitema; break;
+            case "MONAI": currentBGM = sfx.monaitema; break;
+            case "JASY_JATERE": currentBGM = sfx.jasytema; break;
+            case "KURUPI": currentBGM = sfx.kurupitema; break;
+            case "AO_AO": currentBGM = sfx.aoaotema; break;
+            case "LUISON": currentBGM = sfx.luisontema; break;
+            case "PESADELO": currentBGM = sfx.pesadelotema; break;
+            case "LAMPIAO": currentBGM = sfx.lampiaotema; break;
             default: currentBGM = sfx.bgm;
         }
     } else currentBGM = sfx.bgm;
@@ -3465,7 +3490,8 @@ async function executeAction() {
             updateHeroCard();
             
             if (isOccupied(active.x, active.y, active.id)) break;
-            
+            if (window.consumirInvocacoesNoTile) window.consumirInvocacoesNoTile(active);
+            if (active.dead) break;
             dealGueDmg(); 
             await sleep(120); 
         }
@@ -3479,13 +3505,14 @@ async function executeAction() {
             updateHeroCard();
             
             if (isOccupied(active.x, active.y, active.id)) break;
-            
+            if (window.consumirInvocacoesNoTile) window.consumirInvocacoesNoTile(active);
+            if (active.dead) break;
             await sleep(100); 
         }
         
         if (isBravely) await showBravelyAnimation(active.class);
         
-        if(usedPath.length >= info.min && !target.dead) {
+        if(usedPath.length >= info.min && !target.dead && !active.dead) {
             let extra = usedPath.length - info.min; 
             playSfx(active.class === 'Sume' ? 'atkm' : 'atka'); 
             
@@ -3949,7 +3976,7 @@ async function bossAI() {
                 triggerRocks(boss.x, boss.y); 
                 await sleep(600);
                 const rows = [boss.y - 1, boss.y, boss.y + 1]; 
-                players.forEach(p => { if(!p.dead && rows.includes(p.y)) applyDmg(p, 2); }); 
+                players.forEach(p => { if(!p.dead && rows.includes(p.y)) applyDmg(p, window.valorSkillBossPorDificuldade(2)); }); 
             } 
         }
         else if(boss.type === "SACI") { 
@@ -3992,7 +4019,7 @@ async function bossAI() {
                 await sleep(500);
                 players.forEach(p => { 
                     if(!p.dead) { 
-                        applyDmg(p, 1); 
+                        applyDmg(p, window.valorSkillBossPorDificuldade(1)); 
                         let dx = p.x < 4 ? -1 : 1, dy = p.y < 4 ? -1 : 1, nx = p.x, ny = p.y; 
                         if(Math.abs(p.x - 3.5) > Math.abs(p.y - 3.5)) { 
                             if(p.x + dx >= 0 && p.x + dx < 8) nx += dx; 
@@ -4086,7 +4113,7 @@ async function bossAI() {
                     if(tile.x >= 0 && tile.x < 8 && tile.y >= 0 && tile.y < 8) {
                         triggerClawSpin(tile.x, tile.y);
                         players.forEach(p => { 
-                            if(!p.dead && p.x === tile.x && p.y === tile.y) applyDmg(p, bossAtk + 1); 
+                            if(!p.dead && p.x === tile.x && p.y === tile.y) applyDmg(p, bossAtk + window.valorSkillBossPorDificuldade(1)); 
                         });
                     }
                 });
@@ -4117,7 +4144,7 @@ async function bossAI() {
                         if(tileX >= 0 && tileX < 8 && tileY >= 0 && tileY < 8) {
                             triggerFlare(tileX, tileY);
                             players.forEach(p => { 
-                                if(!p.dead && p.x === tileX && p.y === tileY) applyDmg(p, 2); 
+                                if(!p.dead && p.x === tileX && p.y === tileY) applyDmg(p, window.valorSkillBossPorDificuldade(2)); 
                             });
                         }
                     }
@@ -4166,10 +4193,11 @@ async function bossAI() {
                 addLog(`${icon('cuca')} Cuca bebe uma poção curativa!`);
                 triggerPotion(boss.x, boss.y);
                 await sleep(400);
-                boss.hp = Math.min(boss.maxHp, boss.hp + 2);
-                showHealEffect(boss.x, boss.y, 2);
+                const curaCuca = window.valorSkillBossPorDificuldade(2);
+                boss.hp = Math.min(boss.maxHp, boss.hp + curaCuca);
+                showHealEffect(boss.x, boss.y, curaCuca);
                 updateVisuals();
-                addLog(`${icon('pocao')} ${getBossDisplayName(boss.type)} recuperou 2 HP!`);
+                addLog(`${icon('pocao')} ${getBossDisplayName(boss.type)} recuperou ${curaCuca} HP!`);
                 await sleep(400);
             } 
         }
@@ -4265,7 +4293,7 @@ async function bossAI() {
                 updateVisuals();
                 addLog(`${icon('elem_ar')} Heróis foram empurrados para as bordas!`);
                 await sleep(400);
-                players.forEach(p => { if(!p.dead) applyDmg(p, 1); });
+                players.forEach(p => { if(!p.dead) applyDmg(p, window.valorSkillBossPorDificuldade(1)); });
             } 
         }
         else if(boss.type === "JACI") { 
@@ -4293,11 +4321,12 @@ async function bossAI() {
                 addLog(`${icon('jaci')} Jaci invoca uma tempestade em todo o tabuleiro!`);
                 triggerStorm();
                 await sleep(500);
-                players.forEach(p => { if(!p.dead) applyDmg(p, 1); });
-                boss.hp = Math.min(boss.maxHp, boss.hp + 1);
-                showHealEffect(boss.x, boss.y, 1);
+                const valorTempestade = window.valorSkillBossPorDificuldade(1);
+                players.forEach(p => { if(!p.dead) applyDmg(p, valorTempestade); });
+                boss.hp = Math.min(boss.maxHp, boss.hp + valorTempestade);
+                showHealEffect(boss.x, boss.y, valorTempestade);
                 updateVisuals();
-                addLog(`${icon('pocao')} ${getBossDisplayName(boss.type)} recuperou 1 HP!`);
+                addLog(`${icon('pocao')} ${getBossDisplayName(boss.type)} recuperou ${valorTempestade} HP!`);
                 await sleep(400);
             } 
         }
@@ -4326,11 +4355,12 @@ async function bossAI() {
                 addLog(`${icon('guaraci')} Guaraci invoca uma onda de calor!`);
                 triggerHeatWave();
                 await sleep(500);
-                players.forEach(p => { if(!p.dead) applyDmg(p, 1); });
-                boss.hp = Math.min(boss.maxHp, boss.hp + 1);
-                showHealEffect(boss.x, boss.y, 1);
+                const valorOnda = window.valorSkillBossPorDificuldade(1);
+                players.forEach(p => { if(!p.dead) applyDmg(p, valorOnda); });
+                boss.hp = Math.min(boss.maxHp, boss.hp + valorOnda);
+                showHealEffect(boss.x, boss.y, valorOnda);
                 updateVisuals();
-                addLog(`${icon('pocao')} ${getBossDisplayName(boss.type)} recuperou 1 HP!`);
+                addLog(`${icon('pocao')} ${getBossDisplayName(boss.type)} recuperou ${valorOnda} HP!`);
                 await sleep(400);
             } 
         }
@@ -4368,10 +4398,11 @@ async function bossAI() {
                 board.appendChild(suckEffect);
                 triggerPotion(boss.x, boss.y);
                 await sleep(400);
-                boss.hp = Math.min(boss.maxHp, boss.hp + 3);
-                showHealEffect(boss.x, boss.y, 3);
+                const curaAnhanga = window.valorSkillBossPorDificuldade(3);
+                boss.hp = Math.min(boss.maxHp, boss.hp + curaAnhanga);
+                showHealEffect(boss.x, boss.y, curaAnhanga);
                 updateVisuals();
-                addLog(`${icon('pocao')} ${getBossDisplayName(boss.type)} recuperou 3 HP!`);
+                addLog(`${icon('pocao')} ${getBossDisplayName(boss.type)} recuperou ${curaAnhanga} HP!`);
                 setTimeout(() => { if (suckEffect.parentNode) suckEffect.remove(); }, 1000);
             } 
         }
@@ -4660,6 +4691,73 @@ function isOccupied(nx, ny, excludeId) {
     if ((mode === "BOSS" || mode === "ARCADE") && boss.x === nx && boss.y === ny && !boss.dead && !tutorialMode) return true; 
     return players.some(p => !p.dead && p.id !== excludeId && p.x === nx && p.y === ny); 
 }
+
+// v362: invocação do Chamado da Mata (Kurupí e quem empresta a skill;
+// Pombero é exceção: coruja própria, máx. 2, some ao causar dano).
+// Armadilha parada: até 4 vivas; herói que passa pelo tile recebe dano
+// fixo por dificuldade e a invocação some, liberando vaga. HP exibido
+// é 10x o interno: 30/40/50 na tela = 3/4/5 internos. Dano fixo, sem
+// multiplicador elemental (flag _invocacaoDanoFixo nos funis).
+window.INVOCACAO_LIMITE = 4;
+// v362: valores fixos de skill de boss em área/global/cura sobem
+// +10 HP EXIBIDO por dificuldade (Normal = base, Difícil = base+10,
+// Pesadelo = base+20). HP exibido é 10x o interno, então o bônus
+// interno é +0/+1/+2 — nunca somar 10 no valor interno. Logs guardam
+// o valor interno e a camada visual 10x mostra o exibido na tela.
+window.dificuldadeBonusInterno = function() {
+    // Só lê a fonte do modo ATIVO: trocar de modo sem recarregar não pode
+    // herdar a dificuldade residual da raid/evento anterior. Torre força
+    // storyCurrentDifficulty='normal' (valor base; ATK escala pelo andar).
+    let difBruta = null;
+    if (window._raidMode && window._regionalRaidDifficulty) {
+        difBruta = window._regionalRaidDifficulty;
+    } else if (window._nacaoBatalha?.ativa) {
+        difBruta = window._nacaoBatalha.dificuldade;
+    } else if (window._eventoBatalha?.ativa) {
+        difBruta = window._eventoBatalha.dificuldade;
+    } else if (typeof coopContent !== 'undefined' && coopContent?.difficulty
+        && (window._coopMode || window._coopAtivo)) {
+        difBruta = coopContent.difficulty;
+    } else if (typeof storyCurrentDifficulty !== 'undefined' && storyCurrentDifficulty) {
+        difBruta = storyCurrentDifficulty;
+    } else if (typeof STORY_PROGRESS !== 'undefined') {
+        difBruta = STORY_PROGRESS?.difficulty;
+    }
+    const dif = (difBruta && typeof difBruta === 'object') ? difBruta.id : difBruta;
+    return { facil: 0, normal: 0, dificil: 1, pesadelo: 2 }[dif] || 0;
+};
+window.valorSkillBossPorDificuldade = function(baseInterna) {
+    return baseInterna + window.dificuldadeBonusInterno();
+};
+window.invocacaoDanoInterno = function() {
+    return window.valorSkillBossPorDificuldade(3);
+};
+window.consumirInvocacoesNoTile = function(hero) {
+    if (!hero || hero.dead) return 0;
+    const lista = window._raidMode ? window.raidAnimais : window._eventoAnimais;
+    if (!Array.isArray(lista) || lista.length === 0) return 0;
+    const atingidas = lista.filter(a => a && !a.dead && !a.pombero && a.x === hero.x && a.y === hero.y);
+    if (atingidas.length === 0) return 0;
+    const dano = window.invocacaoDanoInterno();
+    for (const a of atingidas) {
+        if (hero.dead) break;
+        a.dead = true;
+        const i = lista.indexOf(a);
+        if (i >= 0) lista.splice(i, 1);
+        if (typeof spawnFxAt === 'function') {
+            try { spawnFxAt('impact', 'fx-impact', hero.x, hero.y, { duration: 600, scale: 1.3 }); } catch(e) {}
+        }
+        if (typeof addLog === 'function') {
+            addLog(`🌿 A invocação atingiu ${window.escapeHtmlEntidades ? window.escapeHtmlEntidades(hero.name) : hero.name}: ${dano} de dano e desapareceu!`);
+        }
+        window._invocacaoDanoFixo = true;
+        try { if (typeof applyDmg === 'function') applyDmg(hero, dano); }
+        finally { window._invocacaoDanoFixo = false; }
+    }
+    if (window._raidMode && typeof raidRenderAnimais === 'function') raidRenderAnimais();
+    if (!window._raidMode && typeof window._renderEventoAnimais === 'function') window._renderEventoAnimais();
+    return atingidas.length;
+};
 
 function checkAmulet(p, x, y) {
     const idx = y * 8 + x; 

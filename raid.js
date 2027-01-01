@@ -196,7 +196,8 @@ const STORY_RAID_CONFIG = {
             { id:'raizes_estranguladoras', nome:'Raízes Estranguladoras', handler:'raid_kurupi_raizes_estranguladoras',
               numRaizes:8, danoPorTurnoPreso:1, danoBonusElemento:0.5, elementoPerigo:'TERRA' },
             { id:'chamado_mata', nome:'Chamado da Mata', handler:'raid_kurupi_chamado_mata',
-              numAnimais:1, maxAnimais:2, animal:{hp:15, atk:2} },
+              numAnimais:1, maxAnimais:4, animal:{hp:15, atk:2},
+              descricao:'Corta duas colunas e invoca uma armadilha viva (até 4): passar pelo tile dela causa 30/40/50 de dano conforme a dificuldade, ela some e libera vaga.' },
         ],
     },
     'ao_ao': {
@@ -1285,7 +1286,7 @@ function raidAplicarDanoNoBoss(metade, amt, atacante) {
         if (window.raidAoAoDividido && metade.isFissaoMetade) {
             const sobrevivente = window.raidBosses.find(b => !b.dead && b !== metade);
             if (sobrevivente) {
-                sobrevivente.hp = Math.min(sobrevivente.maxHp, sobrevivente.hp + 1);
+                sobrevivente.hp = Math.min(sobrevivente.maxHp, sobrevivente.hp + window.valorSkillBossPorDificuldade(1));
                 if (typeof raidAoAoReFusao === 'function') raidAoAoReFusao(sobrevivente);
             } else {
                 raidBossMorreu();
@@ -1325,7 +1326,7 @@ RAID_SKILLS['raid_teju_sete_cabecas'] = async function(enemy, skill) {
         impactScale: 1.55, impactEffect: 'flame_short', impactClass: 'fx-flame-short',
     });
     if (!marcados) return;
-    raidApplyDmgEmTiles(marcados, skill.danoBase || 2, skill);
+    raidApplyDmgEmTiles(marcados, skill.danoBase || window.valorSkillBossPorDificuldade(2), skill);
     await raidTransformarTiles('TERRA', 'FOGO', { stagger: 45, tiles: marcados });
 };
 
@@ -1340,7 +1341,7 @@ RAID_SKILLS['raid_teju_ima_almas'] = async function(enemy, skill) {
     const tiles = raidGetTilesAround(cx, cy, 2, 2);
     const marcados = await raidTelegraphSkill(skill, tiles, { impactScale: 1.7 });
     if (!marcados) return;
-    raidApplyDmgEmTiles(marcados, skill.danoBase || 2, skill);
+    raidApplyDmgEmTiles(marcados, skill.danoBase || window.valorSkillBossPorDificuldade(2), skill);
 
     const dist = skill.distanciaPuxao || 2;
     players.forEach(p => {
@@ -1408,7 +1409,7 @@ RAID_SKILLS['raid_mboi_inundacao'] = async function(enemy, skill) {
         impactScale: 1.7, impactEffect: 'splash_wave', impactClass: 'fx-splash-wave',
     });
     if (!marcados) return;
-    raidApplyDmgEmTiles(marcados, skill.danoBase || 2, skill);
+    raidApplyDmgEmTiles(marcados, skill.danoBase || window.valorSkillBossPorDificuldade(2), skill);
     await raidTransformarTiles('FOGO', 'AGUA', { stagger: 35, tiles: marcados });
 };
 
@@ -1549,7 +1550,9 @@ RAID_SKILLS['raid_jasy_clarao_cegante'] = async function(enemy, skill) {
         impactScale: 1.9, impactEffect: 'element_pulse', impactClass: 'fx-element-pulse',
     });
     if (!marcados) return;
-    raidApplyDmgEmTiles(marcados, Math.max(1, Math.ceil((skill.dano || enemy.atk) / 2)), skill);
+    raidApplyDmgEmTiles(marcados, skill.dano
+        ? Math.max(1, Math.ceil(skill.dano / 2)) + window.dificuldadeBonusInterno()
+        : Math.max(1, Math.ceil(enemy.atk / 2)), skill);
 };
 
 // =================================================================
@@ -1592,7 +1595,7 @@ RAID_SKILLS['raid_kurupi_raizes_estranguladoras'] = async function(enemy, skill)
     }
     preso.preso = true;
     window.raidRaizes.push({ heroiId: preso.id, x: preso.x, y: preso.y });
-    raidApplyDmgHero(preso, skill.danoBase || 2, skill);
+    raidApplyDmgHero(preso, skill.danoBase || window.valorSkillBossPorDificuldade(2), skill);
 
     raidRenderRaizes();
     if (typeof updateVisuals === 'function') updateVisuals();
@@ -1611,7 +1614,8 @@ RAID_SKILLS['raid_kurupi_chamado_mata'] = async function(enemy, skill) {
     if (!marcados) return;
     raidApplyDmgEmTiles(marcados, skill.danoBase || Math.max(1, Math.ceil(enemy.atk / 2)), skill);
 
-    const maxAnimais = skill.maxAnimais || 2;
+    const ehPombero = window.raidAtual === 'pombero';
+    const maxAnimais = ehPombero ? 2 : (skill.maxAnimais || window.INVOCACAO_LIMITE || 4);
     if (window.raidAnimais.filter(a => !a.dead).length >= maxAnimais) return;
     const cands = [
         { x: b.x - 1, y: b.y }, { x: b.x + 2, y: b.y },
@@ -1632,11 +1636,13 @@ RAID_SKILLS['raid_kurupi_chamado_mata'] = async function(enemy, skill) {
         hp: skill.animal?.hp || 15, maxHp: skill.animal?.hp || 15,
         atk: 1,
         elemento: raidElementoBoss(),
-        dead: false, isAnimal: true,
+        dead: false, isAnimal: true, pombero: ehPombero,
         emoji: cabureAsset.emoji || '🦉',
         sprite: cabureAsset.sprite || '',
     });
-    if (typeof addLog === 'function') addLog('🦉 Pombero invoca um Caburé!');
+    if (typeof addLog === 'function') addLog(ehPombero
+        ? '🦉 Pombero invoca um Caburé!'
+        : '🦉 Uma invocação surgiu! Passar pelo tile dela causa dano e ela desaparece.');
     if (typeof spawnFxAt === 'function') {
         spawnFxAt('heal_orb', 'fx-heal-orb', pos.x, pos.y, { duration: 850, scale: 1.35 });
         spawnFxAt('shockwave', 'fx-shockwave', pos.x, pos.y, { duration: 850, scale: 1.1 });
@@ -1717,7 +1723,7 @@ RAID_SKILLS['raid_aoao_la_energizada'] = async function(enemy, skill) {
         impactScale: 1.3, impactEffect: 'impact', impactClass: 'fx-impact',
     });
     if (!marcados) return;
-    raidApplyDmgEmTiles(marcados, skill.danoBase || 2, skill);
+    raidApplyDmgEmTiles(marcados, skill.danoBase || window.valorSkillBossPorDificuldade(2), skill);
 };
 
 async function raidAoAoFissao() {
@@ -1784,7 +1790,7 @@ RAID_SKILLS['raid_luison_colheita_sombria'] = async function(enemy, skill) {
             });
         }
     }, Math.min(index * 30, 250)));
-    raidApplyDmgEmTiles(marcados, skill.danoBase || 2, skill);
+    raidApplyDmgEmTiles(marcados, skill.danoBase || window.valorSkillBossPorDificuldade(2), skill);
 };
 
 function raidEncontrarHandler(skillId) {
@@ -1822,7 +1828,7 @@ RAID_SKILLS['raid_luison_legado_filhos'] = async function(enemy, skill) {
         impactScale: 1.65, impactEffect: 'spectral_veil', impactClass: 'fx-spectral-veil',
     });
     if (!marcados) return;
-    raidApplyDmgEmTiles(marcados, skill.danoBase || 2, skill);
+    raidApplyDmgEmTiles(marcados, skill.danoBase || window.valorSkillBossPorDificuldade(2), skill);
 };
 
 // =================================================================
@@ -1880,7 +1886,7 @@ RAID_SKILLS['raid_lampiao_tiro'] = async function(enemy, skill) {
     });
     if (!marcados) return; // Primeiro turno: telegraph ativo, sai sem dano
     // Próximo turno: marcados contém os tiles, aplica dano
-    raidApplyDmgEmTiles(marcados, skill.danoBase || 5, skill);
+    raidApplyDmgEmTiles(marcados, skill.danoBase || window.valorSkillBossPorDificuldade(5), skill);
 };
 
 // PEIXEIRA — Imediata: atinge a linha dupla do boss (y, y+1) em todo o tabuleiro (x=0..7)
@@ -1910,7 +1916,7 @@ RAID_SKILLS['raid_lampiao_peixeira'] = async function(enemy, skill) {
         impactClass: 'fx-slash',
     });
     if (!marcados) return;
-    raidApplyDmgEmTiles(marcados, skill.danoBase || 6, skill);
+    raidApplyDmgEmTiles(marcados, skill.danoBase || window.valorSkillBossPorDificuldade(6), skill);
 
     // Efeito visual extra: sprite da peixeira gira pros 2 lados
     if (typeof spawnFxAt === 'function') {
@@ -2041,7 +2047,8 @@ async function raidTurnoBoss() {
     if (typeof updateAllSpriteDirections === 'function') updateAllSpriteDirections();
     await raidSleep(250);
 
-    // 2. Animais
+    // 2. Só as corujas do Pombero andam/atacam (sistema próprio, máx. 2);
+    // as demais invocações são armadilhas paradas do Kurupí (v362).
     if (window.raidAnimais && window.raidAnimais.length > 0) {
         await raidTurnoAnimais();
     }
@@ -2078,8 +2085,8 @@ async function raidTurnoBoss() {
 
 async function raidTurnoAnimais() {
     if (!window.raidAnimais) return;
-    for (const animal of window.raidAnimais) {
-        if (animal.dead) continue;
+    for (const animal of [...window.raidAnimais]) {
+        if (animal.dead || !animal.pombero) continue;
         const vivos = players.filter(p => !p.dead);
         if (vivos.length === 0) break;
 
@@ -2090,11 +2097,23 @@ async function raidTurnoAnimais() {
         });
 
         if (menor <= 1) {
+            // v362: dano da coruja = 30/40/50 exibidos por dificuldade
+            // (3/4/5 internos), fixo, igual à invocação do Kurupí.
             if (typeof applyDmg === 'function') {
-                applyDmg(alvo, raidElemAplicar(animal.atk,
-                    animal.elemento || raidElementoBoss(), raidElementoHeroi(alvo)));
+                window._invocacaoDanoFixo = true;
+                try {
+                    applyDmg(alvo, typeof window.invocacaoDanoInterno === 'function'
+                        ? window.invocacaoDanoInterno() : 3);
+                } finally { window._invocacaoDanoFixo = false; }
             }
             if (typeof spawnFxAt === 'function') spawnFxAt('impact', 'fx-impact', alvo.x, alvo.y, { duration: 500 });
+            // v362: coruja do Pombero some depois de causar dano,
+            // liberando vaga para invocar outra (máx. 2 mantido).
+            animal.dead = true;
+            const idxAnimal = window.raidAnimais.indexOf(animal);
+            if (idxAnimal >= 0) window.raidAnimais.splice(idxAnimal, 1);
+            if (typeof addLog === 'function') addLog('🦉 O Caburé atingiu e desapareceu!');
+            raidRenderAnimais();
             await raidSleep(400);
         } else {
             // A invocacao anda ate 2 tiles por turno na direcao do heroi.
@@ -2730,11 +2749,13 @@ async function raidIniciarSoloViaCoop(raidId, options = {}) {
     cfg.custoEntrada = entryCost;
     cfg.recompensaOuro = Math.round(cfg.recompensaOuro * difficultyScale.reward);
     cfg.recompensaXP = Math.round(cfg.recompensaXP * difficultyScale.reward);
+    const bonusSkillInterno = { normal: 0, dificil: 1, pesadelo: 2 }[difficulty] || 0;
     cfg.skills = cfg.skills.map(skill => {
         const scaled = { ...skill };
-        ['dano', 'danoBase', 'danoPorTurnoPreso'].forEach(key => {
+        ['dano', 'danoBase', 'danoPorTurnoPreso', 'danoAosAfetados', 'danoPorTurno'].forEach(key => {
+            if (key === 'dano' && scaled.handler === 'raid_jasy_clarao_cegante') return;
             if (Number.isFinite(scaled[key])) {
-                scaled[key] = Math.max(1, Math.round(scaled[key] * difficultyScale.damage));
+                scaled[key] = scaled[key] + bonusSkillInterno;
             }
         });
         return scaled;
@@ -2908,7 +2929,9 @@ function raidHandleTileClickSolo(idx) {
 
     const x = idx % 8, y = Math.floor(idx / 8);
     if (raidIsTileOcupadoPorBoss(x, y)) return;
-    if (raidIsTileOcupadoPorAnimal(x, y)) return;
+    // v362: invocação do Kurupí não bloqueia (pisar dispara o dano);
+    // coruja do Pombero mantém o bloqueio original.
+    if ((window.raidAnimais || []).some(a => !a.dead && a.pombero && a.x === x && a.y === y)) return;
     if (players.some(pl => !pl.dead && pl.id !== p.id && pl.x === x && pl.y === y)) return;
     if (x === p.x && y === p.y) return;
 
@@ -3177,8 +3200,10 @@ async function raidExecutarAcao(active) {
             if (typeof checkAmulet === 'function') checkAmulet(active, active.x, active.y);
             if (typeof updateVisuals === 'function') updateVisuals();
             if (raidIsTileOcupadoPorBoss(active.x, active.y)) break;
-            if (raidIsTileOcupadoPorAnimal(active.x, active.y)) break;
             if (typeof isOccupied === 'function' && isOccupied(active.x, active.y, active.id)) break;
+            if ((window.raidAnimais || []).some(a => !a.dead && a.pombero && a.x === active.x && a.y === active.y)) break;
+            if (window.consumirInvocacoesNoTile) window.consumirInvocacoesNoTile(active);
+            if (active.dead) break;
             deal();
             await raidSleep(120);
         }
@@ -3188,12 +3213,14 @@ async function raidExecutarAcao(active) {
             if (typeof checkAmulet === 'function') checkAmulet(active, active.x, active.y);
             if (typeof updateVisuals === 'function') updateVisuals();
             if (raidIsTileOcupadoPorBoss(active.x, active.y)) break;
-            if (raidIsTileOcupadoPorAnimal(active.x, active.y)) break;
             if (typeof isOccupied === 'function' && isOccupied(active.x, active.y, active.id)) break;
+            if ((window.raidAnimais || []).some(a => !a.dead && a.pombero && a.x === active.x && a.y === active.y)) break;
+            if (window.consumirInvocacoesNoTile) window.consumirInvocacoesNoTile(active);
+            if (active.dead) break;
             await raidSleep(100);
         }
         const b = raidGetBossPrimario();
-        if (usedPath.length >= minTiles && b && !b.dead) {
+        if (usedPath.length >= minTiles && b && !b.dead && !active.dead) {
             const extra = usedPath.length - minTiles;
             if (heroData.role === 'Arqueiro') {
                 if (typeof spawnArrowProjectile === 'function') await spawnArrowProjectile(active, { x: b.x, y: b.y });

@@ -736,14 +736,14 @@ const A_BRAVELY = {
     'Pajé Anhanguera':'assets/img/pa-paje-anhanguera.webp',  // ✓ PA novo
     'Mãe da Mata':    'assets/img/pa-mae-da-mata.webp',  // ✓ PA novo
     Araci:            'assets/img/pa-araci.webp',  // ✓ PA novo
-    "Tapyra'yawara":  'assets/img/pa-tapyrayawara.webp',  // ✓ PA novo
+    "Tapyra-Yawara":  'assets/img/pa-tapyrayawara.webp',  // ✓ PA novo
     'Curupira':       'assets/img/pa-curupira.webp',  // ✓ PA novo
     'Kianumanka-Manã':'assets/img/pa-kianumanka.webp',  // ✓ PA novo
     'Anhanga-Mirim':  'assets/img/pa-anhanga-mirim.webp',  // ✓ PA novo
     'Matinta Pereira':'assets/img/pa-matinta-pereira.webp',  // ✓ PA novo
     'Naiá':           'assets/img/pa-naia.webp',  // ✓ PA novo
     'Kuatí':          'assets/img/pa-kuati.webp',  // ✓ PA novo
-    "Caboclo d'Água": 'assets/img/pa-caboclo-dagua.webp',  // ✓ PA novo
+    "Caboclo d Água": 'assets/img/pa-caboclo-dagua.webp',  // ✓ PA novo
     'Tupinambá':      'assets/img/pa-tupinamba.webp',  // ✓ PA novo
     'Mbaraká':        'assets/img/pa-mbaraka.webp',  // ✓ PA novo
     'Mãe-do-Ouro':    'assets/img/pa-mae-do-ouro.webp',  // ✓ PA novo
@@ -768,7 +768,7 @@ const A_HERO_PA_IMAGES = {
     Tupa: '', Sume: '', Caipora: '',
     Kanarott: '', 'Juruá': '', 'Bicho Folharal': '', Eru: '', Teperesik: '',
     'Anduré': '', 'Mãe da Mata': '', 'Pajé Anhanguera': '', Araci: '',
-    "Tapyra'yawara": '',
+    "Tapyra-Yawara": '',
 };
 
 const A_STORY_FX = {

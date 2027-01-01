@@ -412,7 +412,12 @@
         }
         if (typeof spawnFxAt === 'function') spawnFxAt(k, c, x, y, o || {});
     };
-    const _dmg = (t, a) => { if (typeof applyDmg === 'function') applyDmg(t, a); };
+    const _dmg = (t, a) => {
+        if (typeof applyDmg === 'function') {
+            applyDmg(t, a + (typeof window.dificuldadeBonusInterno === 'function'
+                ? window.dificuldadeBonusInterno() : 0));
+        }
+    };
     const _alive = () => (typeof players !== 'undefined' ? players.filter(p => p && !p.dead) : []);
 
     function _nearest(fromX, fromY) {
@@ -865,7 +870,7 @@
         await _sleep(500);
         _dmgGlobal(Math.max(1, Math.floor(enemy.atk / 2)));
         if (typeof boss !== 'undefined' && boss) {
-            const cura = 3;
+            const cura = window.valorSkillBossPorDificuldade(3);
             boss.hp = Math.min(boss.maxHp, boss.hp + cura);
             if (typeof showHealEffect === 'function') showHealEffect(boss.x, boss.y, cura);
             if (typeof updateBossCard === 'function') updateBossCard();
@@ -2615,7 +2620,7 @@
         await _sleep(700);
         const dano = Math.max(1, Math.ceil(enemy.atk / 2));
         _dmgEmTiles(terraTiles, dano);
-        _log(`🌱 ${terraTiles.length} tiles TERRA atingidos (${dano} dano cada)`);
+        _log(`🌱 ${terraTiles.length} tiles TERRA atingidos (${dano + window.dificuldadeBonusInterno()} dano cada)`);
     };
 
     // ═══════════════════════════════════════════════════════
@@ -3105,7 +3110,7 @@
             await (h._sleep ? h._sleep(700) : new Promise(r => setTimeout(r, 700)));
             const dano = Math.max(1, Math.ceil((enemy.atk || 4) / 2));
             _dmgEmTiles(terraTiles, dano);
-            _log(`🌱 ${terraTiles.length} tiles TERRA (na 5×5 do boss) atingidos (${dano} dano)`);
+            _log(`🌱 ${terraTiles.length} tiles TERRA (na 5×5 do boss) atingidos (${dano + window.dificuldadeBonusInterno()} dano)`);
         };
     }
 
@@ -3204,7 +3209,7 @@
                 if (typeof applyDmg === 'function' && typeof players !== 'undefined') {
                     players.forEach(p => {
                         if (!p.dead && Math.abs(p.x - c.x) <= 1 && Math.abs(p.y - c.y) <= 1) {
-                            applyDmg(p, atkFinal);
+                            applyDmg(p, atkFinal + window.dificuldadeBonusInterno());
                         }
                     });
                 }
@@ -3486,7 +3491,7 @@
                 if (typeof players !== 'undefined') {
                     players.forEach(p => {
                         if (!p.dead && Math.abs(p.x - c.x) <= 1 && Math.abs(p.y - c.y) <= 1) {
-                            if (typeof applyDmg === 'function') applyDmg(p, enemy.atk);
+                            if (typeof applyDmg === 'function') applyDmg(p, enemy.atk + window.dificuldadeBonusInterno());
                         }
                     });
                 }

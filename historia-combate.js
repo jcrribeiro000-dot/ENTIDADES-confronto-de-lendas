@@ -8302,6 +8302,7 @@ if (heroAgora.class === 'Anhanga-Mirim' && heroAgora.hp < heroAgora.maxHp) {
     const _applyDmgOrig = window.applyDmg;
     if (typeof _applyDmgOrig === 'function' && !_applyDmgOrig._v71Elem) {
         window.applyDmg = function(target, amount) {
+            if (window._invocacaoDanoFixo) return _applyDmgOrig.apply(this, arguments);
             if (!window._elementalBonusEnabled) return _applyDmgOrig.apply(this, arguments);
             if (!window._storyMode && !window._eventoAtivo && !window._torreAtivo) return _applyDmgOrig.apply(this, arguments);
             // Raid/coop/PvP têm funil 30/30 próprio; nunca multiplicar 2x

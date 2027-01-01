@@ -1060,7 +1060,7 @@
         return id;
     }
     function elemLabel(el) {
-        return el ? ({ FOGO: '🔥 Fogo', AGUA: '💧 Água', TERRA: '🌍 Terra', AR: '🌪️ Ar' }[el] || el) : '🌑 Neutro';
+        return el ? ({ FOGO: '🔥 Fogo', AGUA: '💧 Água', TERRA: '⛰️ Terra', AR: '🌪️ Ar' }[el] || el) : '🌑 Neutro';
     }
     function hpBarra(hp, max) {
         var pct = Math.max(0, Math.min(100, Math.round(100 * hp / Math.max(1, max))));

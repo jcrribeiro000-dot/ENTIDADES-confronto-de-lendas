@@ -1537,6 +1537,10 @@ function coopRebuildPlayers() {
     // Stats ja resolvidos por dono na montagem acima.
     coopRenderTudo();
 
+    if (Array.isArray(rd.estadoJogo?.eventoAnimais)) {
+        window._eventoAnimais = rd.estadoJogo.eventoAnimais.map(a => ({ ...a }));
+        if (typeof window._renderEventoAnimais === 'function') window._renderEventoAnimais();
+    }
     if ((rd.coopContent?.type === 'raid-regional' || window._raidMode)
         && rd.estadoJogo?.raid
         && typeof window.raidAplicarEstadoCoop === 'function') {
@@ -2034,6 +2038,8 @@ function coopParidadeSnapshot() {
         grid: [...grid],
         corruptedTiles: Array.isArray(window._corruptedTiles)
             ? [...window._corruptedTiles] : [],
+        eventoAnimais: Array.isArray(window._eventoAnimais)
+            ? window._eventoAnimais.map(a => ({ ...a })) : [],
         boss: (typeof boss !== 'undefined' && boss) ? {
             x: boss.x, y: boss.y, hp: boss.hp, maxHp: boss.maxHp,
             type: boss.type, dead: boss.dead, atk: boss.atk || null,
@@ -2074,6 +2080,10 @@ function coopParidadeAplicarSnapshot(estado) {
             const tile = document.querySelectorAll('#grid .tile')[i];
             if (tile && estado.grid[i]) tile.className = `tile bg-${estado.grid[i]}`;
         }
+    }
+    if (Array.isArray(estado.eventoAnimais)) {
+        window._eventoAnimais = estado.eventoAnimais.map(a => ({ ...a }));
+        if (typeof window._renderEventoAnimais === 'function') window._renderEventoAnimais();
     }
     if (Array.isArray(estado.corruptedTiles)) {
         window._corruptedTiles = [...estado.corruptedTiles];
@@ -2172,7 +2182,7 @@ function coopParidadeAmuletoSnapshot(p) {
 
 // Anhangá 2×2 no coop: transforma aos 50% (ATK base 6 → 8, como na
 // história), cresce para dentro nas bordas, empurra heróis de baixo
-// do corpo com 1 de dano e fica imune a empurrão/puxão (os PA de
+// do corpo com dano 10/20/30 exibidos por dificuldade e fica imune a empurrão/puxão (os PA de
 // empurrão já checam _forma2x2; o clique do Tupã divino também).
 function coopParidadeTalvezTransformarAnhanga() {
     if (!window._coopMode || window._raidMode) return false;
@@ -2202,7 +2212,7 @@ function coopParidadeTalvezTransformarAnhanga() {
     const atkInput = document.getElementById('atk_BOSS_cfg');
     if (atkInput) atkInput.value = atkFinal;
 
-    // Heróis sob o corpo novo: tile livre mais próximo + 1 de dano.
+    // Heróis sob o corpo novo: tile livre mais próximo + dano por dificuldade.
     if (typeof players !== 'undefined' && Array.isArray(players)) {
         players.forEach(p => {
             if (!p || p.dead || !coopBossOcupa(p.x, p.y)) return;
@@ -2214,8 +2224,9 @@ function coopParidadeTalvezTransformarAnhanga() {
                 if (d < dist) { dist = d; melhor = { x, y }; }
             }
             if (melhor) { p.x = melhor.x; p.y = melhor.y; }
-            p.hp -= 1;
-            if (typeof showDmgEffect === 'function') showDmgEffect(p.x, p.y, 1);
+            const danoEmpurrao = window.valorSkillBossPorDificuldade(1);
+            p.hp -= danoEmpurrao;
+            if (typeof showDmgEffect === 'function') showDmgEffect(p.x, p.y, danoEmpurrao);
             if (p.hp <= 0 && !coopParidadeTalvezReviver(p)) {
                 p.hp = 0; p.dead = true;
                 const tok = document.getElementById(`tokenP${p.id}`);
@@ -2470,6 +2481,8 @@ async function coopExecutarAcaoManual(active) {
             if (typeof checkAmulet === 'function') checkAmulet(active, active.x, active.y);
             coopRenderTudo();
             if (isOccupied(active.x, active.y, active.id) || coopBossOcupa(active.x, active.y, target)) break;
+            if (window.consumirInvocacoesNoTile) window.consumirInvocacoesNoTile(active);
+            if (active.dead) break;
             dealDmg();
             await coopSleep(120);
         }
@@ -2488,9 +2501,11 @@ async function coopExecutarAcaoManual(active) {
             if (typeof checkAmulet === 'function') checkAmulet(active, active.x, active.y);
             coopRenderTudo();
             if (isOccupied(active.x, active.y, active.id) || coopBossOcupa(active.x, active.y, target)) break;
+            if (window.consumirInvocacoesNoTile) window.consumirInvocacoesNoTile(active);
+            if (active.dead) break;
             await coopSleep(100);
         }
-        if (usedPath.length >= minTiles && !target.dead) {
+        if (usedPath.length >= minTiles && !target.dead && !active.dead) {
             const extra = usedPath.length - minTiles;
             if (heroData.role === 'Arqueiro') {
                 if (typeof spawnArrowProjectile === 'function') await spawnArrowProjectile(active, target);
@@ -2725,6 +2740,7 @@ async function coopProcessarMorteBoss() {
                 : proximoId.toUpperCase();
 
             boss.type = baseType;
+            if (typeof playBossTheme === 'function') { try { playBossTheme(); } catch(e) {} }
             boss.hp = proximoEnemy.hp;
             boss.maxHp = proximoEnemy.hp;
             boss.dead = false;
@@ -2865,6 +2881,9 @@ function coopCapturarEstado() {
         raid: window._raidMode && typeof window.raidCapturarEstadoCoop === 'function'
             ? window.raidCapturarEstadoCoop()
             : null,
+        // v362: invocações dos Selados/eventos viajam no retrato da sala.
+        eventoAnimais: Array.isArray(window._eventoAnimais)
+            ? window._eventoAnimais.map(a => ({ ...a })) : [],
         players: players.map((p, i) => coopCapturarJogador(p, i)),
         enemiesRemaining: Array.isArray(storyEnemiesRemaining) ? [...storyEnemiesRemaining] : [],
         boss: {
@@ -3447,6 +3466,10 @@ function coopAplicarEstadoDoRoom(room) {
         }
     }
 
+    if (Array.isArray(room.estadoJogo.eventoAnimais)) {
+        window._eventoAnimais = room.estadoJogo.eventoAnimais.map(a => ({ ...a }));
+        if (typeof window._renderEventoAnimais === 'function') window._renderEventoAnimais();
+    }
     if ((room.coopContent?.type === 'raid-regional' || window._raidMode)
         && room.estadoJogo.raid
         && typeof window.raidAplicarEstadoCoop === 'function') {
@@ -5671,6 +5694,7 @@ console.log('✅ coop.js V8.5 (boss não renasce + skills sem duplicata + IA rod
                         : proximoId.toUpperCase();
 
                     boss.type = baseType;
+                    if (typeof playBossTheme === 'function') { try { playBossTheme(); } catch(e) {} }
                     boss.hp = proximoEnemy.hp;
                     boss.maxHp = proximoEnemy.hp;
                     boss.dead = false;
@@ -9850,6 +9874,7 @@ console.log('✅ coop.js V8.5 (boss não renasce + skills sem duplicata + IA rod
         // Em raid (solo ou coop) quem multiplica e' a fatia raid nos
         // funis dela (raidApplyDmgHero/raidAplicarDanoNoBoss), que
         // depois chamam applyDmg com o numero final: nao repetir.
+        if (window._invocacaoDanoFixo) return _origApplyDmgElem.call(this, t, amt);
         if (window._coopMode && !window._raidMode && t && Number(amt) > 0
             && !coopReplayRodando && !window._coopReplaySkillActive) {
             const turnoBoss = coopForcarBoss || coopCapturandoEventosBoss;

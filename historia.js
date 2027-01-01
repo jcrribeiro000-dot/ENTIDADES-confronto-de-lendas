@@ -796,7 +796,7 @@ function getLastUsedSaveName(){
 const HERO_FIXED_ELEMENTS = {
     'Kanarott': 'TERRA','Teperesik': 'TERRA','Eru': 'FOGO','Anduré': 'AGUA',
     'Mãe da Mata': 'TERRA','Pajé Anhanguera': 'FOGO','Juruá': 'TERRA',
-    'Araci': 'AR','Bicho Folharal': 'AR',"Tapyra'yawara": 'TERRA',
+    'Araci': 'AR','Bicho Folharal': 'AR',"Tapyra-Yawara": 'TERRA',
 };
 
 function getElementFromName(name){
@@ -913,7 +913,7 @@ const STORY_HERO_UNLOCKS = [
     { className: 'Pajé Anhanguera', displayName: 'Pajé Anhanguera', starsNeeded: 100 },
     { className: 'Mãe da Mata',     displayName: 'Mãe da Mata',     starsNeeded: 120 },
     { className: 'Araci',           displayName: 'Araci',           starsNeeded: 140 },
-    { className: "Tapyra'yawara",   displayName: "Tapyra'yawara",   starsNeeded: 170 },
+    { className: "Tapyra-Yawara",   displayName: "Tapyra-Yawara",   starsNeeded: 170 },
 ];
 
 function checkHeroUnlocks() {
@@ -1290,7 +1290,7 @@ const STORY_HERO_CLASSES = {
         role: 'Arqueiro', hp: 10, atk: 2, range: 3,
         element: 'AR', paKey: 'bicho_cruz_completa', starsNeeded: 130,
     },
-    "Tapyra'yawara": {
+    "Tapyra-Yawara": {
         displayName: "Tapyra-Yawara", spriteKey: 'heroi_Tapyrayawara', className: "Tapyra-Yawara",
         role: 'Arqueiro', hp: 12, atk: 3, range: 3,
         element: 'TERRA', paKey: 'tapyra_coluna_alvo', starsNeeded: 170,
@@ -1693,7 +1693,7 @@ const STORY_BRAVELY_GIFS = {
     'Juruá':          '',  // ← cole o link aqui
     'Araci':          '',  // ← cole o link aqui
     'Bicho Folharal': '',  // ← cole o link aqui
-    "Tapyra'yawara":  '',  // ← cole o link aqui
+    "Tapyra-Yawara":  '',  // ← cole o link aqui
     // ----herois hard----
     // ============================================================
 // GIFS DO PA DOS 12 HERÓIS NOVOS (cole dentro de STORY_BRAVELY_GIFS)
@@ -1704,7 +1704,7 @@ const STORY_BRAVELY_GIFS = {
     'Matinta Pereira':       '',
     'Naiá':                  '',
     'Kuatí':                 '',
-    "Caboclo d'Água":        '',
+    "Caboclo d Água":        '',
     'Tupinambá':             '',
     'Mbaraká':               '',
     'Mãe-do-Ouro':           '',
@@ -2840,7 +2840,8 @@ STORY_ANIMAL_SKILLS['mapinguari_pedras'] = async () => {
     triggerRocks(boss.x, boss.y);
     await sleep(600);
     const rows = [boss.y - 1, boss.y, boss.y + 1];
-    players.forEach(p => { if (!p.dead && rows.includes(p.y)) applyDmg(p, 2); });
+    const danoPedras = window.valorSkillBossPorDificuldade(2);
+    players.forEach(p => { if (!p.dead && rows.includes(p.y)) applyDmg(p, danoPedras); });
 };
 
 // ATO 3 — PIRANHA
@@ -3020,7 +3021,7 @@ STORY_ANIMAL_SKILLS['iara_tsunami'] = async () => {
     await sleep(500);
     players.forEach(p => {
         if (!p.dead) {
-            applyDmg(p, 1);
+            applyDmg(p, window.valorSkillBossPorDificuldade(1));
             let dx = p.x < 4 ? -1 : 1, dy = p.y < 4 ? -1 : 1, nx = p.x, ny = p.y;
             if (Math.abs(p.x - 3.5) > Math.abs(p.y - 3.5)) {
                 if (p.x + dx >= 0 && p.x + dx < 8) nx += dx;
@@ -3608,7 +3609,7 @@ STORY_ANIMAL_SKILLS['corpo_seco_garras'] = async () => {
     targetTiles.forEach(tile => {
         if (tile.x >= 0 && tile.x < 8 && tile.y >= 0 && tile.y < 8) {
             triggerClawSpin(tile.x, tile.y);
-            players.forEach(p => { if (!p.dead && p.x === tile.x && p.y === tile.y) applyDmg(p, bossAtk + 1); });
+            players.forEach(p => { if (!p.dead && p.x === tile.x && p.y === tile.y) applyDmg(p, bossAtk + window.valorSkillBossPorDificuldade(1)); });
         }
     });
     await sleep(600);
@@ -3790,7 +3791,7 @@ STORY_ANIMAL_SKILLS['lobisomem_tremor'] = async () => {
             const tileY = boss.y + dy;
             if (tileX >= 0 && tileX < 8 && tileY >= 0 && tileY < 8) {
                 triggerFlare(tileX, tileY);
-                players.forEach(p => { if (!p.dead && p.x === tileX && p.y === tileY) applyDmg(p, 2); });
+                players.forEach(p => { if (!p.dead && p.x === tileX && p.y === tileY) applyDmg(p, window.valorSkillBossPorDificuldade(2)); });
             }
         }
     }
@@ -4116,10 +4117,11 @@ STORY_ANIMAL_SKILLS['cuca_cura'] = async () => {
     addLog(`🧙 Cuca bebe uma poção curativa!`);
     triggerPotion(boss.x, boss.y);
     await sleep(400);
-    boss.hp = Math.min(boss.maxHp, boss.hp + 2);
-    showHealEffect(boss.x, boss.y, 2);
+    const curaCuca = window.valorSkillBossPorDificuldade(2);
+    boss.hp = Math.min(boss.maxHp, boss.hp + curaCuca);
+    showHealEffect(boss.x, boss.y, curaCuca);
     updateVisuals();
-    addLog(`💊 Cuca recuperou 2 HP!`);
+    addLog(`💊 Cuca recuperou ${curaCuca} HP!`);
     await sleep(400);
 };
 
@@ -4537,7 +4539,7 @@ STORY_ANIMAL_SKILLS['boi_empurrao'] = async () => {
     updateVisuals();
     addLog(`🌪️ Heróis foram empurrados para as bordas!`);
     await sleep(400);
-    players.forEach(p => { if (!p.dead) applyDmg(p, 1); });
+    players.forEach(p => { if (!p.dead) applyDmg(p, window.valorSkillBossPorDificuldade(1)); });
 };
 
 // =================================================================
@@ -4724,11 +4726,12 @@ STORY_ANIMAL_SKILLS['jaci_tempestade'] = async () => {
     addLog(`🌙 Jaci invoca uma tempestade em todo o tabuleiro!`);
     triggerStorm();
     await sleep(500);
-    players.forEach(p => { if (!p.dead) applyDmg(p, 1); });
-    boss.hp = Math.min(boss.maxHp, boss.hp + 1);
-    showHealEffect(boss.x, boss.y, 1);
+    const valorTempestade = window.valorSkillBossPorDificuldade(1);
+    players.forEach(p => { if (!p.dead) applyDmg(p, valorTempestade); });
+    boss.hp = Math.min(boss.maxHp, boss.hp + valorTempestade);
+    showHealEffect(boss.x, boss.y, valorTempestade);
     updateVisuals();
-    addLog(`💊 Jaci recuperou 1 HP!`);
+    addLog(`💊 Jaci recuperou ${valorTempestade} HP!`);
     await sleep(400);
 };
 
@@ -4925,11 +4928,12 @@ STORY_ANIMAL_SKILLS['guaraci_onda'] = async () => {
     addLog(`☀️ Guaraci invoca uma onda de calor!`);
     triggerHeatWave();
     await sleep(500);
-    players.forEach(p => { if (!p.dead) applyDmg(p, 1); });
-    boss.hp = Math.min(boss.maxHp, boss.hp + 1);
-    showHealEffect(boss.x, boss.y, 1);
+    const valorOnda = window.valorSkillBossPorDificuldade(1);
+    players.forEach(p => { if (!p.dead) applyDmg(p, valorOnda); });
+    boss.hp = Math.min(boss.maxHp, boss.hp + valorOnda);
+    showHealEffect(boss.x, boss.y, valorOnda);
     updateVisuals();
-    addLog(`💊 Guaraci recuperou 1 HP!`);
+    addLog(`💊 Guaraci recuperou ${valorOnda} HP!`);
     await sleep(400);
 };
 
@@ -4968,10 +4972,11 @@ STORY_ANIMAL_SKILLS['anhanga_devora'] = async () => {
     board.appendChild(suckEffect);
     triggerPotion(boss.x, boss.y);
     await sleep(400);
-    boss.hp = Math.min(boss.maxHp, boss.hp + 3);
-    showHealEffect(boss.x, boss.y, 3);
+    const curaAnhanga = window.valorSkillBossPorDificuldade(3);
+    boss.hp = Math.min(boss.maxHp, boss.hp + curaAnhanga);
+    showHealEffect(boss.x, boss.y, curaAnhanga);
     updateVisuals();
-    addLog(`💊 Anhangá recuperou 3 HP!`);
+    addLog(`💊 Anhangá recuperou ${curaAnhanga} HP!`);
     setTimeout(() => { if (suckEffect.parentNode) suckEffect.parentNode.removeChild(suckEffect); }, 1000);
 };
 
@@ -6863,6 +6868,8 @@ console.log('✅ historia.js — Parte 5/6 carregada.');
                 if (typeof updateVisuals === 'function') updateVisuals();
                 if (typeof updateHeroCard === 'function') updateHeroCard();
                 if (typeof isOccupied === 'function' && isOccupied(active.x, active.y, active.id)) break;
+                if (window.consumirInvocacoesNoTile) window.consumirInvocacoesNoTile(active);
+                if (active.dead) break;
                 dealAdjacentDmg();
                 await sleep(120);
             }
@@ -6879,10 +6886,12 @@ console.log('✅ historia.js — Parte 5/6 carregada.');
                 if (typeof updateVisuals === 'function') updateVisuals();
                 if (typeof updateHeroCard === 'function') updateHeroCard();
                 if (typeof isOccupied === 'function' && isOccupied(active.x, active.y, active.id)) break;
+                if (window.consumirInvocacoesNoTile) window.consumirInvocacoesNoTile(active);
+                if (active.dead) break;
                 await sleep(100);
             }
 
-            if (usedPath.length >= info.min && target && !target.dead) {
+            if (usedPath.length >= info.min && target && !target.dead && !active.dead) {
                 const extra = usedPath.length - info.min;
                 if (heroData.role === 'Arqueiro') {
                     if (typeof spawnArrowProjectile === 'function') await spawnArrowProjectile(active, target);
@@ -7226,7 +7235,7 @@ const STORY_HERO_PA_IMAGES = {
     'Mãe da Mata':       '',
     'Pajé Anhanguera':   '',
     'Araci':             '',
-    "Tapyra'yawara":     '',
+    "Tapyra-Yawara":     '',
     'Abya':              '',
 };
 
@@ -7325,14 +7334,14 @@ const STORY_HERO_DETAILS = {
         tactical: 'Alcance: 3 (ataca à distância). O PA com maior cobertura.',
         notes: 'Não sobra inimigo em linha reta.'
     },
-    "Tapyra'yawara": {
+    "Tapyra-Yawara": {
         paName: 'Coluna do Caçador',
-        paDesc: "Tapyra'yawara mira o alvo e dispara uma flecha de pedra que invoca uma coluna vertical de terra, prendendo e esmagando tudo na coluna do alvo.",
+        paDesc: "Tapyra-Yawara mira o alvo e dispara uma flecha de pedra que invoca uma coluna vertical de terra, prendendo e esmagando tudo na coluna do alvo.",
         paExtra: 'Coluna vertical inteira no alvo (8 tiles).',
         tactical: 'Alcance: 3 (ataca à distância). 12 HP.',
         notes: 'Um dos mais resistentes dos arqueiros.'
     },
-    "Caboclo d'Água": {
+    "Caboclo d Água": {
         paName: 'Maré Guerreira',
         paDesc: 'Caboclo dágua invoca uma maré em uma área 3×3 ao seu redor, convertendo os tiles em água e puxando o alvo até 3 tiles na sua direção.',
         paExtra: 'O alvo sofre dano se, depois de ser puxado, terminar dentro da área da maré.',
