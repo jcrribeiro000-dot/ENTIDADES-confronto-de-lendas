@@ -3128,7 +3128,7 @@
 
             const infoDiv = card.querySelector('.story-hero-level');
             if (infoDiv) {
-                infoDiv.innerHTML = `${heroData.role} · HP ${formatar(baseHp, bonusHp, leaderBonus.hp > 0)} · ATK ${formatar(baseAtk, bonusAtk, leaderBonus.atk > 0)}`;
+                infoDiv.innerHTML = `${heroData.role} · HP ${formatar(baseHp, bonusHp, leaderBonus.hp > 0)} <br>ATK ${formatar(baseAtk, bonusAtk, leaderBonus.atk > 0)}`;
             }
         });
     }

@@ -3478,6 +3478,7 @@
         '✦ SELO DIVINO': '✦ DIVINE SEAL',
         'DIVINO': 'DIVINE',
         '👑 LÍDER DIVINO': '👑 DIVINE LEADER',
+        'LÍDER DIVINO': 'DIVINE LEADER',
         '⚡ Trovão Divino': '⚡ Divine Thunder',
         '✦ Bênção Elemental': '✦ Elemental Blessing',
         '🏹 Flecha Dupla': '🏹 Double Arrow',
@@ -4572,6 +4573,14 @@
         [/^✦ DIVINO \+(\d+) HP \/ \+(\d+) ATK$/, '✦ DIVINE +$1 HP / +$2 ATK'],
         [/^✦ LIDERANÇA DIVINA \+(\d+) HP \/ \+(\d+) ATK$/, '✦ DIVINE LEADERSHIP +$1 HP / +$2 ATK'],
         [/^✦ DIVINO \+(\d+) HP \/ \+(\d+) ATK · LIDERANÇA DIVINA \+(\d+) HP \/ \+(\d+) ATK$/, '✦ DIVINE +$1 HP / +$2 ATK · DIVINE LEADERSHIP +$3 HP / +$4 ATK'],
+        // V367: badge stat11 da Oca (nó curto com sinal+número não
+        // casava chave exata nem trecho: '-1 Alcance' vazava)
+        [/^([+-]?\d+) Alcance$/, '$1 Range'],
+        [/^([+-]?\d+) Formas$/, '$1 Shapes'],
+        [/^([+-]?\d+) Forma$/, '$1 Shape'],
+        [/^([+-]?\d+) Cura$/, '$1 Healing'],
+        [/^([+-]?\d+) Elemento$/, '$1 Element'],
+        [/^👑 Jackpot · ([+-]?\d+) (ATK|HP|Alcance|Formas|Forma|Cura|Elemento|PA) · ([+-]?\d+) (ATK|HP|Alcance|Formas|Forma|Cura|Elemento|PA)$/, function (m, v1, s1, v2, s2) { var t = { Alcance: 'Range', Formas: 'Shapes', Forma: 'Shape', Cura: 'Healing', Elemento: 'Element', PA: 'AP' }; return '👑 Jackpot · ' + v1 + ' ' + (t[s1] || s1) + ' · ' + v2 + ' ' + (t[s2] || s2); }],
         [/^Bônus próprio: \+(\d+) HP \/ \+(\d+) ATK$/, 'Own bonus: +$1 HP / +$2 ATK'],
         [/— \+5 HP e \+5 ATK para todos os Guerreiros\./, '— +5 HP and +5 ATK for all Warriors.'],
         [/— \+5 HP e \+5 ATK para todos os Magos\./, '— +5 HP and +5 ATK for all Mages.'],

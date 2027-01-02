@@ -1,4 +1,10 @@
 // =================================================================
+// identidade-visual.js — V367 (card da Oca organizado: amostra aprovada)
+// V367: selo DIVINO inteiro na linha de topo, status em duas
+// linhas, nível em selo, rodapé dividido stat11/Jackpot x Skin
+// e badge de expedição no fluxo. Só CSS do card; grade e
+// fluidez do V299 preservadas, nenhum observer/timer novo.
+// -----------------------------------------------------------------
 // identidade-visual.js — V299 (Oca celular: 2 fileiras cabendo na tela, sem rolagem lateral)
 // -----------------------------------------------------------------
 // V299 (correção do relato do Jonatan na Oca do celular): a grade
@@ -193,6 +199,37 @@
     // nome, badge do jackpot e botões de estourar a fileira.
     '@media(max-width:700px){#storyScreen{padding:10px 8px!important;overflow-x:hidden!important}#storyScreen .story-container{width:100%!important;max-width:100%!important;padding:14px 10px!important;box-sizing:border-box!important}#storyScreen .story-heroes-grid{display:grid!important;grid-template-columns:repeat(2,minmax(0,1fr))!important;gap:10px!important;width:100%!important;max-width:100%!important;box-sizing:border-box!important}#storyScreen .story-hero-card{min-width:0!important;max-width:100%!important;box-sizing:border-box!important;padding:14px 8px 46px!important;overflow:hidden!important;overflow-wrap:anywhere}#storyScreen .story-hero-card .story-hero-sprite{width:min(76px,72%)!important;height:auto!important;max-width:100%!important}#storyScreen .story-hero-card .story-hero-name{max-width:100%!important;box-sizing:border-box!important;padding:5px 8px!important;font-size:.92rem!important;letter-spacing:.5px!important;overflow-wrap:anywhere}#storyScreen .story-hero-card .story-hero-element,#storyScreen .story-hero-card .story-hero-level,#storyScreen .story-hero-card .story-hero-xp,#storyScreen .story-hero-card .story-hero-lock-info{max-width:100%!important;font-size:.78rem!important;letter-spacing:.3px!important;overflow-wrap:anywhere}#storyScreen .story-hero-card .stat11-oca-badge{max-width:100%!important;box-sizing:border-box!important;white-space:normal!important;padding:4px 8px!important;font-size:.74rem!important}#storyScreen .story-hero-card button{max-width:calc(100% - 12px)!important;box-sizing:border-box!important}}',
     '@media(max-width:360px){#storyScreen .story-heroes-grid{gap:8px!important}#storyScreen .story-hero-card{padding:12px 6px 46px!important}#storyScreen .story-hero-card .story-hero-name{font-size:.85rem!important;padding:4px 6px!important}}',
+    // ===== V367 CARD DA OCA ORGANIZADO (amostra aprovada) =====
+    // Linha de topo reservada (?/arma à esquerda, selo DIVINO
+    // inteiro à direita, nada cortado), nome/elemento com respiro,
+    // status em duas linhas, nível em selo próprio e rodapé
+    // dividido no wide; no celular o bônus stat11 (inclusive
+    // Jackpot de 2 stats) ocupa a largura toda acima do Skin,
+    // sem um cobrir o outro. Badge de expedição entra no fluxo
+    // abaixo da linha de topo, sem sobrepor ?/arma/divino.
+    '#storyScreen .story-hero-card{display:flex;flex-direction:column;align-items:center;padding:44px 12px 58px}',
+    '#storyScreen .story-hero-card.locked{padding:20px 12px 22px}',
+    '#storyScreen .story-hero-card .story-hero-sprite{margin-bottom:8px}',
+    '#storyScreen .story-hero-card .story-hero-name{margin:2px 0 7px;max-width:100%;box-sizing:border-box}',
+    '#storyScreen .story-hero-card .story-hero-element{display:flex;margin-bottom:7px}',
+    '#storyScreen .story-hero-card .story-hero-level{line-height:1.4;margin-bottom:5px}',
+    '#storyScreen .story-hero-card .story-hero-xp{display:inline-block;padding:2px 12px;border:1px solid rgba(217,169,46,.55);border-radius:999px;background:rgba(20,12,4,.55);color:#e8d9ae;font-weight:700;letter-spacing:.6px}',
+    '#storyScreen .story-hero-card .selo-divino-badge{top:8px;right:8px}',
+    '#storyScreen .story-hero-card .selo-divino-stats{margin-top:7px;line-height:1.4;padding:0 4px;max-width:100%;box-sizing:border-box}',
+    // V368 carimbo de selecionado: selo dourado maior no lado
+    // esquerdo do sprite (área sem informação), abaixo da linha
+    // ?/arma e longe do selo divino/expedição à direita. Com
+    // badge de expedição no fluxo o sprite desce, o carimbo desce
+    // junto via :has, sem cobrir badge, sprite, nome ou rodapé.
+    '#storyScreen .story-hero-card .story-hero-check{top:72px;left:8px;right:auto;z-index:9;width:46px;height:46px;border-radius:50%;display:flex;align-items:center;justify-content:center;background:radial-gradient(circle at 35% 30%,#fff3c4,#e8b923 55%,#a87e14);border:3px solid #7a5f1a;outline:2px solid rgba(255,240,184,.75);outline-offset:-6px;box-shadow:0 6px 16px rgba(0,0,0,.75),0 0 18px rgba(232,185,35,.65);transform:rotate(-10deg);pointer-events:none;font-size:1.5rem;line-height:1}',
+    '#storyScreen .story-hero-card .story-hero-check img{width:28px;height:28px;object-fit:contain;filter:drop-shadow(0 2px 2px rgba(0,0,0,.55))}',
+    '#storyScreen .story-hero-card:has(.expedicao-badge-oca) .story-hero-check{top:106px}',
+    '#storyScreen .story-hero-card .hero-expedition-btn{top:70px;right:10px}',
+    '#storyScreen .story-hero-card .expedicao-badge-oca{position:static;order:-1;align-self:stretch;text-align:center;margin:0 0 8px;white-space:normal}',
+    '#storyScreen .story-hero-card .stat11-oca-badge{position:absolute;left:8px;bottom:8px;max-width:calc(100% - 122px);box-sizing:border-box;white-space:normal;text-align:left;line-height:1.3;margin-top:0}',
+    '#storyScreen .story-hero-card .skin-btn-oca{right:8px;bottom:8px;max-width:106px;box-sizing:border-box}',
+    '#storyScreen .story-hero-card .skin-badge-oca{margin-top:7px;max-width:100%}',
+    '@media(max-width:700px){#storyScreen .story-hero-card{padding:42px 8px 94px!important}#storyScreen .story-hero-card.locked{padding:18px 8px 20px!important}#storyScreen .story-hero-card .stat11-oca-badge{left:8px!important;right:8px!important;bottom:48px!important;max-width:none!important;text-align:center!important;font-size:.72rem!important;padding:4px 7px!important}#storyScreen .story-hero-card .skin-btn-oca{padding:5px 10px!important;font-size:.74rem!important}#storyScreen .story-hero-card .selo-divino-badge{font-size:.62rem;padding:2px 5px}#storyScreen .story-hero-card .story-hero-check{top:70px;left:5px;width:40px;height:40px}#storyScreen .story-hero-card .story-hero-check img{width:25px;height:25px}#storyScreen .story-hero-card:has(.expedicao-badge-oca) .story-hero-check{top:104px}}',
     'html.modo-leve .event-hub-card,html.modo-leve .victory-panel,html.modo-leve .story-result-panel{box-shadow:0 10px 30px rgba(0,0,0,.85)!important}'
     ].join('\n');
     var style = document.createElement('style');

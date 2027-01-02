@@ -945,7 +945,7 @@ function renderOcaScreenFiltered() {
             ${spriteBlock}
             <div class="story-hero-name">${hero.displayName}</div>
             <div class="story-hero-element elem-${el}">${elemIcon(el)} ${elDisplay}</div>
-            <div class="story-hero-level">${hero.role} · HP ${hero.hp} · ATK ${hero.atk}</div>
+            <div class="story-hero-level">${hero.role} · HP ${hero.hp}<br>ATK ${hero.atk}</div>
             <div class="story-hero-xp">Nível ${lv}</div>
             ${isSelected ? `<div class="story-hero-check">${uiIcon('check')}</div>` : ''}
         </div>`;

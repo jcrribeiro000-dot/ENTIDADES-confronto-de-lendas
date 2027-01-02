@@ -13756,7 +13756,7 @@ console.log('✅ [V22.0-P2] Lógica de falas carregada.');
                 // Atualiza o texto do card
                 const infoDiv = card.querySelector('.story-hero-level');
                 if (infoDiv) {
-                    infoDiv.innerHTML = `${heroData.role} · HP ${hpText} · ATK ${atkText}`;
+                    infoDiv.innerHTML = `${heroData.role} · HP ${hpText}<br>ATK ${atkText}`;
                 }
             });
         }, 100);
@@ -15033,7 +15033,7 @@ console.log('✅ [V22.0-P2] Lógica de falas carregada.');
                     // 5. Atualiza o texto no Card
                     const infoDiv = card.querySelector('.story-hero-level');
                     if (infoDiv) {
-                        infoDiv.innerHTML = `${heroData.role} · HP ${hpText} · ATK ${atkText}`;
+                        infoDiv.innerHTML = `${heroData.role} · HP ${hpText}<br>ATK ${atkText}`;
                     }
                 });
             }, 200); // 200ms garante que roda DEPOIS de todos os patches antigos
